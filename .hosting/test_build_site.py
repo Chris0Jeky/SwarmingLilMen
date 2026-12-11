@@ -1019,5 +1019,69 @@ class ScannerBypassTests(unittest.TestCase):
         self.assertEqual((out / "keep.txt").read_text(encoding="utf-8"), "previous build")
 
 
+    def test_landing_page_allows_only_repository_links(self):
+        url, marker = build_site.REPO_URL, build_site.REPO_MARKER
+        ok = f'<a class="btn" href="{marker}">s</a><a href="{marker}">t</a><a href="a/index.html">a</a>'
+        self.assertEqual(build_site.check_index(ok, {"js-demos/a/index.html"}), [])
+        self.assertEqual(build_site.finish_index(ok).count(f'href="{url}"'), 2)
+        for bad in (f'<a href="{url}">direct URL gets no exemption</a>',
+                    f'<a href="{url}/../../other">s</a>',
+                    f'<link rel="stylesheet" href="https&#58;//github.com/Chris0Jeky/SwarmingLilMen">',
+                    f'<base href="https&#x3a;//github.com/Chris0Jeky/SwarmingLilMen">',
+                    f'<link rel="stylesheet" title="<a " href="{marker}">',
+                    f'<image title="<a " xlink:href="{marker}"/>',
+                    f'<script src="{marker}"></script>',
+                    '<link rel="stylesheet" href="&#35;source-repository">',
+                    '<a href="&#35;source-repository">x</a><script>const s = '
+                    '\'<link rel="stylesheet" href="#source-repository">\';</script>',
+                    '<a href="&#35;source-repository">x</a><!-- href="#source-repository" -->',
+                    f"<noscript><a title='</noscript><link rel=\"stylesheet\"' href=\"{marker}\">",
+                    f'<!--><link rel="stylesheet" title="--><a " href="{marker}">',
+                    f'<![CDATA[><link rel="stylesheet" title="]]><a " href="{marker}">',
+                    f'<a href="&#35;source-repository">x</a><a x=="><link rel="stylesheet" href="{marker}">',
+                    f'<a href="&#35;source-repository">s</a><a title="x href="{marker}">',
+                    '<xmp></xmp>', '<iframe></iframe>', '<?pi x?>',
+                    f'<a href="{marker}/x">path under marker</a>',
+                    f"<a href='{marker}'>single quotes are not filled in</a>",
+                    f'<a title=\'href="{marker}"\' href="b">marker text in another attribute</a>',
+                    '<script src="https://cdn.example/x.js"></script>',
+                    '<link rel="stylesheet" href="//fonts.example/css">',
+                    '<a href="b/index.html">unpublished</a>',
+                    '<script>fetch(url)</script>'):
+            with self.subTest(bad=bad):
+                self.assertTrue(build_site.check_index(bad, {"js-demos/a/index.html"}))
+
+    def test_landing_page_output_paths_cannot_be_allowlisted(self):
+        for rel in ("js-demos/index.html", "js-demos/favicon.svg"):
+            with self.subTest(rel=rel):
+                tmp, root = make_repo([rel], {rel: "<!doctype html><title>x</title>"})
+                self.addCleanup(tmp.cleanup)
+                errors = build_site.build(root, root / "_site")
+                self.assertTrue(any("reserved" in e for e in errors), errors)
+
+    def test_landing_page_failure_preserves_existing_output(self):
+        tmp, root = make_repo(["js-demos/a/index.html"], {"js-demos/a/index.html": PAGE.format(t="A", js="1")})
+        self.addCleanup(tmp.cleanup)
+        out = root / "_site"
+        out.mkdir()
+        (out / "keep.txt").write_text("previous build", encoding="utf-8")
+        real = build_site.check_index
+        build_site.check_index = lambda page, allowed: ["planted landing-page failure"]
+        try:
+            self.assertEqual(build_site.build(root, out), ["planted landing-page failure"])
+        finally:
+            build_site.check_index = real
+        self.assertEqual([p.name for p in out.iterdir()], ["keep.txt"])
+
+    def test_every_published_demo_has_a_landing_card(self):
+        listed = build_site.read_allowlist(REPO)
+        demos = [rel for rel in listed if rel.count("/") == 2 and rel.endswith("/index.html")]
+        page, errors = build_site.render_index([(rel, rel) for rel in demos])
+        self.assertEqual(errors, [])
+        self.assertNotIn("More demos", page)
+        for rel in demos:
+            self.assertIn(f'href="{rel[len(build_site.PREFIX):]}"', page)
+        self.assertIn(build_site.NUMBER_WORDS[len(demos)] + " interactive simulations", page)
+
 if __name__ == "__main__":
     unittest.main()

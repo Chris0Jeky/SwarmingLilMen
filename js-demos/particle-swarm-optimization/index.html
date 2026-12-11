@@ -250,6 +250,11 @@
             border-radius: 50%;
             border: 1px solid rgba(255, 255, 255, 0.3);
         }
+        @media (max-width: 760px) {
+            body { flex-direction: column; overflow: auto; height: auto; }
+            #canvas { flex: none; display: block; width: 100%; }
+            .controls { width: auto; border-left: 0; box-shadow: none; overflow-y: visible; }
+        }
     </style>
 </head>
 <body>
@@ -524,8 +529,12 @@
         // ============================================================================
 
         function resizeCanvas() {
-            canvas.width = window.innerWidth - 360;
-            canvas.height = window.innerHeight;
+            const narrow = window.matchMedia('(max-width: 760px)').matches;
+            const w = narrow ? document.documentElement.clientWidth : window.innerWidth - 360;
+            const h = narrow ? Math.round(Math.min(w * 1.15, 620)) : window.innerHeight;
+            if (narrow && canvas.width === w && canvas.height === h) return;
+            canvas.width = w;
+            canvas.height = h;
             generateFitnessLandscape();
         }
 
@@ -573,7 +582,13 @@
                 }
             }
 
-            fitnessLandscape = landscape;
+            // Keep the heatmap in its own small canvas so it can be scaled onto the same
+            // rectangle that worldToScreen maps particles into.
+            const surface = document.createElement('canvas');
+            surface.width = resolution;
+            surface.height = resolution;
+            surface.getContext('2d').putImageData(landscape, 0, 0);
+            fitnessLandscape = surface;
         }
 
         function hslToRgb(h, s, l) {
@@ -667,7 +682,7 @@
                 const margin = 20;
                 const usableWidth = canvas.width - 2 * margin;
                 const usableHeight = canvas.height - 2 * margin;
-                ctx.putImageData(fitnessLandscape, margin, margin);
+                ctx.drawImage(fitnessLandscape, margin, margin, usableWidth, usableHeight);
             }
 
             if (!isPaused) {

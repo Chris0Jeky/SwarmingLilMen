@@ -194,6 +194,11 @@
             font-size: 11px;
             padding: 8px;
         }
+        @media (max-width: 760px) {
+            body { flex-direction: column; overflow: auto; height: auto; }
+            #canvas { flex: none; display: block; width: 100%; }
+            .controls { width: auto; border-left: 0; box-shadow: none; overflow-y: visible; }
+        }
     </style>
 </head>
 <body>
@@ -613,8 +618,12 @@
         let fps = 60;
 
         function resizeCanvas() {
-            canvas.width = window.innerWidth - 320; // Account for sidebar
-            canvas.height = window.innerHeight;
+            const narrow = window.matchMedia('(max-width: 760px)').matches;
+            const w = narrow ? document.documentElement.clientWidth : window.innerWidth - 320; // Account for sidebar
+            const h = narrow ? Math.round(Math.min(w * 1.15, 620)) : window.innerHeight;
+            if (narrow && canvas.width === w && canvas.height === h) return;
+            canvas.width = w;
+            canvas.height = h;
         }
 
         function initBoids() {

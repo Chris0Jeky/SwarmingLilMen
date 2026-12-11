@@ -1,0 +1,79 @@
+{
+  "_comment": "Landing-page cards, rendered by .hosting/build_site.py. Only paths on publish-allowlist.txt are shown; every claim here must be true of that demo's index.html.",
+  "sections": [
+    {
+      "title": "Flocking and collective motion",
+      "blurb": "Each agent sees only its neighbours. Group motion is not programmed anywhere.",
+      "demos": [
+        {
+          "path": "js-demos/boids-basic/index.html",
+          "name": "Boids",
+          "source": "Reynolds, 1987",
+          "what": "Bird-like agents steer by three rules: keep apart, match heading, stay close.",
+          "try": "Click the canvas to add boids. Try the Chaotic and Tight flocks presets.",
+          "accent": "#7aa2ff"
+        },
+        {
+          "path": "js-demos/self-propelled-particles/index.html",
+          "name": "Self-propelled particles",
+          "source": "Vicsek model, 1995",
+          "what": "Constant-speed particles copy their neighbours' heading, plus random noise.",
+          "try": "Raise the noise slider and watch the order parameter fall as alignment breaks up.",
+          "accent": "#ff6b6b"
+        }
+      ]
+    },
+    {
+      "title": "Swarm intelligence",
+      "blurb": "Simple agents sharing information end up solving a search problem.",
+      "demos": [
+        {
+          "path": "js-demos/ant-colony-optimization/index.html",
+          "name": "Ant colony",
+          "source": "Dorigo, 1992",
+          "what": "Ants leave pheromone that evaporates over time, and trails form between nest and food.",
+          "try": "Click to place food. Switch to Draw walls and drag to build obstacles (mouse only).",
+          "accent": "#ff9a3c"
+        },
+        {
+          "path": "js-demos/particle-swarm-optimization/index.html",
+          "name": "Particle swarm optimisation",
+          "source": "Kennedy & Eberhart, 1995",
+          "what": "Particles search a 2D test function, pulled toward their own best find and the swarm's.",
+          "try": "Switch between Sphere, Rastrigin, Ackley, Rosenbrock and Himmelblau, then tune inertia.",
+          "accent": "#4fc3f7"
+        }
+      ]
+    },
+    {
+      "title": "Self-organising patterns",
+      "blurb": "Local interactions that settle into rhythms, cascades and shapes.",
+      "demos": [
+        {
+          "path": "js-demos/firefly-synchrony/index.html",
+          "name": "Firefly synchrony",
+          "source": "Kuramoto–Sakaguchi oscillators",
+          "what": "Flashing oscillators nudge each other's phase until they flash together, or fail to.",
+          "try": "Pick a scenario preset, change the coupling topology, double-click to disturb a region.",
+          "accent": "#b388ff"
+        },
+        {
+          "path": "js-demos/avalanche-lab/index.html",
+          "name": "Avalanche lab",
+          "source": "Abelian sandpile",
+          "what": "Grains pile up on a grid. A cell over its threshold topples onto its neighbours, setting off avalanches of every size.",
+          "try": "Click to drop a grain, shift-click to drop 64, right-click to make a sink.",
+          "accent": "#3ccfb4"
+        },
+        {
+          "path": "js-demos/turing-morphogenesis/index.html",
+          "name": "Turing patterns",
+          "source": "Gray–Scott reaction–diffusion",
+          "what": "Two diffusing chemicals react and form spots, stripes and dividing blobs.",
+          "try": "Drag on the field to inject chemical B. Double-click to seed a ring.",
+          "accent": "#5ee6d0"
+        }
+      ]
+    }
+  ]
+}

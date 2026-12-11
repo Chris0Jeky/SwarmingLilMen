@@ -4,9 +4,12 @@
 
 Fails (exit 1, nothing written) if an allowlisted file is missing or disallowed, or if a listed page
 references a local file that is not on the allowlist, or a remote one (demos must work offline).
+The landing page is rendered from site/index.template.html and site/demos.json and passes the same
+scan with no remote exemption; repository links are written as an inert marker and filled in after it.
 """
 import argparse
 import html
+import json
 import posixpath
 import re
 import shutil
@@ -555,6 +558,8 @@ def check_entry(root, rel):
     parts = rel.split("/")
     if "\\" in rel or posixpath.normpath(rel) != rel or rel.startswith("/") or not rel.startswith(PREFIX):
         return f"{rel}: must be a normalised repo-relative path under {PREFIX}"
+    if rel in {PREFIX + "index.html"} | {PREFIX + name for name in SITE_ASSETS}:
+        return f"{rel}: reserved for the generated landing page"
     if Path(rel).suffix.lower() not in EXTS or BAD_SEGMENTS & set(parts) or any(p.startswith(".") for p in parts):
         return f"{rel}: not a publishable runtime asset type or location"
     path = root / rel
@@ -697,45 +702,163 @@ def build(root, out):
                 errors.append(f"{rel}: references {target!r}, which is not on the allowlist")
     if errors:
         return errors
+    links = []
+    for rel in listed:
+        if rel.count("/") == 2 and rel.endswith("/index.html"):
+            m = re.search(r"<title>(.*?)</title>", (root / rel).read_text(encoding="utf-8"), re.I | re.S)
+            title = html.unescape(m.group(1)).strip() if m else rel.split("/")[1]
+            links.append((rel, title))
+    page, errors = render_index(links)
+    if not errors:
+        errors = check_index(page, allowed)
+    if errors:
+        return errors
     if out.exists():
         shutil.rmtree(out)
-    links = []
     for rel in listed:
         dest = out / rel[len(PREFIX):]
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / rel, dest)
-        if rel.count("/") == 2 and rel.endswith("/index.html"):
-            m = re.search(r"<title>(.*?)</title>", (root / rel).read_text(encoding="utf-8"), re.I | re.S)
-            title = html.unescape(m.group(1)).strip() if m else rel.split("/")[1]
-            links.append((rel[len(PREFIX):], title))
-    items = "\n".join(f'    <li><a href="{html.escape(h)}">{html.escape(t)}</a></li>' for h, t in links)
-    (out / "index.html").write_text(INDEX.format(items=items), encoding="utf-8")
+    (out / "index.html").write_text(finish_index(page), encoding="utf-8")
+    for name in SITE_ASSETS:
+        shutil.copyfile(SITE / name, out / name)
     return []
 
 
-INDEX = """<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SwarmingLilMen browser demos</title>
-  <style>
-    :root {{ color-scheme: light dark; }}
-    body {{ font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }}
-  </style>
-</head>
-<body>
-  <h1>SwarmingLilMen browser demos</h1>
-  <p>Standalone browser demonstrations of swarm and emergence models. They run entirely in your
-  browser, offline, and are separate from the native C#/.NET simulation engine in the
-  <a href="https://github.com/Chris0Jeky/SwarmingLilMen">source repository</a>, which is not hosted here.
-  These pages make no performance claims.</p>
-  <ul>
-{items}
-  </ul>
-</body>
-</html>
-"""
+# Landing page: a template plus card text that lives beside this script, not in the published tree.
+SITE = Path(__file__).resolve().parent / "site"
+SITE_ASSETS = ("favicon.svg",)
+REPO_URL = "https://github.com/Chris0Jeky/SwarmingLilMen"
+REPO_MARKER = "#source-repository"  # inert while scanned; see check_index
+NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
+CARD = """        <a class="card" href="{href}" style="--accent: {accent}">
+          <span class="card-source">{source}</span>
+          <h3>{name}</h3>
+          <p>{what}</p>
+          <p class="card-try"><strong>Try:</strong> {try_}</p>
+          <span class="card-open">Open demo <span aria-hidden="true">&rarr;</span></span>
+        </a>"""
+GROUP = """      <section class="group" aria-labelledby="{gid}">
+        <div class="group-head"><h2 id="{gid}">{title}</h2><p>{blurb}</p></div>
+        <div class="cards">
+{cards}
+        </div>
+      </section>"""
+
+
+def render_index(links):
+    """Return (page, errors). Cards come from site/demos.json; a published demo without a card is still
+    listed, under "More demos", using its <title>. Cards for unpublished paths are ignored."""
+    template = (SITE / "index.template.html").read_text(encoding="utf-8")
+    data = json.loads((SITE / "demos.json").read_text(encoding="utf-8"))
+    titles = dict(links)
+    esc = html.escape
+    groups, shown, errors = [], set(), []
+    for i, section in enumerate(data["sections"]):
+        cards = []
+        for d in section["demos"]:
+            if d["path"] not in titles:
+                continue
+            if not re.fullmatch(r"#[0-9a-fA-F]{6}", d["accent"]):
+                errors.append(f"demos.json: bad accent {d['accent']!r} for {d['path']}")
+                continue
+            shown.add(d["path"])
+            cards.append(CARD.format(href=esc(d["path"][len(PREFIX):]), accent=d["accent"], source=esc(d["source"]),
+                                     name=esc(d["name"]), what=esc(d["what"]), try_=esc(d["try"])))
+        if cards:
+            groups.append(GROUP.format(gid=f"group-{i}", title=esc(section["title"]), blurb=esc(section["blurb"]),
+                                       cards="\n".join(cards)))
+    rest = [(rel, t) for rel, t in links if rel not in shown]
+    if rest:
+        cards = "\n".join(f'        <a class="card" href="{esc(rel[len(PREFIX):])}"><h3>{esc(t)}</h3>'
+                          f'<span class="card-open">Open demo <span aria-hidden="true">&rarr;</span></span></a>'
+                          for rel, t in rest)
+        groups.append(GROUP.format(gid="group-more", title="More demos", blurb="Standalone pages without a summary card yet.", cards=cards))
+    count = len(links)
+    word = NUMBER_WORDS[count] if count < len(NUMBER_WORDS) else str(count)
+    page = template.replace("<!--DEMO-SECTIONS-->", "\n".join(groups)).replace("<!--DEMO-COUNT-->", word)
+    return page, errors
+
+
+class _AttributeValues(HTMLParser):
+    """Every (tag, attribute, entity-decoded value) in a document, for the repository-link check."""
+
+    def __init__(self):
+        super().__init__()
+        self.values = []
+        self.raw_anchor_markers = 0  # raw href="<marker>" text inside real <a> start tags only
+        self.differentials = []  # constructs where Python's parser and a browser can disagree
+
+    def handle_starttag(self, tag, attrs):
+        self.values.extend((tag, name, value or "") for name, value in attrs)
+        if tag in PARSER_DIFFERENTIAL_TAGS:
+            self.differentials.append(f"<{tag}>")
+        if any("<" in (value or "") for _, value in attrs):
+            self.differentials.append(f"'<' inside an attribute of <{tag}>")
+        if any(not re.fullmatch(r"[a-z][a-z0-9_:-]*", name) for name, _ in attrs):
+            self.differentials.append(f"an unusual attribute name on <{tag}>")
+        if tag == "a":
+            self.raw_anchor_markers += (self.get_starttag_text() or "").count(f'href="{REPO_MARKER}"')
+
+    def handle_comment(self, data):
+        self.differentials.append("an HTML comment")
+
+    def handle_decl(self, decl):
+        if decl.strip().lower() != "doctype html":
+            self.differentials.append(f"declaration <!{decl}>")
+
+    def unknown_decl(self, data):
+        self.differentials.append("a CDATA or unknown declaration")
+
+    def handle_pi(self, data):
+        self.differentials.append("a processing instruction")
+
+    handle_startendtag = handle_starttag
+
+
+def check_index(page, allowed):
+    """Scan the landing page as written, before repository links are filled in. It gets no remote
+    exemption: the template writes each repository link as href="#source-repository", which is inert
+    while scanned. That marker may appear only as the whole href of an <a>, and finish_index() swaps
+    exactly those raw attributes for REPO_URL afterwards. Local references must be files the site ships."""
+    allowed = allowed | {PREFIX + name for name in SITE_ASSETS}
+    errors = []
+    units = [("js-demos/index.html", page)] + [(PREFIX + n, (SITE / n).read_text(encoding="utf-8")) for n in SITE_ASSETS]
+    for rel, text in units:
+        try:
+            refs = list(local_refs(rel, text))
+        except ValueError as e:
+            errors.append(f"landing page {rel}: {e}")
+            continue
+        for ref, kind, target in refs:
+            if kind == "remote":
+                errors.append(f"landing page {rel}: remote reference {ref!r} (write repository links as "
+                              f'href="{REPO_MARKER}")')
+            elif kind == "root":
+                errors.append(f"landing page {rel}: root-absolute reference {ref!r}")
+            elif kind == "local" and target not in allowed:
+                errors.append(f"landing page {rel}: references {target!r}, which is not published")
+    parser = _AttributeValues()
+    parser.feed(page)
+    parser.close()
+    errors.extend(f"landing page: {d} is not allowed (parser differential)" for d in parser.differentials)
+    uses = [(tag, name) for tag, name, value in parser.values if REPO_MARKER in value]
+    anchors = sum(1 for tag, name in uses if (tag, name) == ("a", "href"))
+    # Every raw marker must be one finish_index() will fill: the double-quoted href of a real <a> start
+    # tag, never text in a script, style, comment or other attribute.
+    if any((tag, name) != ("a", "href") for tag, name in uses) or page.count(REPO_MARKER) != anchors \
+            or page.count(f'href="{REPO_MARKER}"') != anchors or parser.raw_anchor_markers != anchors:
+        errors.append(f"landing page: {REPO_MARKER} may appear only as the exact href of an <a>")
+    return errors
+
+
+# Browsers read these as raw text (with scripting on) while html.parser reads markup, or the reverse;
+# the landing page needs none of them, so it may not contain them.
+PARSER_DIFFERENTIAL_TAGS = {"noscript", "xmp", "iframe", "noembed", "noframes", "plaintext"}
+
+
+def finish_index(page):
+    return page.replace(f'href="{REPO_MARKER}"', f'href="{REPO_URL}"')
 
 
 def main():
