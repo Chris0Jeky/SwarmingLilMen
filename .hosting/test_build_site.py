@@ -1020,14 +1020,21 @@ class ScannerBypassTests(unittest.TestCase):
 
 
     def test_landing_page_allows_only_repository_links(self):
-        ok = '<a href="https://github.com/Chris0Jeky/SwarmingLilMen">s</a><a href="a/index.html">a</a>'
+        url, marker = build_site.REPO_URL, build_site.REPO_MARKER
+        ok = f'<a class="btn" href="{marker}">s</a><a href="{marker}">t</a><a href="a/index.html">a</a>'
         self.assertEqual(build_site.check_index(ok, {"js-demos/a/index.html"}), [])
-        for bad in ('<a href="https://github.com/Chris0Jeky/SwarmingLilMenX">s</a>',
-                    '<a href="https://github.com/Chris0Jeky/SwarmingLilMen/../../other">s</a>',
-                    '<script src="https://github.com/Chris0Jeky/SwarmingLilMen"></script>',
-                    '<img src="https://github.com/Chris0Jeky/SwarmingLilMen">',
-                    '<a href="https://github.com/Chris0Jeky/SwarmingLilMen">s</a>'
-                    '<link rel="prefetch" href="https://github.com/Chris0Jeky/SwarmingLilMen">',
+        self.assertEqual(build_site.finish_index(ok).count(f'href="{url}"'), 2)
+        for bad in (f'<a href="{url}">direct URL gets no exemption</a>',
+                    f'<a href="{url}/../../other">s</a>',
+                    f'<link rel="stylesheet" href="https&#58;//github.com/Chris0Jeky/SwarmingLilMen">',
+                    f'<base href="https&#x3a;//github.com/Chris0Jeky/SwarmingLilMen">',
+                    f'<link rel="stylesheet" title="<a " href="{marker}">',
+                    f'<image title="<a " xlink:href="{marker}"/>',
+                    f'<script src="{marker}"></script>',
+                    '<link rel="stylesheet" href="&#35;source-repository">',
+                    f'<a href="{marker}/x">path under marker</a>',
+                    f"<a href='{marker}'>single quotes are not filled in</a>",
+                    f'<a title=\'href="{marker}"\' href="b">marker text in another attribute</a>',
                     '<script src="https://cdn.example/x.js"></script>',
                     '<link rel="stylesheet" href="//fonts.example/css">',
                     '<a href="b/index.html">unpublished</a>',

@@ -32,7 +32,7 @@
     .wrap { width: min(72rem, 100% - 2.5rem); margin-inline: auto; }
 
     /* Hero */
-    .hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line); touch-action: pan-y; }
+    .hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line); touch-action: pan-y pinch-zoom; }
     .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; display: block; }
     .hero::before {
       content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
@@ -114,7 +114,7 @@
       self-organising patterns. Each one runs in your browser, with nothing to install and no data sent anywhere.</p>
       <div class="actions">
         <a class="btn primary" href="#demos">Browse the demos</a>
-        <a class="btn" href="https://github.com/Chris0Jeky/SwarmingLilMen">Source on GitHub</a>
+        <a class="btn" href="#source-repository">Source on GitHub</a>
       </div>
       <p class="hint" id="flock-hint">The flock behind this text is a small live boids sketch. Move your pointer through it.</p>
     </div>
@@ -157,7 +157,7 @@
   <footer>
     <div class="wrap">
       <p>Source code, documentation and licence (GPL-3.0):
-      <a href="https://github.com/Chris0Jeky/SwarmingLilMen">github.com/Chris0Jeky/SwarmingLilMen</a></p>
+      <a href="#source-repository">github.com/Chris0Jeky/SwarmingLilMen</a></p>
       <p>This site sets no cookies, runs no analytics and loads nothing from other servers.</p>
     </div>
   </footer>

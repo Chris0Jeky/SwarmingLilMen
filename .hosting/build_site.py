@@ -5,7 +5,7 @@
 Fails (exit 1, nothing written) if an allowlisted file is missing or disallowed, or if a listed page
 references a local file that is not on the allowlist, or a remote one (demos must work offline).
 The landing page is rendered from site/index.template.html and site/demos.json and passes the same
-scan; its only permitted remote reference is the exact repository URL as an <a href> link.
+scan with no remote exemption; repository links are written as an inert marker and filled in after it.
 """
 import argparse
 import html
@@ -719,7 +719,7 @@ def build(root, out):
         dest = out / rel[len(PREFIX):]
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / rel, dest)
-    (out / "index.html").write_text(page, encoding="utf-8")
+    (out / "index.html").write_text(finish_index(page), encoding="utf-8")
     for name in SITE_ASSETS:
         shutil.copyfile(SITE / name, out / name)
     return []
@@ -729,6 +729,7 @@ def build(root, out):
 SITE = Path(__file__).resolve().parent / "site"
 SITE_ASSETS = ("favicon.svg",)
 REPO_URL = "https://github.com/Chris0Jeky/SwarmingLilMen"
+REPO_MARKER = "#source-repository"  # inert while scanned; see check_index
 NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
 CARD = """        <a class="card" href="{href}" style="--accent: {accent}">
           <span class="card-source">{source}</span>
@@ -779,15 +780,26 @@ def render_index(links):
     return page, errors
 
 
+class _AttributeValues(HTMLParser):
+    """Every (tag, attribute, entity-decoded value) in a document, for the repository-link check."""
+
+    def __init__(self):
+        super().__init__()
+        self.values = []
+
+    def handle_starttag(self, tag, attrs):
+        self.values.extend((tag, name, value or "") for name, value in attrs)
+
+    handle_startendtag = handle_starttag
+
+
 def check_index(page, allowed):
-    """The generated landing page passes the same reference scan as a demo. Its only remote
-    reference may be the exact repository URL as an <a href> navigation link; local ones must be
-    files the site ships. Any other use of the URL (a script, image, stylesheet, fetch) is rejected."""
+    """Scan the landing page as written, before repository links are filled in. It gets no remote
+    exemption: the template writes each repository link as href="#source-repository", which is inert
+    while scanned. That marker may appear only as the whole href of an <a>, and finish_index() swaps
+    exactly those raw attributes for REPO_URL afterwards. Local references must be files the site ships."""
     allowed = allowed | {PREFIX + name for name in SITE_ASSETS}
     errors = []
-    anchors = len(re.findall(r'<a\s[^<>]*?\bhref="' + re.escape(REPO_URL) + r'"[^<>]*>', page))
-    if page.count(REPO_URL) != anchors:
-        errors.append(f"landing page: {REPO_URL} may appear only as an exact <a href> link")
     units = [("js-demos/index.html", page)] + [(PREFIX + n, (SITE / n).read_text(encoding="utf-8")) for n in SITE_ASSETS]
     for rel, text in units:
         try:
@@ -796,13 +808,26 @@ def check_index(page, allowed):
             errors.append(f"landing page {rel}: {e}")
             continue
         for ref, kind, target in refs:
-            if kind == "remote" and ref != REPO_URL:
-                errors.append(f"landing page {rel}: remote reference {ref!r} (only the exact {REPO_URL} link is allowed)")
+            if kind == "remote":
+                errors.append(f"landing page {rel}: remote reference {ref!r} (write repository links as "
+                              f'href="{REPO_MARKER}")')
             elif kind == "root":
                 errors.append(f"landing page {rel}: root-absolute reference {ref!r}")
             elif kind == "local" and target not in allowed:
                 errors.append(f"landing page {rel}: references {target!r}, which is not published")
+    parser = _AttributeValues()
+    parser.feed(page)
+    parser.close()
+    uses = [(tag, name) for tag, name, value in parser.values if REPO_MARKER in value]
+    anchors = sum(1 for tag, name in uses if (tag, name) == ("a", "href"))
+    if any((tag, name) != ("a", "href") for tag, name in uses) or page.count(REPO_MARKER) != anchors \
+            or page.count(f'href="{REPO_MARKER}"') != anchors:
+        errors.append(f"landing page: {REPO_MARKER} may appear only as the exact href of an <a>")
     return errors
+
+
+def finish_index(page):
+    return page.replace(f'href="{REPO_MARKER}"', f'href="{REPO_URL}"')
 
 
 def main():
