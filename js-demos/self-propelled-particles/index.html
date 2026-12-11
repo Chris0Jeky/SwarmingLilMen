@@ -548,8 +548,8 @@
 
         function resizeCanvas() {
             const narrow = window.matchMedia('(max-width: 760px)').matches;
-            const w = narrow ? window.innerWidth : window.innerWidth - 340;
-            const h = narrow ? Math.round(Math.min(window.innerWidth * 1.15, 620)) : window.innerHeight;
+            const w = narrow ? document.documentElement.clientWidth : window.innerWidth - 340;
+            const h = narrow ? Math.round(Math.min(w * 1.15, 620)) : window.innerHeight;
             if (narrow && canvas.width === w && canvas.height === h) return;
             canvas.width = w;
             canvas.height = h;

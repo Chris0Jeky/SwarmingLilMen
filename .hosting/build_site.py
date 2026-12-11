@@ -5,7 +5,7 @@
 Fails (exit 1, nothing written) if an allowlisted file is missing or disallowed, or if a listed page
 references a local file that is not on the allowlist, or a remote one (demos must work offline).
 The landing page is rendered from site/index.template.html and site/demos.json and passes the same
-scan; its only permitted remote references are links into the source repository.
+scan; its only permitted remote reference is the exact repository URL as an <a href> link.
 """
 import argparse
 import html
@@ -558,6 +558,8 @@ def check_entry(root, rel):
     parts = rel.split("/")
     if "\\" in rel or posixpath.normpath(rel) != rel or rel.startswith("/") or not rel.startswith(PREFIX):
         return f"{rel}: must be a normalised repo-relative path under {PREFIX}"
+    if rel in {PREFIX + "index.html"} | {PREFIX + name for name in SITE_ASSETS}:
+        return f"{rel}: reserved for the generated landing page"
     if Path(rel).suffix.lower() not in EXTS or BAD_SEGMENTS & set(parts) or any(p.startswith(".") for p in parts):
         return f"{rel}: not a publishable runtime asset type or location"
     path = root / rel
@@ -779,9 +781,13 @@ def render_index(links):
 
 def check_index(page, allowed):
     """The generated landing page passes the same reference scan as a demo. Its only remote
-    references may be links into the source repository; local ones must be files the site ships."""
+    reference may be the exact repository URL as an <a href> navigation link; local ones must be
+    files the site ships. Any other use of the URL (a script, image, stylesheet, fetch) is rejected."""
     allowed = allowed | {PREFIX + name for name in SITE_ASSETS}
     errors = []
+    anchors = len(re.findall(r'<a\s[^<>]*?\bhref="' + re.escape(REPO_URL) + r'"[^<>]*>', page))
+    if page.count(REPO_URL) != anchors:
+        errors.append(f"landing page: {REPO_URL} may appear only as an exact <a href> link")
     units = [("js-demos/index.html", page)] + [(PREFIX + n, (SITE / n).read_text(encoding="utf-8")) for n in SITE_ASSETS]
     for rel, text in units:
         try:
@@ -790,8 +796,8 @@ def check_index(page, allowed):
             errors.append(f"landing page {rel}: {e}")
             continue
         for ref, kind, target in refs:
-            if kind == "remote" and not (ref == REPO_URL or ref.startswith(REPO_URL + "/")):
-                errors.append(f"landing page {rel}: remote reference {ref!r} (only {REPO_URL} links are allowed)")
+            if kind == "remote" and ref != REPO_URL:
+                errors.append(f"landing page {rel}: remote reference {ref!r} (only the exact {REPO_URL} link is allowed)")
             elif kind == "root":
                 errors.append(f"landing page {rel}: root-absolute reference {ref!r}")
             elif kind == "local" and target not in allowed:

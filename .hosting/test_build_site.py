@@ -1023,12 +1023,25 @@ class ScannerBypassTests(unittest.TestCase):
         ok = '<a href="https://github.com/Chris0Jeky/SwarmingLilMen">s</a><a href="a/index.html">a</a>'
         self.assertEqual(build_site.check_index(ok, {"js-demos/a/index.html"}), [])
         for bad in ('<a href="https://github.com/Chris0Jeky/SwarmingLilMenX">s</a>',
+                    '<a href="https://github.com/Chris0Jeky/SwarmingLilMen/../../other">s</a>',
+                    '<script src="https://github.com/Chris0Jeky/SwarmingLilMen"></script>',
+                    '<img src="https://github.com/Chris0Jeky/SwarmingLilMen">',
+                    '<a href="https://github.com/Chris0Jeky/SwarmingLilMen">s</a>'
+                    '<link rel="prefetch" href="https://github.com/Chris0Jeky/SwarmingLilMen">',
                     '<script src="https://cdn.example/x.js"></script>',
                     '<link rel="stylesheet" href="//fonts.example/css">',
                     '<a href="b/index.html">unpublished</a>',
                     '<script>fetch(url)</script>'):
             with self.subTest(bad=bad):
                 self.assertTrue(build_site.check_index(bad, {"js-demos/a/index.html"}))
+
+    def test_landing_page_output_paths_cannot_be_allowlisted(self):
+        for rel in ("js-demos/index.html", "js-demos/favicon.svg"):
+            with self.subTest(rel=rel):
+                tmp, root = make_repo([rel], {rel: "<!doctype html><title>x</title>"})
+                self.addCleanup(tmp.cleanup)
+                errors = build_site.build(root, root / "_site")
+                self.assertTrue(any("reserved" in e for e in errors), errors)
 
     def test_landing_page_failure_preserves_existing_output(self):
         tmp, root = make_repo(["js-demos/a/index.html"], {"js-demos/a/index.html": PAGE.format(t="A", js="1")})

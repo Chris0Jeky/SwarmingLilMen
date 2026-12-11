@@ -32,7 +32,7 @@
     .wrap { width: min(72rem, 100% - 2.5rem); margin-inline: auto; }
 
     /* Hero */
-    .hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line); }
+    .hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line); touch-action: pan-y; }
     .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; display: block; }
     .hero::before {
       content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
@@ -263,19 +263,23 @@
         }
       }
 
-      hero.addEventListener('pointermove', function (e) {
+      function track(e) {
         const rect = canvas.getBoundingClientRect();
         pointer.x = e.clientX - rect.left;
         pointer.y = e.clientY - rect.top;
-      });
-      hero.addEventListener('pointerleave', function () { pointer.x = -9999; pointer.y = -9999; });
+      }
+      function release() { pointer.x = -9999; pointer.y = -9999; }
+      hero.addEventListener('pointermove', track);
+      hero.addEventListener('pointerdown', track);
+      hero.addEventListener('pointerleave', release);
+      hero.addEventListener('pointercancel', release);
       window.addEventListener('resize', function () { resize(); if (!running) draw(); });
       if (reduce.addEventListener) reduce.addEventListener('change', update);
       if (typeof IntersectionObserver === 'function') {
         new IntersectionObserver(function (entries) { onScreen = entries[0].isIntersecting; update(); }).observe(hero);
       }
       if (window.matchMedia('(pointer: coarse)').matches) {
-        hint.textContent = 'The flock behind this text is a small live boids sketch. Drag a finger through it.';
+        hint.textContent = 'The flock behind this text is a small live boids sketch. Drag a finger sideways through it.';
       }
       resize();
       for (let k = 0; k < 240; k++) step();

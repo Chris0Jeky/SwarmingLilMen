@@ -32,7 +32,7 @@
           "name": "Ant colony",
           "source": "Dorigo, 1992",
           "what": "Ants leave pheromone that evaporates over time, and trails form between nest and food.",
-          "try": "Click to place food and drag to draw walls, then watch new trails form.",
+          "try": "Click to place food. Switch to Draw walls and drag to build obstacles (mouse only).",
           "accent": "#ff9a3c"
         },
         {
