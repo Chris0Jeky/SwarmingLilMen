@@ -582,7 +582,13 @@
                 }
             }
 
-            fitnessLandscape = landscape;
+            // Keep the heatmap in its own small canvas so it can be scaled onto the same
+            // rectangle that worldToScreen maps particles into.
+            const surface = document.createElement('canvas');
+            surface.width = resolution;
+            surface.height = resolution;
+            surface.getContext('2d').putImageData(landscape, 0, 0);
+            fitnessLandscape = surface;
         }
 
         function hslToRgb(h, s, l) {
@@ -676,7 +682,7 @@
                 const margin = 20;
                 const usableWidth = canvas.width - 2 * margin;
                 const usableHeight = canvas.height - 2 * margin;
-                ctx.putImageData(fitnessLandscape, margin, margin);
+                ctx.drawImage(fitnessLandscape, margin, margin, usableWidth, usableHeight);
             }
 
             if (!isPaused) {
