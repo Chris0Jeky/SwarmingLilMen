@@ -786,9 +786,12 @@ class _AttributeValues(HTMLParser):
     def __init__(self):
         super().__init__()
         self.values = []
+        self.raw_anchor_markers = 0  # raw href="<marker>" text inside real <a> start tags only
 
     def handle_starttag(self, tag, attrs):
         self.values.extend((tag, name, value or "") for name, value in attrs)
+        if tag == "a":
+            self.raw_anchor_markers += (self.get_starttag_text() or "").count(f'href="{REPO_MARKER}"')
 
     handle_startendtag = handle_starttag
 
@@ -820,8 +823,10 @@ def check_index(page, allowed):
     parser.close()
     uses = [(tag, name) for tag, name, value in parser.values if REPO_MARKER in value]
     anchors = sum(1 for tag, name in uses if (tag, name) == ("a", "href"))
+    # Every raw marker must be one finish_index() will fill: the double-quoted href of a real <a> start
+    # tag, never text in a script, style, comment or other attribute.
     if any((tag, name) != ("a", "href") for tag, name in uses) or page.count(REPO_MARKER) != anchors \
-            or page.count(f'href="{REPO_MARKER}"') != anchors:
+            or page.count(f'href="{REPO_MARKER}"') != anchors or parser.raw_anchor_markers != anchors:
         errors.append(f"landing page: {REPO_MARKER} may appear only as the exact href of an <a>")
     return errors
 

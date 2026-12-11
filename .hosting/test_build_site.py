@@ -1032,6 +1032,9 @@ class ScannerBypassTests(unittest.TestCase):
                     f'<image title="<a " xlink:href="{marker}"/>',
                     f'<script src="{marker}"></script>',
                     '<link rel="stylesheet" href="&#35;source-repository">',
+                    '<a href="&#35;source-repository">x</a><script>const s = '
+                    '\'<link rel="stylesheet" href="#source-repository">\';</script>',
+                    '<a href="&#35;source-repository">x</a><!-- href="#source-repository" -->',
                     f'<a href="{marker}/x">path under marker</a>',
                     f"<a href='{marker}'>single quotes are not filled in</a>",
                     f'<a title=\'href="{marker}"\' href="b">marker text in another attribute</a>',
