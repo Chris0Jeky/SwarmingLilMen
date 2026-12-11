@@ -1035,6 +1035,12 @@ class ScannerBypassTests(unittest.TestCase):
                     '<a href="&#35;source-repository">x</a><script>const s = '
                     '\'<link rel="stylesheet" href="#source-repository">\';</script>',
                     '<a href="&#35;source-repository">x</a><!-- href="#source-repository" -->',
+                    f"<noscript><a title='</noscript><link rel=\"stylesheet\"' href=\"{marker}\">",
+                    f'<!--><link rel="stylesheet" title="--><a " href="{marker}">',
+                    f'<![CDATA[><link rel="stylesheet" title="]]><a " href="{marker}">',
+                    f'<a href="&#35;source-repository">x</a><a x=="><link rel="stylesheet" href="{marker}">',
+                    f'<a href="&#35;source-repository">s</a><a title="x href="{marker}">',
+                    '<xmp></xmp>', '<iframe></iframe>', '<?pi x?>',
                     f'<a href="{marker}/x">path under marker</a>',
                     f"<a href='{marker}'>single quotes are not filled in</a>",
                     f'<a title=\'href="{marker}"\' href="b">marker text in another attribute</a>',

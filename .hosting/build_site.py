@@ -787,11 +787,31 @@ class _AttributeValues(HTMLParser):
         super().__init__()
         self.values = []
         self.raw_anchor_markers = 0  # raw href="<marker>" text inside real <a> start tags only
+        self.differentials = []  # constructs where Python's parser and a browser can disagree
 
     def handle_starttag(self, tag, attrs):
         self.values.extend((tag, name, value or "") for name, value in attrs)
+        if tag in PARSER_DIFFERENTIAL_TAGS:
+            self.differentials.append(f"<{tag}>")
+        if any("<" in (value or "") for _, value in attrs):
+            self.differentials.append(f"'<' inside an attribute of <{tag}>")
+        if any(not re.fullmatch(r"[a-z][a-z0-9_:-]*", name) for name, _ in attrs):
+            self.differentials.append(f"an unusual attribute name on <{tag}>")
         if tag == "a":
             self.raw_anchor_markers += (self.get_starttag_text() or "").count(f'href="{REPO_MARKER}"')
+
+    def handle_comment(self, data):
+        self.differentials.append("an HTML comment")
+
+    def handle_decl(self, decl):
+        if decl.strip().lower() != "doctype html":
+            self.differentials.append(f"declaration <!{decl}>")
+
+    def unknown_decl(self, data):
+        self.differentials.append("a CDATA or unknown declaration")
+
+    def handle_pi(self, data):
+        self.differentials.append("a processing instruction")
 
     handle_startendtag = handle_starttag
 
@@ -821,6 +841,7 @@ def check_index(page, allowed):
     parser = _AttributeValues()
     parser.feed(page)
     parser.close()
+    errors.extend(f"landing page: {d} is not allowed (parser differential)" for d in parser.differentials)
     uses = [(tag, name) for tag, name, value in parser.values if REPO_MARKER in value]
     anchors = sum(1 for tag, name in uses if (tag, name) == ("a", "href"))
     # Every raw marker must be one finish_index() will fill: the double-quoted href of a real <a> start
@@ -829,6 +850,11 @@ def check_index(page, allowed):
             or page.count(f'href="{REPO_MARKER}"') != anchors or parser.raw_anchor_markers != anchors:
         errors.append(f"landing page: {REPO_MARKER} may appear only as the exact href of an <a>")
     return errors
+
+
+# Browsers read these as raw text (with scripting on) while html.parser reads markup, or the reverse;
+# the landing page needs none of them, so it may not contain them.
+PARSER_DIFFERENTIAL_TAGS = {"noscript", "xmp", "iframe", "noembed", "noframes", "plaintext"}
 
 
 def finish_index(page):
