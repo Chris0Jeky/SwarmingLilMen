@@ -50,3 +50,6 @@ Thumbs.db
 
 # Static demo site build output (.hosting/build_site.py)
 _site/
+
+# Python bytecode from .hosting/ tests
+__pycache__/
