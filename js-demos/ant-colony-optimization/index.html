@@ -238,6 +238,11 @@
             border-radius: 4px;
             border: 1px solid rgba(255, 255, 255, 0.3);
         }
+        @media (max-width: 760px) {
+            body { flex-direction: column; overflow: auto; height: auto; }
+            #canvas { flex: none; display: block; width: 100%; }
+            .controls { width: auto; border-left: 0; box-shadow: none; overflow-y: visible; }
+        }
     </style>
 </head>
 <body>
@@ -629,8 +634,12 @@
         // ============================================================================
 
         function resizeCanvas() {
-            canvas.width = window.innerWidth - 340;
-            canvas.height = window.innerHeight;
+            const narrow = window.matchMedia('(max-width: 760px)').matches;
+            const w = narrow ? window.innerWidth : window.innerWidth - 340;
+            const h = narrow ? Math.round(Math.min(window.innerWidth * 1.15, 620)) : window.innerHeight;
+            if (narrow && canvas.width === w && canvas.height === h) return;
+            canvas.width = w;
+            canvas.height = h;
 
             pheromoneGrid = new PheromoneGrid(canvas.width, canvas.height, config.gridSize);
 
