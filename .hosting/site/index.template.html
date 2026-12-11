@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SwarmingLilMen: swarm and emergence demos in your browser</title>
+  <meta name="description" content="Interactive browser simulations of flocking, ant colonies, particle swarms, firefly synchrony, sandpile avalanches and Turing patterns. Nothing to install.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #070b16;
+      --bg-2: #0c1325;
+      --line: rgba(160, 185, 255, 0.14);
+      --text: #e8edf9;
+      --muted: #9aa7c4;
+      --brand: #8fb4ff;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--brand); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
+    .wrap { width: min(72rem, 100% - 2.5rem); margin-inline: auto; }
+
+    /* Hero */
+    .hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line); }
+    .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; display: block; }
+    .hero::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(7, 11, 22, 0.92) 0%, rgba(7, 11, 22, 0.6) 42%, rgba(7, 11, 22, 0) 100%),
+        linear-gradient(0deg, var(--bg) 0%, rgba(7, 11, 22, 0) 30%);
+    }
+    .hero-inner { min-height: min(86vh, 46rem); display: flex; flex-direction: column; justify-content: center; padding: 4.5rem 0 4rem; }
+    .eyebrow { margin: 0 0 1rem; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); font-weight: 600; }
+    h1 { margin: 0; max-width: 15ch; font-size: clamp(2.5rem, 6.2vw, 4.6rem); line-height: 1.02; letter-spacing: -0.035em; font-weight: 750; }
+    .lede { margin: 1.4rem 0 0; max-width: 36rem; font-size: clamp(1.05rem, 1.6vw, 1.2rem); color: #c9d3ea; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.8rem 1.25rem; border-radius: 999px;
+      font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--text);
+      background: rgba(255, 255, 255, 0.04); transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(160, 185, 255, 0.35); }
+    .btn.primary { background: var(--brand); border-color: var(--brand); color: #07101f; }
+    .btn.primary:hover { background: #a9c5ff; }
+    .hint { margin: 1.6rem 0 0; font-size: 0.88rem; color: var(--muted); }
+
+    /* How to */
+    .how { padding: 3rem 0 1rem; }
+    .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); counter-reset: step; }
+    .steps li { counter-increment: step; padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); color: #c9d3ea; }
+    .steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-right: 0.6rem; border-radius: 50%; background: rgba(143, 180, 255, 0.15); color: var(--brand); font-weight: 700; font-size: 0.85rem; }
+    .steps strong { color: var(--text); }
+    .visually-hidden-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .note { margin: 1rem 0 0; font-size: 0.9rem; color: var(--muted); }
+
+    /* Demo groups */
+    .demos { padding: 2rem 0 1rem; }
+    .group { padding: 2rem 0; }
+    .group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; margin-bottom: 1.2rem; }
+    h2 { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.7rem); letter-spacing: -0.02em; }
+    .group-head p { margin: 0; color: var(--muted); }
+    .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+    .card {
+      --accent: var(--brand);
+      position: relative; display: flex; flex-direction: column; gap: 0.55rem; padding: 1.35rem 1.35rem 1.2rem;
+      border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2);
+      color: var(--text); text-decoration: none; overflow: hidden;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--accent); opacity: 0.85; }
+    .card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: #101831; }
+    .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { .card, .card:hover { transition: none; transform: none; } }
+    .card-source { font-size: 0.78rem; letter-spacing: 0.04em; color: var(--accent); font-weight: 600; }
+    .card h3 { margin: 0; font-size: 1.2rem; letter-spacing: -0.01em; }
+    .card p { margin: 0; color: #c2cce3; }
+    .card .card-try { font-size: 0.92rem; color: var(--muted); }
+    .card .card-try strong { color: #d7def0; font-weight: 600; }
+    .card-open { margin-top: auto; padding-top: 0.6rem; font-weight: 600; font-size: 0.92rem; color: var(--accent); }
+    .card:hover .card-open span { margin-left: 0.25rem; }
+
+    /* About + footer */
+    .about { margin: 2rem 0 0; padding: 3rem 0; border-top: 1px solid var(--line); }
+    .about-grid { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+    .about p { margin: 0.8rem 0 0; color: #c2cce3; max-width: 38rem; }
+    footer { padding: 2rem 0 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+    footer p { margin: 0.3rem 0; }
+
+    @media (max-width: 640px) {
+      .hero::before { background: linear-gradient(180deg, rgba(7, 11, 22, 0.55) 0%, rgba(7, 11, 22, 0.9) 70%, var(--bg) 100%); }
+      .hero-inner { min-height: auto; padding: 3.5rem 0 3rem; }
+      .btn { flex: 1 1 auto; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero" id="top">
+    <canvas id="flock" aria-hidden="true"></canvas>
+    <div class="wrap hero-inner">
+      <p class="eyebrow">SwarmingLilMen · browser demos</p>
+      <h1>Simple rules, collective behaviour.</h1>
+      <p class="lede"><!--DEMO-COUNT--> interactive simulations of flocks, foraging ants, searching swarms and
+      self-organising patterns. Each one runs in your browser, with nothing to install and no data sent anywhere.</p>
+      <div class="actions">
+        <a class="btn primary" href="#demos">Browse the demos</a>
+        <a class="btn" href="https://github.com/Chris0Jeky/SwarmingLilMen">Source on GitHub</a>
+      </div>
+      <p class="hint" id="flock-hint">The flock behind this text is a small live boids sketch. Move your pointer through it.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="how wrap" aria-labelledby="how-title">
+      <h2 id="how-title" class="visually-hidden-heading">How to use these demos</h2>
+      <ol class="steps">
+        <li><strong>Pick a demo below.</strong> Each opens as its own page.</li>
+        <li><strong>The canvas is the simulation;</strong> the panel holds sliders, presets and live readouts.</li>
+        <li><strong>Interact with the canvas.</strong> Most demos respond to clicks or drags. Each card says how.</li>
+      </ol>
+      <p class="note">Best on a laptop or desktop. On a phone the controls stack below the canvas. Use your browser's
+      back button to return here.</p>
+    </section>
+
+    <section class="demos wrap" id="demos" aria-label="Demos">
+<!--DEMO-SECTIONS-->
+    </section>
+
+    <section class="about" aria-labelledby="about-title">
+      <div class="wrap about-grid">
+        <div>
+          <h2 id="about-title">About the project</h2>
+          <p>SwarmingLilMen is a deterministic 2D swarm-simulation project written in C# on .NET 8. Its native
+          engines (two boids engines, plus Vicsek, ant colony, firefly and reaction–diffusion models) run headless
+          for reproducible experiments, and boids also run in a desktop renderer.</p>
+        </div>
+        <div>
+          <h2>About these pages</h2>
+          <p>The browser demos are separate, self-contained studies of similar ideas, one HTML file each. They are
+          not ports of the native engine, and they make no performance claims. Nothing you do is stored or sent
+          anywhere; a few demos can export a JSON or PNG file to your own computer when you ask.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Source code, documentation and licence (GPL-3.0):
+      <a href="https://github.com/Chris0Jeky/SwarmingLilMen">github.com/Chris0Jeky/SwarmingLilMen</a></p>
+      <p>This site sets no cookies, runs no analytics and loads nothing from other servers.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('flock');
+      const hero = document.getElementById('top');
+      const hint = document.getElementById('flock-hint');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const boids = [];
+      const pointer = { x: -9999, y: -9999 };
+      let width = 0;
+      let height = 0;
+      let onScreen = true;
+      let running = false;
+
+      function spawn() {
+        const angle = Math.random() * Math.PI * 2;
+        return { x: Math.random() * width, y: Math.random() * height, vx: Math.cos(angle) * 1.8, vy: Math.sin(angle) * 1.8 };
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        const target = Math.max(40, Math.min(180, Math.round(width * height / 6500)));
+        while (boids.length < target) boids.push(spawn());
+        boids.length = target;
+        for (const b of boids) { b.x = Math.min(b.x, width); b.y = Math.min(b.y, height); }
+      }
+
+      function step() {
+        const n = boids.length;
+        for (let i = 0; i < n; i++) {
+          const b = boids[i];
+          let sx = 0, sy = 0, ax = 0, ay = 0, cx = 0, cy = 0, count = 0;
+          for (let j = 0; j < n; j++) {
+            if (i === j) continue;
+            const o = boids[j];
+            const dx = o.x - b.x;
+            const dy = o.y - b.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > 5200) continue;
+            count++;
+            ax += o.vx; ay += o.vy; cx += dx; cy += dy;
+            if (d2 < 480 && d2 > 0) { sx -= dx / d2; sy -= dy / d2; }
+          }
+          if (count > 0) {
+            b.vx += (ax / count - b.vx) * 0.07 + (cx / count) * 0.004 + sx * 1.8;
+            b.vy += (ay / count - b.vy) * 0.07 + (cy / count) * 0.004 + sy * 1.8;
+          }
+          const px = b.x - pointer.x;
+          const py = b.y - pointer.y;
+          const p2 = px * px + py * py;
+          if (p2 < 8100 && p2 > 0) { b.vx += px / p2 * 18; b.vy += py / p2 * 18; }
+          const speed = Math.hypot(b.vx, b.vy) || 1;
+          const clamped = Math.min(3, Math.max(1.4, speed));
+          b.vx = b.vx / speed * clamped;
+          b.vy = b.vy / speed * clamped;
+          b.x += b.vx; b.y += b.vy;
+          if (b.x < -10) b.x += width + 20; else if (b.x > width + 10) b.x -= width + 20;
+          if (b.y < -10) b.y += height + 20; else if (b.y > height + 10) b.y -= height + 20;
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        for (const b of boids) {
+          const a = Math.atan2(b.vy, b.vx);
+          const c = Math.cos(a);
+          const s = Math.sin(a);
+          ctx.fillStyle = 'hsla(' + Math.round(212 + 28 * s) + ', 95%, 78%, 0.9)';
+          ctx.beginPath();
+          ctx.moveTo(b.x + c * 9, b.y + s * 9);
+          ctx.lineTo(b.x - c * 5 - s * 4, b.y - s * 5 + c * 4);
+          ctx.lineTo(b.x - c * 5 + s * 4, b.y - s * 5 - c * 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      function frame() {
+        if (!running) return;
+        step();
+        draw();
+        requestAnimationFrame(frame);
+      }
+
+      function update() {
+        const shouldRun = onScreen && !reduce.matches;
+        if (shouldRun && !running) { running = true; requestAnimationFrame(frame); }
+        if (!shouldRun) running = false;
+        if (reduce.matches) {
+          draw();
+          hint.textContent = 'The flock behind this text is a small boids sketch, shown still because your system asks for reduced motion.';
+        }
+      }
+
+      hero.addEventListener('pointermove', function (e) {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = e.clientX - rect.left;
+        pointer.y = e.clientY - rect.top;
+      });
+      hero.addEventListener('pointerleave', function () { pointer.x = -9999; pointer.y = -9999; });
+      window.addEventListener('resize', function () { resize(); if (!running) draw(); });
+      if (reduce.addEventListener) reduce.addEventListener('change', update);
+      if (typeof IntersectionObserver === 'function') {
+        new IntersectionObserver(function (entries) { onScreen = entries[0].isIntersecting; update(); }).observe(hero);
+      }
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        hint.textContent = 'The flock behind this text is a small live boids sketch. Drag a finger through it.';
+      }
+      resize();
+      for (let k = 0; k < 240; k++) step();
+      update();
+    })();
+  </script>
+</body>
+</html>

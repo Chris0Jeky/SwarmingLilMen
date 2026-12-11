@@ -1019,5 +1019,40 @@ class ScannerBypassTests(unittest.TestCase):
         self.assertEqual((out / "keep.txt").read_text(encoding="utf-8"), "previous build")
 
 
+    def test_landing_page_allows_only_repository_links(self):
+        ok = '<a href="https://github.com/Chris0Jeky/SwarmingLilMen">s</a><a href="a/index.html">a</a>'
+        self.assertEqual(build_site.check_index(ok, {"js-demos/a/index.html"}), [])
+        for bad in ('<a href="https://github.com/Chris0Jeky/SwarmingLilMenX">s</a>',
+                    '<script src="https://cdn.example/x.js"></script>',
+                    '<link rel="stylesheet" href="//fonts.example/css">',
+                    '<a href="b/index.html">unpublished</a>',
+                    '<script>fetch(url)</script>'):
+            with self.subTest(bad=bad):
+                self.assertTrue(build_site.check_index(bad, {"js-demos/a/index.html"}))
+
+    def test_landing_page_failure_preserves_existing_output(self):
+        tmp, root = make_repo(["js-demos/a/index.html"], {"js-demos/a/index.html": PAGE.format(t="A", js="1")})
+        self.addCleanup(tmp.cleanup)
+        out = root / "_site"
+        out.mkdir()
+        (out / "keep.txt").write_text("previous build", encoding="utf-8")
+        real = build_site.check_index
+        build_site.check_index = lambda page, allowed: ["planted landing-page failure"]
+        try:
+            self.assertEqual(build_site.build(root, out), ["planted landing-page failure"])
+        finally:
+            build_site.check_index = real
+        self.assertEqual([p.name for p in out.iterdir()], ["keep.txt"])
+
+    def test_every_published_demo_has_a_landing_card(self):
+        listed = build_site.read_allowlist(REPO)
+        demos = [rel for rel in listed if rel.count("/") == 2 and rel.endswith("/index.html")]
+        page, errors = build_site.render_index([(rel, rel) for rel in demos])
+        self.assertEqual(errors, [])
+        self.assertNotIn("More demos", page)
+        for rel in demos:
+            self.assertIn(f'href="{rel[len(build_site.PREFIX):]}"', page)
+        self.assertIn(build_site.NUMBER_WORDS[len(demos)] + " interactive simulations", page)
+
 if __name__ == "__main__":
     unittest.main()
