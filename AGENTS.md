@@ -47,6 +47,6 @@ They are the entire policy in that case, and they still bind when the estate pro
   are in scope. Repository settings, releases, and anything that leaves this repository are not.
   Merging to `main` is human-only without the estate profile (`authority.merge` in
   `.agent-harness/tier.json` presumes the estate laws); with the profile present it follows
-  `authority.merge` behind global law 2's gate.
+  `authority.merge` behind global law 3's gate.
 - **No unproven claims.** Run the check that proves the claim, and state plainly what you did not
   verify — a green unit suite is not renderer, benchmark, or throughput evidence here.
