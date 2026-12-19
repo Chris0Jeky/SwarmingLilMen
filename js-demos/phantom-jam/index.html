@@ -245,10 +245,10 @@ function keep() {
   while (through.length > 60) through.shift();
 }
 function advance() { road.step(); if (Math.floor(road.time + 1e-6) !== Math.floor(road.time - TICK + 1e-6)) keep(); }
-function restart() {
+function restart(opening) {
   road.restart(+$("cars").value); trail = []; through = []; keep();
   // With motion off, open on a road that has been busy for four minutes.
-  if (!running) for (let n = 0; n < KEEP * 20; n++) advance();
+  if (opening && !running) for (let n = 0; n < KEEP * 20; n++) advance();
   draw(); tell();
 }
 function tell() {
@@ -330,7 +330,7 @@ $("watch").addEventListener("input", () => { label(); road.watch = +$("watch").v
 for (const input of document.querySelectorAll("[name=rate]")) input.addEventListener("change", () => { rate = +input.value; });
 function setRunning(on) { running = on; $("play").textContent = on ? "Pause" : "Play"; owed = 0; }
 $("play").addEventListener("click", () => setRunning(!running));
-$("again").addEventListener("click", restart);
+$("again").addEventListener("click", () => restart());
 const brake = i => { road.tap(i); if (!running) setRunning(true); };
 $("brake").addEventListener("click", () => { let i = 0; road.cars.forEach((c, n) => { if (c.v > road.cars[i].v) i = n; }); brake(i); });
 ring.addEventListener("pointerdown", e => {
@@ -343,7 +343,7 @@ ring.addEventListener("pointerdown", e => {
 // Off screen it rests.
 new IntersectionObserver(entries => { seen = entries[entries.length - 1].isIntersecting; }).observe(document.querySelector(".stage"));
 const sizes = new ResizeObserver(fit); sizes.observe(ring); sizes.observe(past);
-label(); setRunning(running); restart();
+label(); setRunning(running); restart(true);
 requestAnimationFrame(frame);
 </script>
 </body>

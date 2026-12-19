@@ -19,7 +19,7 @@ test("the same settings repeat exactly, another seed differs", () => {
   assert.deepEqual([...a], [...b]); assert.notDeepEqual([...a], [...c]);
 });
 test("17 cars flow and 18 jam by themselves, and then fewer get through", () => {
-  for (const seed of ["a", "b", "c"]) {
+  for (const seed of ["ring road", "a", "b", "c"]) {   // the first is the page's own
     const easy = run(createRoad({count: 17, seed}), 900), jammed = run(createRoad({count: 18, seed}), 900);
     assert.ok(spread(easy) < .5, `17 cars differ by ${spread(easy).toFixed(1)} m/s`); assert.ok(spread(jammed) > 5, `18 cars differ by ${spread(jammed).toFixed(1)} m/s`);
     const [a, b] = [through(easy), through(jammed)];

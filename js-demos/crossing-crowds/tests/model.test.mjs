@@ -7,8 +7,8 @@ import vm from "node:vm";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const model = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
 assert.ok(model.length > 2000, "the model markers are missing");
-const box = {}; vm.runInNewContext(model + "\nthis.createCrowd = createCrowd;", box);
-const {createCrowd} = box;
+const box = {}; vm.runInNewContext(model + "\nthis.createCrowd = createCrowd; this.floorFor = floorFor; this.crowding = crowding;", box);
+const {createCrowd, floorFor, crowding} = box;
 const run = (c, seconds) => { for (let n = 0; n < seconds * 30; n++) c.step(); return c; };
 const closest = c => { let least = Infinity; for (let i = 0; i < c.count; i++) for (let j = i + 1; j < c.count; j++) { let dx = Math.abs(c.x[i] - c.x[j]), dy = Math.abs(c.y[i] - c.y[j]); if (c.kind.loopX) dx = Math.min(dx, c.wide - dx); if (c.kind.loopY) dy = Math.min(dy, c.tall - dy); least = Math.min(least, Math.hypot(dx, dy)); } return least; };
 
@@ -16,7 +16,7 @@ test("the same settings repeat exactly, another seed differs", () => {
   const [a, b, c] = ["one", "one", "two"].map(seed => run(createCrowd({seed}), 4));
   assert.deepEqual([...a.x], [...b.x]); assert.deepEqual([...a.y], [...b.y]);
   assert.notDeepEqual([...a.x], [...c.x]);
-  a.restart(); run(a, 4); assert.deepEqual([...a.x], [...b.x], "starting again returns to the same crowd");
+  a.restart(); assert.equal(a.time, 0); run(a, 4); assert.deepEqual([...a.x], [...b.x], "starting again returns to the same crowd");
 });
 
 test("in a corridor a mixed crowd forms lanes, and keeps moving", () => {
@@ -26,11 +26,19 @@ test("in a corridor a mixed crowd forms lanes, and keeps moving", () => {
   assert.ok(c.flow() > .75, `only ${(c.flow() * 100).toFixed(0)}% of the wanted speed`);
 });
 
-test("a much more crowded corridor moves far slower than the page says", () => {
-  // The page says: past about 0.8 people per square metre, people make about half the speed they want; at 0.45, nearly all of it.
-  for (const seed of ["a", "b"]) {
-    const easy = run(createCrowd({seed, density: .45}), 45), packed = run(createCrowd({seed, density: .9}), 45);
-    assert.ok(easy.flow() > .9, `0.45: ${(easy.flow() * 100).toFixed(0)}%`); assert.ok(packed.flow() < .8, `0.9: ${(packed.flow() * 100).toFixed(0)}%`);
+test("near 1 person per square metre people make about half the speed they want, at 0.45 nearly all of it, as the page says", () => {
+  // The page's own crowd, on the floors it makes for a small and a large laptop window, over half a minute.
+  const share = (w, h, density) => { const c = run(createCrowd({...floorFor(w, h), density}), 40); let sum = 0; for (let n = 0; n < 900; n++) { c.step(); sum += c.flow(); } return sum / 900; };
+  for (const [w, h] of [[700, 480], [1000, 700]]) {
+    const easy = share(w, h, .45), packed = share(w, h, .95);
+    assert.ok(easy > .9, `0.45: ${(easy * 100).toFixed(0)}%`); assert.ok(packed > .38 && packed < .62, `0.95: ${(packed * 100).toFixed(0)}%`);
+  }
+});
+
+test("the crowding the page names is the crowding on the floor, up to a very large window", () => {
+  for (const scene of ["corridor", "doorway"]) for (const density of [.1, .45, 1.1]) for (const [w, h] of [[360, 420], [1000, 700], [1900, 1300], [3600, 2000]]) {
+    const c = createCrowd({scene, density, ...floorFor(w, h)}), real = c.count / c.wide / c.tall, named = crowding(scene, density);
+    assert.ok(Math.abs(real / named - 1) < .06, `${scene} ${w} by ${h}: ${real.toFixed(2)}, named ${named.toFixed(2)}`);
   }
 });
 

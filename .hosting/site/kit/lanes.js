@@ -8,7 +8,7 @@ const TICK = 1 / 30, REACH = 4.5, AHEAD = 3, BODY = .27;
 
 /** A walkway in metres, `tall` from side to side. It has no ends: who leaves on the right comes back on the left. */
 export function createLanes({seed = "concourse", wide = 18, tall = 12, crowd = .46, hurry = 1.3} = {}) {
-  const most = min(900, max(8, ceil(crowd * wide * tall)));
+  const people = w => min(900, max(8, ceil(crowd * w * tall))), most = people(wide);
   const x = new Float32Array(most), y = new Float32Array(most), vx = new Float32Array(most), vy = new Float32Array(most);
   const fx = new Float32Array(most), fy = new Float32Array(most), way = new Int8Array(most), pace = new Float32Array(most), next = new Int32Array(most);
   let heads = new Int32Array(1), r, owed = 0, time = 0;
@@ -35,6 +35,8 @@ export function createLanes({seed = "concourse", wide = 18, tall = 12, crowd = .
       for (let i = most - 1; i > 0; i--) { const j = floor(r() * (i + 1)), k = way[i]; way[i] = way[j]; way[j] = k; }
       for (let i = 0; i < most; i++) vx[i] = way[i] * hurry * pace[i];
     },
+    /** Whether this many people still suit a walkway of another length. If not, make a new crowd. */
+    suits: w => abs(people(w) / most - 1) < .25,
     fit(w) { const k = w / lanes.wide; lanes.wide = w; if (k !== 1) for (let i = 0; i < most; i++) x[i] = min(x[i] * k, w * .99999); },
     step(dt) { for (owed = min(owed + dt, TICK * 4); owed >= TICK; owed -= TICK) tick(); }
   };
@@ -94,7 +96,7 @@ export function streams(canvas, options = {}) {
   let crowd, u = 1;
   return dust(canvas, {
     settle: 900,
-    begin(w, h) { u = h / tall; crowd ??= createLanes({crowd: .5, ...options, tall, wide: w / u}); crowd.fit(w / u); },
+    begin(w, h) { u = h / tall; const late = crowd && !crowd.suits(w / u); if (!crowd || late) crowd = createLanes({crowd: .5, ...options, tall, wide: w / u}); crowd.fit(w / u); return !!late; },
     reset() { crowd.reset(); },
     step(dt, {hand}, sheet) {
       crowd.hand = within(hand, u); crowd.step(dt); sheet.fade(.988 ** (dt * 60));
@@ -121,7 +123,7 @@ export function lanes(canvas, options = {}) {
   const warm = () => { crowd.reset(); crowd.hand = null; at = beat = 0; for (let n = 0; n < PAST; n++) remember(); for (let n = 0; n < 700; n++) go(1 / 30); warmed = true; };
   const view = plate(canvas, (g, {w, h, dt, hand, pigment}) => {
     const u = h / tall, dark = pigment.dark, wide = w / u;
-    if (!crowd) { crowd = createLanes({...options, tall, wide}); pastX = new Float32Array(crowd.count * PAST); pastY = new Float32Array(crowd.count * PAST); }
+    if (!crowd?.suits(wide)) { crowd = createLanes({...options, tall, wide}); warmed = false; pastX = new Float32Array(crowd.count * PAST); pastY = new Float32Array(crowd.count * PAST); }
     if (wide !== crowd.wide) { const k = wide / crowd.wide; crowd.fit(wide); for (let i = 0; i < pastX.length; i++) pastX[i] *= k; }
     if (!warmed) warm();
     crowd.hand = within(hand, u);

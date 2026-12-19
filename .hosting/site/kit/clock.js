@@ -46,7 +46,8 @@ let idle = false;
 const rest = f => { if (typeof requestIdleCallback === "function") requestIdleCallback(f); };
 function early() {
   idle = false;
-  for (const p of plates.values()) if (!p.opened) { p.opened = true; if (!document.hidden) render(p, 0); idle = true; rest(early); return; }
+  if (document.hidden) return;   // goes on when the visitor comes back
+  for (const p of plates.values()) if (!p.opened) { p.opened = true; render(p, 0); idle = true; rest(early); return; }
 }
 
 const sight = new IntersectionObserver(entries => {
@@ -127,7 +128,7 @@ reduced.addEventListener("change", settle);
 export function onReduced(tell) { tell(reduced.matches); reduced.addEventListener("change", () => tell(reduced.matches)); }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolour);
 new MutationObserver(recolour).observe(document.documentElement, {attributeFilter: ["data-palette"]});
-document.addEventListener("visibilitychange", () => { before = undefined; wake(); });
+document.addEventListener("visibilitychange", () => { before = undefined; wake(); if (!document.hidden && !idle) { idle = true; rest(early); } });
 const notice = e => { finger.x = e.clientX; finger.y = e.clientY; finger.at = performance.now(); finger.here = true; };
 for (const kind of ["pointermove", "pointerdown"]) addEventListener(kind, notice, {passive: true});
 // A lifted finger is gone; a mouse stays where it is.
@@ -359,17 +360,20 @@ function cardFilm() {
   return it;
 }
 
-/** A drawing made of grains. `begin(w, h)` makes or resizes its world, `step(dt, env, sheet)` moves it and marks the
+/** A drawing made of grains. `begin(w, h)` makes or resizes its world and says true
+    if it had to start a new one, `step(dt, env, sheet)` moves it and marks the
     sheet, and `reset()` puts it back to the start. With motion off it is first run on for `settle` steps.
     If the graphics card is lost the sheet is gone too, so it is filled again by a fifth of a second of motion, even when paused. */
 export function dust(canvas, {begin, step, reset, settle = 60}) {
   const sheet = film(), nobody = {x: 0, y: 0, vx: 0, vy: 0, k: 0};
-  let running = true, ready = false, begun = false, skip = 0;
+  let running = true, ready = false, lived = false, begun = false, skip = 0;
   const view = plate(canvas, (g, env) => {
-    begin?.(env.w, env.h); begun = true;
+    if (begin?.(env.w, env.h) === true) { sheet.clear(); ready = false; }
+    begun = true;
     if (!sheet.fit(env.w, env.h)) ready = false;
-    if (!ready) { ready = true; for (let i = env.moving ? 10 : settle; i > 0; i--) step(1 / 50, {...env, hand: nobody, wind: 0}, sheet); }
-    else if (skip || running && env.dt) step(skip || env.dt, env, sheet);
+    // An early frame is only a start. If motion is then turned off before anyone saw it move, it is run on like any other still.
+    if (!ready || !lived && !env.moving) { ready = true; lived = !env.moving; for (let i = env.moving ? 10 : settle; i > 0; i--) step(1 / 50, {...env, hand: nobody, wind: 0}, sheet); }
+    else if (skip || running && env.dt) { lived = true; step(skip || env.dt, env, sheet); }
     sheet.show(g, env.pigment.art, env.pigment.dark ? env.pigment.sky[0] : env.pigment.ink);
   });
   return {
