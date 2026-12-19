@@ -2,7 +2,7 @@
 // neighbours whenever four gather, and grains off the edge fall into `lost`. The stable pile
 // forms a four-tone symmetric mosaic; in auto mode a grain lands only once the last avalanche is
 // over, and the cells that are full topple together, so an avalanche is seen spreading as a lit wave.
-import {plate, mix, rgba} from "./clock.js";
+import {plate, within, mix, rgba} from "./clock.js";
 
 const {min, max, exp} = Math, TAU = 2 * Math.PI;
 const GRAINS = 11000, POUR = 4, WAVE = 36;
@@ -25,6 +25,8 @@ export function createSandpile({size = 97, auto = true} = {}) {
   };
   const pile = {
     size: n, grid, heat, auto, lost: 0,
+    /** Where the next grain lands, as [x, y], and how eagerly they come. Empty means the middle. */
+    aim: null, haste: 1,
     /** Cells still waiting to topple. */
     get waiting() { return count; },
     drop(x, y, add = 1) {
@@ -43,7 +45,7 @@ export function createSandpile({size = 97, auto = true} = {}) {
       const fade = exp(-dt * 2.8);
       for (let i = 0; i < N; i++) heat[i] *= fade;
       if (!pile.auto) return;
-      if (!count && (pour += dt * POUR) >= 1) { pour = 0; pile.drop(mid, mid); }
+      if (!count && (pour += dt * POUR * pile.haste) >= 1) { pour = 0; pile.drop(...pile.aim ?? [mid, mid]); }
       // Each beat topples the cells that were full when it began, so a wave keeps its speed at any size.
       for (beat = min(4, beat + dt * WAVE); beat >= 1; beat--) for (let k = count; k > 0; k--) topple(pop());
     }
@@ -59,9 +61,8 @@ export function sandpile(canvas, options = {}) {
   const img = new ImageData(new Uint8ClampedArray(W2 * W2 * 4), W2, W2), d = img.data;
   const put = (q, r, g, b) => { d[q] = r; d[q + 1] = g; d[q + 2] = b; d[q + 3] = 255; };
   const warm = () => { pile.reset(); pile.drop(m, m, options.grains ?? GRAINS); pile.settle(); pile.heat.fill(0); warmed = true; };
-  const view = plate(canvas, (g, {w, h, dt, pigment}) => {
+  const view = plate(canvas, (g, {w, h, dt, hand, pigment}) => {
     if (!warmed) warm();
-    if (running && dt) pile.step(dt);
     const light = !pigment.dark, {paper, ground, ink, accent, art, muted, sky} = pigment;
     const bg = light ? mix(ground, paper, .5) : mix(ground, paper, .3);
     g.fillStyle = rgba(bg); g.fillRect(0, 0, w, h);
@@ -70,6 +71,11 @@ export function sandpile(canvas, options = {}) {
     for (let yy = 3; yy < h; yy += 6) { g.moveTo(0, yy); g.lineTo(w, yy); }
     g.lineWidth = .6; g.strokeStyle = rgba(mix(muted, bg, .35), light ? .15 : .12); g.stroke();
     const side = min(h * .94, w * .94), ox = (w - side) / 2, oy = (h - side) / 2, R = side / 2;
+    // Grains fall in the middle, or faster wherever a hand is over the pile.
+    const col = Math.floor((hand.x - ox) / side * n), row = Math.floor((hand.y - oy) / side * n);
+    const over = hand.k > .2 && col >= 0 && row >= 0 && col < n && row < n;
+    pile.aim = over ? [col, row] : null; pile.haste = over ? 1 + 9 * hand.k : 1;
+    if (running && dt) pile.step(dt);
     g.beginPath();
     for (let k = 1; k <= 3; k++) { g.moveTo(w / 2 + R * (1 + k * .13), h / 2); g.arc(w / 2, h / 2, R * (1 + k * .13), 0, TAU); }
     g.lineWidth = .8; g.strokeStyle = rgba(mix(muted, bg, .25), light ? .3 : .26); g.stroke();

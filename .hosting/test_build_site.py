@@ -1130,6 +1130,7 @@ class ScannerBypassTests(unittest.TestCase):
         started = re.search(r"const draw = \{(.*)\};", script).group(1)
         for look in build_site.LOOKS:
             self.assertIn(f".{look} {{ color-scheme", css)
+            self.assertRegex(re.search(r"const back = \{(.*)\};", script).group(1), rf"(^|, ){look}: canvas")
         for sim in build_site.DRAWINGS:
             self.assertRegex(started, rf"(^|, ){sim}\b")
 

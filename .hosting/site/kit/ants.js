@@ -1,7 +1,7 @@
 // An ant colony between its nest and three food patches. Scouts wander until they meet the
 // scent that loaded ants lay on their way home; following the strongest of three scents turns
 // scattered wandering into roads, while the scent slowly fades and spreads. Food refills.
-import {plate, mix, rgba, seeded} from "./clock.js";
+import {plate, within, mix, rgba, seeded} from "./clock.js";
 
 const {sin, cos, atan2, hypot, floor, round, min, max, sqrt, PI} = Math, TAU = 2 * PI;
 const TALL = 100, GW = 150, GH = 100;  // The scent grid keeps one fixed shape for any canvas.
@@ -52,12 +52,19 @@ export function createAnts({count = 56, seed = "meadow", wide = 150} = {}) {
       }
       // Soft edge steering keeps scouts inside the world without a wall.
       let bx = 0, by = 0;
-      if (px < 6) bx = 6 - px; else if (px > W - 6) bx = W - 6 - px;
+      const rim = min(6, W / 2), edge = min(.4, W / 2);
+      if (px < rim) bx = rim - px; else if (px > W - rim) bx = W - rim - px;
       if (py < 6) by = 6 - py; else if (py > 94) by = 94 - py;
       if (bx || by) { let e = atan2(by, bx) - hd; e -= TAU * round(e / TAU); turn += e * 2.2; }
       hd += turn * h;
-      px = min(W - .4, max(.4, px + cos(hd) * SPEED * h));
-      py = min(99.6, max(.4, py + sin(hd) * SPEED * h));
+      // A shadow overhead: the nearest ants turn from it and run.
+      let run = 1;
+      if (colony.hand) {
+        const q = colony.hand, ex = px - q.x, ey = py - q.y, near = max(0, 1 - hypot(ex, ey) / 15) * q.k;
+        if (near) { let e = atan2(ey, ex) - hd; e -= TAU * round(e / TAU); hd += e * min(1, 9 * near * h); run += 1.6 * near; }
+      }
+      px = min(W - edge, max(edge, px + cos(hd) * SPEED * run * h));
+      py = min(99.6, max(.4, py + sin(hd) * SPEED * run * h));
       if (carried[i]) {
         if (hypot(nx - px, ny - py) < 3.1) {
           carried[i] = 0; colony.delivered++;
@@ -73,7 +80,7 @@ export function createAnts({count = 56, seed = "meadow", wide = 150} = {}) {
     }
   }
   const colony = {
-    count, x, y, heading, carried, trail, delivered: 0, wide, nest, patches,
+    count, x, y, heading, carried, trail, hand: null, delivered: 0, wide, nest, patches,
     resize(W) {
       const k = W / colony.wide;
       if (k !== 1) for (let i = 0; i < count; i++) x[i] *= k;
@@ -111,11 +118,12 @@ export function ants(canvas, options = {}) {
   const grain = seeded((options.seed ?? "meadow") + " marks");
   const specks = new Float32Array(360);
   for (let i = 0; i < specks.length; i++) specks[i] = grain();
-  const warm = () => { for (let i = 0; i < 840; i++) colony.step(1 / 30); warmed = true; };
-  const view = plate(canvas, (g, {w, h, dt, pigment}) => {
+  const warm = () => { colony.hand = null; for (let i = 0; i < 840; i++) colony.step(1 / 30); warmed = true; };
+  const view = plate(canvas, (g, {w, h, dt, hand, pigment}) => {
     const u = h / TALL, dark = pigment.dark;
     colony.resize(w / u);
     if (!warmed) { colony.reset(); warm(); }
+    colony.hand = within(hand, u);
     if (running && dt) colony.step(dt);
     const bg = dark ? mix(pigment.ground, pigment.paper, .35) : mix(pigment.ground, pigment.paper, .5);
     g.fillStyle = rgba(bg); g.fillRect(0, 0, w, h);
