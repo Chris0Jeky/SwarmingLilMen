@@ -190,6 +190,7 @@ export function film() {
     grain(size) { sheet.grain = size; },
     fade(keep) { sheet.fade(keep); },
     clear() { sheet.fade(0); },
+    drop() { sheet.drop?.(); },
     show(g, colours, hot) { sheet.show(g, w, h, colours, hot); }
   };
 }
@@ -311,10 +312,8 @@ function cardFilm() {
         gl.deleteFramebuffer(frame); gl.deleteTexture(sheet);
       }
       sheet = fresh; frame = into; W = X; H = Y;
-      // The shared canvas only ever grows; each drawing uses its lower left corner.
-      if (canvas.width < W) canvas.width = W;
-      if (canvas.height < H) canvas.height = H;
     },
+    drop() { if (W) { gl.deleteFramebuffer(frame); gl.deleteTexture(sheet); } W = H = count = 0; },
     mark(x, y, a, b, c) {
       let p = count * 5;
       marks[p++] = x; marks[p++] = y; marks[p++] = a; marks[p++] = b; marks[p] = c;
@@ -327,6 +326,11 @@ function cardFilm() {
     },
     show(g, w, h, colours, hot) {
       press();
+      // The shared canvas grows to hold each drawing in its lower left corner, unless a tall one and a wide one would make it huge.
+      if (canvas.width < W || canvas.height < H) {
+        const X = Math.max(canvas.width, W), Y = Math.max(canvas.height, H), huge = X * Y > 8e6;
+        canvas.width = huge ? W : X; canvas.height = huge ? H : Y;
+      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.bindVertexArray(plain); gl.useProgram(print.program);
       gl.bindTexture(gl.TEXTURE_2D, sheet); gl.blendFunc(gl.ONE, gl.ZERO);
       for (const [name, c] of [["one", colours[0]], ["two", colours[1]], ["three", colours[2]], ["hot", hot]]) gl.uniform3f(print.at[name], c[0] / 255, c[1] / 255, c[2] / 255);
@@ -362,6 +366,7 @@ export function dust(canvas, {begin, step, reset, settle = 60}) {
     get running() { return running; },
     set running(on) { running = on; },
     step() { skip = 1 / 30; view.redraw(); skip = 0; },
+    stop() { view.stop(); sheet.drop(); begun = ready = false; },
     restart() { if (begun) reset(); sheet.clear(); ready = false; view.redraw(); }
   };
 }

@@ -74,7 +74,8 @@ export function drift(canvas, options = {}) {
   let motes, u = 1;
   return dust(canvas, {
     settle: 75,
-    begin(w, h) { u = h / 100; motes ??= createDrift({...options, wide: w / u}); motes.fit(w / u); },
+    begin(w, h) { u = max(h / 100, w / 1200);   // on a very wide strip the world reaches past the edge instead of growing
+      motes ??= createDrift({...options, wide: w / u}); motes.fit(w / u); },
     reset() { motes.reset(); },
     step(dt, {hand, wind}, sheet) {
       motes.hand = within(hand, u); motes.lift = wind;
