@@ -314,10 +314,10 @@ effects see [`docs/PARAMETER_GUIDE.md`](docs/PARAMETER_GUIDE.md).
 
 For quick prototyping, demonstrations, and learning, we provide standalone browser-based implementations:
 
-The eight studies are independent browser implementations. Native foundations cover boids,
+The ten studies are independent browser implementations. Native foundations cover boids,
 Vicsek, bounded ant foraging, the global/noiseless Firefly subset and periodic Gray–Scott fields;
-shared names do not imply matching controls or trajectories. Avalanche Lab, Ecogenesis and Particle
-Swarm Optimization remain browser-only. See the [integration map](docs/SIMULATION_CATALOG.md).
+shared names do not imply matching controls or trajectories. Avalanche Lab, Ecogenesis, Particle
+Swarm Optimization, Crossing crowds and Phantom jam remain browser-only. See the [integration map](docs/SIMULATION_CATALOG.md).
 
 ### [Firefly Synchrony](js-demos/firefly-synchrony/)
 
@@ -342,6 +342,15 @@ relaxation work and explicit unfinished-event state rather than treating topplin
 
 Synthetic ecology with inherited controllers, resources, disease, reproduction and lineage
 clustering. Legacy configuration names do not implement this browser model's lifecycle.
+
+### [Crossing crowds](js-demos/crossing-crowds/)
+
+Two crowds walk through each other and form lanes by themselves, in a corridor, at a crossroads,
+through a doorway and round a pillar.
+
+### [Phantom jam](js-demos/phantom-jam/)
+
+Cars on a ring road. One car too many, and a jam appears by itself and rolls backwards.
 
 ### [Boids Basic Demo](js-demos/boids-basic/)
 A beautiful, interactive implementation of Reynolds' Boids algorithm:
@@ -428,6 +437,8 @@ SwarmingLilMen/
 │   ├── turing-morphogenesis/ # Independent Gray–Scott demo; periodic native subset available
 │   ├── avalanche-lab/     # Integer sandpiles (browser-only)
 │   ├── ecogenesis/        # Synthetic ecology (browser-only)
+│   ├── crossing-crowds/   # Two crowds forming lanes (browser-only)
+│   ├── phantom-jam/       # Traffic jams on a ring road (browser-only)
 │   └── particle-swarm-optimization/ # PSO (continuous optimization)
 ├── docs/                  # Live guides, roadmap vision, and dated archive
 │   ├── CONFIGURATION_COOKBOOK.md

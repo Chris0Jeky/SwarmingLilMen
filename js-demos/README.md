@@ -8,11 +8,24 @@ Standalone browser-based demonstrations of swarm algorithms and steering behavio
 Native implementations cover boids, Vicsek, bounded ant foraging, a global/noiseless Firefly
 subset and periodic Gray–Scott fields through six selectable engines. They are independent
 implementations: shared names do not promise identical update order, controls, random streams
-or trajectories. Avalanche Lab, Ecogenesis and Particle Swarm Optimization remain browser-only. The
+or trajectories. Avalanche Lab, Ecogenesis, Particle Swarm Optimization,
+Crossing crowds and Phantom jam remain browser-only. The
 [simulation catalog](../docs/SIMULATION_CATALOG.md) records the integration boundary and discovery
 commands; [shared phases and typed buffers](../docs/SIMULATION_KERNEL.md) describe actual native reuse.
 
 ## Available Demos
+
+### [Crossing crowds](./crossing-crowds/)
+Two crowds walk through each other and form lanes by themselves: a corridor, a crossroads, a
+doorway and a pillar you can drag. Each person steers by the time left before a bump.
+
+**[Launch demo](./crossing-crowds/index.html)** · [About the model](./crossing-crowds/README.md)
+
+### [Phantom jam](./phantom-jam/)
+Cars on a ring road, with a chart of where each has been. The 18th car starts a jam that rolls
+backwards, and fewer cars get through.
+
+**[Launch demo](./phantom-jam/index.html)** · [About the model](./phantom-jam/README.md)
 
 ### [Firefly Synchrony](./firefly-synchrony/)
 Phase-coupled oscillators: global, spatial and ring coupling.
@@ -151,7 +164,7 @@ When adding new demos:
 |--------|-----------|----------|
 | **Purpose** | Research simulation with explicit scale targets | Education & prototyping |
 | **Scale** | Target: 50k-100k agents at 60 interactive FPS remains unmet; see [current core measurements and limits](../PROJECT_STATUS.md#performance-evidence-and-its-limits) | Unmeasured; no dated repository benchmark |
-| **Model coverage** | Five native engines: legacy/canonical boids, Vicsek, ACO and bounded Firefly | Eight independent studies; four still have no native foundation |
+| **Model coverage** | Five native engines: legacy/canonical boids, Vicsek, ACO and bounded Firefly | Ten independent studies; five still have no native foundation |
 | **Shared mechanisms** | Ordered phases, typed double buffers, experiment registry and versioned native state profiles | Each study owns its simulation and UI; shared names do not imply native parity |
 | **Optimization** | SoA/typed state and uniform grids where applicable; SIMD remains planned | Direct, readable browser implementations |
 | **Platform** | .NET 8.0, desktop | Any modern browser |

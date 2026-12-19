@@ -6,7 +6,9 @@
 js-demos/ant-colony-optimization/index.html
 js-demos/avalanche-lab/index.html
 js-demos/boids-basic/index.html
+js-demos/crossing-crowds/index.html
 js-demos/firefly-synchrony/index.html
+js-demos/phantom-jam/index.html
 js-demos/particle-swarm-optimization/index.html
 js-demos/self-propelled-particles/index.html
 js-demos/turing-morphogenesis/index.html

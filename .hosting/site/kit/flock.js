@@ -6,8 +6,9 @@ import {plate, within, mix, rgba, seeded} from "./clock.js";
 const {sin, cos, PI, hypot, sqrt, floor, min, max, ceil} = Math;
 const SIGHT = 7;   // How far a bird sees, in units. The world is `tall` units high and as wide as the canvas allows.
 
-/** roost is where the flock keeps to, as shares of the width and height. A smaller `tall` is a closer view. */
-export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100, roost = [.5, .39]} = {}) {
+/** roost is where the flock keeps to, as shares of the width and height. A smaller `tall` is a closer view.
+    roam is how far that place wanders to each side, as a share of the width. */
+export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100, roost = [.5, .39], roam = .15} = {}) {
   const x = new Float32Array(count), y = new Float32Array(count), z = new Float32Array(count);
   const vx = new Float32Array(count), vy = new Float32Array(count);
   // Distances and speeds below were tuned for a world 100 units high. A closer view flies slower and turns sooner.
@@ -37,8 +38,8 @@ export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100,
       for (let i = 0; i < count; i++) { const c = cellOf(i); next[i] = cells[c]; cells[c] = i; }
       const {space, follow, together} = flock.rules;
       // The roost drifts, so the flock keeps wheeling rather than settling.
-      const rx = W * (roost[0] + .15 * sin(time * .31)), ry = tall * (roost[1] + .1 * sin(time * .47 + 1));
-      const near = 2.6 + space * 3, h = flock.hawk;
+      const rx = W * (roost[0] + roam * sin(time * .31)), ry = tall * (roost[1] + .1 * sin(time * .47 + 1));
+      const near = 2.6 + space * 3, h = flock.hawk, broad = max(1, W / tall / 1.8);   // a wide strip gets a wide flock
       flock.peers.length = 0;
       for (let i = 0; i < count; i++) {
         let n = 0, sx = 0, sy = 0, ax = 0, ay = 0, px = 0, py = 0;
@@ -58,7 +59,7 @@ export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100,
           }
         }
         // Nothing pulls inside the roost's own oval, so the flock can spread and fold there.
-        const ox = rx - x[i], oy = ry - y[i], out = max(0, 1 - 1 / (hypot(ox / 44, oy / 19) / scale + .001));
+        const ox = rx - x[i], oy = ry - y[i], out = max(0, 1 - 1 / (hypot(ox / 44 / broad, oy / 19) / scale + .001));
         let fx = ox * out * .9 / scale, fy = oy * out * 1.5 / scale;
         if (n) {
           fx += sx * (6 + 16 * space) + (ax / n - vx[i]) * 4.4 * follow + px / n * (.5 + 5 * together);

@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossing crowds: lanes that nobody planned · SwarmingLilMen</title>
+<meta name="description" content="Two crowds walk through each other and form lanes by themselves. An interactive pedestrian simulation in your browser.">
+<meta name="theme-color" content="#10152a">
+<style>
+:root { color-scheme: dark;
+  --ground: #10152a; --paper: #182040; --raised: #202a50; --ink: #f4f2ff; --muted: #c4c8e8; --line: #34406c;
+  --east: #ffb45e; --west: #6fd4ff; --accent: #ff8fb4; --focus: #ffe08a;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --edge: clamp(1rem, 4vw, 3.5rem) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { font-size: clamp(100%, 48% + .52vw, 150%) }   /* everything grows together on a large screen */
+body { margin: 0; background: var(--ground); color: var(--ink); font: 1.0625rem/1.55 var(--body) }
+a { color: var(--west) }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.top { margin: 0; padding: 1.1rem var(--edge) 0; color: var(--muted) }
+.intro { padding: .8rem var(--edge) 1.4rem; max-inline-size: 64rem }
+h1 { margin: 0; font-size: clamp(2.3rem, 1.4rem + 3vw, 3.9rem); line-height: 1; letter-spacing: -.025em; font-weight: 680 }
+.intro p { margin: .7rem 0 0; font-size: 1.2rem; color: var(--muted); max-inline-size: 72ch }
+.lab { display: grid; gap: 1.25rem; padding: 0 var(--edge); grid-template-columns: minmax(0, 1fr) 21rem }
+.stage { position: relative; margin: 0; border-radius: 8px; overflow: clip; background: var(--paper); min-block-size: clamp(22rem, 64svh, 44rem); box-shadow: inset 0 0 0 1px var(--line) }
+.stage canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; touch-action: none; cursor: crosshair }
+.stage figcaption { position: absolute; inset: auto auto .6rem .6rem; max-inline-size: calc(100% - 1.2rem); padding: .25rem .6rem; border-radius: 4px; background: color-mix(in srgb, var(--ground) 88%, transparent); font-size: .9rem; pointer-events: none }
+.panel { display: grid; align-content: start; gap: 1.1rem; background: var(--paper); border-radius: 8px; padding: 1.1rem 1.15rem 1.25rem; box-shadow: inset 0 0 0 1px var(--line) }
+.panel h2 { margin: 0 0 .1rem; font-size: .8rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 650 }
+fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0 }
+legend { padding: 0; margin-block-end: .5rem; font-size: .8rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 650 }
+.scenes { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem }
+.scenes label { position: relative; display: block; padding: .5rem .7rem; border-radius: 6px; background: var(--raised); cursor: pointer; line-height: 1.25; box-shadow: inset 0 0 0 1px var(--line) }
+.scenes label small { display: block; color: var(--muted); font-size: .8rem }
+.scenes input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.scenes label:has(input:checked) { box-shadow: inset 0 0 0 2px var(--east); background: color-mix(in oklab, var(--east) 14%, var(--raised)) }
+.scenes label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; align-items: baseline }
+.slider label { font-weight: 560 }
+.slider output { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .95rem }
+.slider input { grid-column: 1 / -1; inline-size: 100%; accent-color: var(--east); margin: .2rem 0 0; block-size: 1.6rem }
+.readout { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 0 }
+.readout div { background: var(--raised); border-radius: 6px; padding: .5rem .7rem .55rem }
+.readout dt { font-size: .82rem; color: var(--muted) }
+.readout dd { margin: 0; font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2 }
+.readout .wide { grid-column: 1 / -1 }
+.readout canvas { display: block; inline-size: 100%; block-size: 3rem; margin-block-start: .3rem }
+.buttons { display: flex; flex-wrap: wrap; gap: .5rem }
+button { font: inherit; font-weight: 600; color: var(--ink); background: var(--raised); border: 0; border-radius: 6px; padding: .55rem .95rem; min-block-size: 2.75rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line) }
+button:hover { background: color-mix(in oklab, var(--ink) 10%, var(--raised)) }
+button.main { background: var(--east); color: #1d1300; box-shadow: none }
+button.main:hover { background: color-mix(in oklab, #fff 18%, var(--east)) }
+.key { display: flex; flex-wrap: wrap; gap: .3rem 1rem; color: var(--muted); font-size: .9rem; margin: 0 }
+.key span::before { content: ""; display: inline-block; inline-size: .7em; block-size: .7em; border-radius: 50%; margin-inline-end: .4em; background: var(--c) }
+.notes { display: grid; gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem); grid-template-columns: 1fr; padding: clamp(3rem, 7vw, 5.5rem) var(--edge) 2rem; max-inline-size: 90rem }
+@media (min-width: 52rem) { .notes { grid-template-columns: 1fr 1fr } }
+@media (min-width: 100rem) { .notes { grid-template-columns: repeat(4, 1fr) } }
+.notes h2 { margin: 0 0 .5rem; font-size: 1.35rem; letter-spacing: -.01em }
+.notes p, .notes li { color: var(--muted); max-inline-size: 60ch }
+.notes p { margin: 0 0 .8rem } .notes ul { margin: 0; padding-inline-start: 1.1rem } .notes li { margin-block-end: .45rem }
+.notes strong { color: var(--ink); font-weight: 600 }
+.formula { font: 1.05rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink); background: var(--paper); border-radius: 6px; padding: .5rem .75rem; display: inline-block }
+footer { padding: 1rem var(--edge) 3rem; color: var(--muted); font-size: .95rem }
+.noscript { margin: 1rem; padding: 1rem; border-radius: 6px; background: var(--raised) }
+@media (max-width: 60rem) {
+  .lab { grid-template-columns: 1fr }
+  .stage { min-block-size: min(30rem, 70svh) }
+}
+/* The whole stage fits the window under the heading, and stays in view beside a longer panel. */
+@media (min-width: 60.01rem) { .stage { position: sticky; inset-block-start: 1rem; align-self: start; min-block-size: 0; block-size: clamp(24rem, 100svh - 14.5rem, 54rem) } }
+@media (forced-colors: active) { .stage, .panel { outline: 1px solid CanvasText } }
+/* Without scripts only the words are left; controls that do nothing would be worse than none. */
+@media (scripting: none) { .stage, .panel > :not(noscript) { display: none } .lab { display: block } .noscript { margin: 0 } }
+</style>
+</head>
+<body>
+<p class="top">SwarmingLilMen field guide</p>
+<header class="intro">
+  <h1>Crossing crowds</h1>
+  <p>Two crowds walk through each other. Nobody tells anyone to keep to one side, yet lanes form. Why?</p>
+</header>
+
+<main class="lab">
+  <figure class="stage">
+    <canvas id="stage" tabindex="0" role="img" aria-label="People seen from above, walking through each other"></canvas>
+    <figcaption id="hint">Press and hold to stand in the way.</figcaption>
+  </figure>
+
+  <div class="panel">
+    <noscript><p class="noscript">This simulation needs JavaScript. The notes below still explain what it shows.</p></noscript>
+    <fieldset>
+      <legend>Scene</legend>
+      <div class="scenes">
+        <label><input type="radio" name="scene" value="corridor" checked>Corridor<small>two ways</small></label>
+        <label><input type="radio" name="scene" value="crossroads">Crossroads<small>across each other</small></label>
+        <label><input type="radio" name="scene" value="doorway">Doorway<small>one gap to share</small></label>
+        <label><input type="radio" name="scene" value="pillar">Pillar<small>drag it about</small></label>
+      </div>
+    </fieldset>
+    <div class="buttons">
+      <button class="main" id="play" type="button">Pause</button>
+      <button id="step" type="button">Step</button>
+      <button id="again" type="button">Restart</button>
+    </div>
+    <div class="slider"><label for="density">How crowded</label><output id="density-out" for="density"></output>
+      <input id="density" type="range" min="10" max="110" step="5" value="45"></div>
+    <div class="slider"><label for="hurry">Walking speed</label><output id="hurry-out" for="hurry"></output>
+      <input id="hurry" type="range" min="60" max="200" step="5" value="130"></div>
+    <div class="slider" id="door-row" hidden><label for="door">Door width</label><output id="door-out" for="door"></output>
+      <input id="door" type="range" min="12" max="48" step="2" value="24"></div>
+    <section aria-labelledby="now">
+      <h2 id="now">Right now</h2>
+      <dl class="readout" aria-live="off">
+        <div><dt id="order-name">Lane order</dt><dd id="order">–</dd></div>
+        <div><dt>Of the speed they want</dt><dd id="flow">–</dd></div>
+        <div class="wide"><dt id="chart-name">Lane order over the last minute</dt><dd><canvas id="chart" aria-hidden="true"></canvas></dd></div>
+        <div class="wide" id="door-read" hidden><dt>Through the door, last 30 s</dt><dd id="door-flow">–</dd></div>
+      </dl>
+    </section>
+    <p class="key"><span style="--c: var(--east)" id="key-a">Walking right</span><span style="--c: var(--west)" id="key-b">Walking left</span></p>
+  </div>
+</main>
+
+<section class="notes" aria-label="About this simulation">
+  <div>
+    <h2>The rule</h2>
+    <p>Each person wants to walk on at their own pace. They also look a few seconds ahead and ask of everyone near: <strong>if we both keep going, how soon do we bump?</strong> The sooner the bump, the harder they lean away from it.</p>
+    <p class="formula">cost ∝ e<sup>−τ/τ₀</sup> ⁄ τ²</p>
+    <p>Here τ is the time until the bump, and τ₀, about three seconds, is how far ahead people look. Everyone steers towards a lower cost. Karamouzas, Skinner and Guy found this law in the recorded paths of real crowds (Physical Review Letters, 2014).</p>
+  </div>
+  <div>
+    <h2>Why lanes appear</h2>
+    <p>Someone walking behind another person going the same way rarely has a bump coming. Someone facing the oncoming crowd has one after another. Each small swerve puts people where fewer bumps come. Lanes are where nearly none do, so the crowd settles into them.</p>
+    <p><strong>Lane order</strong> counts how strongly each person's neighbours to either side walk their way. It is 0 for a random mix and 1 when every lane is pure.</p>
+  </div>
+  <div>
+    <h2>Things to try</h2>
+    <ul>
+      <li>Make it <strong>more crowded</strong>, close to 1 person per m². Lanes keep breaking and forming again, and people often make half the speed they want, or less. At 0.45 they make nearly all of it.</li>
+      <li>In <strong>Crossroads</strong>, two streams cross at a right angle and form diagonal stripes.</li>
+      <li>In <strong>Doorway</strong>, try a door 1.6 m wide, then 4.8 m, and give each a minute. At 1.6 m the two crowds keep blocking each other. The wide door lets many more through.</li>
+      <li>Press and hold in a busy lane, and watch the lane flow round you and close up again.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>What this is not</h2>
+    <p>This is a simplified sketch of the published model, written for this page. Distances are in metres and speeds in metres a second, but the crowd has not been calibrated against real measurements. Do not use it to plan a building.</p>
+    <p>It runs in your browser and sends nothing anywhere. With reduced motion turned on, it opens paused on a settled crowd.</p>
+  </div>
+</section>
+<footer>Part of SwarmingLilMen, a project about swarms and crowds that move with no leader.</footer>
+
+<script>
+"use strict";
+// MODEL START: the crowd, with no drawing in it, so tests can run it on its own.
+function seeded(text) {
+  let h = 1779033703 ^ text.length;
+  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+const TICK = 1 / 30, REACH = 4.5, BODY = .27, WALL = .15;
+const SCENES = {
+  corridor: {loopX: true, loopY: false, ways: [[1, 0], [-1, 0]]},
+  pillar: {loopX: true, loopY: false, ways: [[1, 0], [-1, 0]]},
+  crossroads: {loopX: true, loopY: true, ways: [[1, 0], [0, 1]]},
+  doorway: {loopX: true, loopY: false, ways: [[1, 0], [-1, 0]]}
+};
+
+const MOST = 900, PACKED = 1.1;   // the most people, and the most to a square metre that the page offers
+/** The floor for a picture w by h pixels: 34 pixels to a metre, or more where that floor could not be filled. */
+function floorFor(w, h) {
+  const scale = Math.max(34, Math.sqrt(w * h * PACKED / MOST));
+  return {wide: +Math.max(10, w / scale).toFixed(2), tall: +Math.max(8, h / scale).toFixed(2)};
+}
+/** How many to a square metre really stand on the floor. The doorway holds a fifth fewer, or its wall would jam at once. */
+const crowding = (scene, density) => density * (scene === "doorway" ? .8 : 1);
+
+/** A floor `wide` by `tall` metres. Who leaves at one end comes back at the other, so the crowd never runs out. */
+function createCrowd({scene = "corridor", wide = 24, tall = 13, density = .45, hurry = 1.3, ahead = 3, door = 2.4, seed = "crossing"} = {}) {
+  const kind = SCENES[scene], count = Math.min(MOST, Math.max(6, Math.round(crowding(scene, density) * wide * tall)));
+  const x = new Float64Array(count), y = new Float64Array(count), vx = new Float64Array(count), vy = new Float64Array(count);
+  const fx = new Float64Array(count), fy = new Float64Array(count), pace = new Float64Array(count), group = new Uint8Array(count), side = new Int8Array(count);
+  const next = new Int32Array(count);
+  let heads = new Int32Array(1), time = 0;
+  const crowd = {
+    scene, kind, count, x, y, vx, vy, group, wide, tall, hurry, ahead, door, time: 0,
+    pillar: scene === "pillar" ? {x: wide * .5, y: tall * .5, r: 1.1} : null,
+    stander: null,              // someone standing still: {x, y}
+    walls: [], passes: [],      // passes: [time, +1 or -1] each time someone goes through the door
+    step() { tick(); crowd.time = time; },
+    /** How strongly each person's neighbours to either side walk their way: 0 mixed at random, 1 every lane pure. */
+    order() {
+      const [nx, ny] = scene === "crossroads" ? [Math.SQRT1_2, Math.SQRT1_2] : [0, 1], tx = -ny, ty = nx;
+      let sum = 0, n = 0;
+      for (let i = 0; i < count; i++) {
+        let same = 0, all = 0;
+        for (let j = 0; j < count; j++) {
+          if (j === i) continue;
+          const [dx, dy] = apart(x[j] - x[i], y[j] - y[i]);
+          if (Math.abs(dx * nx + dy * ny) < .45 && Math.abs(dx * tx + dy * ty) < 6) { all++; same += group[j] === group[i]; }
+        }
+        if (all > 1) { sum += (((2 * same - all) / all) ** 2 * all - 1) / (all - 1); n++; }   // one neighbour alone says nothing
+      }
+      return n ? Math.max(0, Math.min(1, sum / n)) : 0;
+    },
+    /** Of the speed each person wants, the share they actually make in the way they want to go. */
+    flow() {
+      let sum = 0;
+      for (let i = 0; i < count; i++) { const [gx, gy] = kind.ways[group[i]]; sum += Math.max(-1, Math.min(1.2, (vx[i] * gx + vy[i] * gy) / (crowd.hurry * pace[i]))); }
+      return sum / count;
+    }
+  };
+  // The door: a wall across the middle with one gap in it.
+  if (scene === "doorway") {
+    const wx = wide / 2, a = (tall - door) / 2;
+    crowd.walls.push([wx, 0, wx, a], [wx, a + door, wx, tall]);
+  }
+  function apart(dx, dy) {
+    if (kind.loopX) { if (dx > wide / 2) dx -= wide; else if (dx < -wide / 2) dx += wide; }
+    if (kind.loopY) { if (dy > tall / 2) dy -= tall; else if (dy < -tall / 2) dy += tall; }
+    return [dx, dy];
+  }
+  // The push on someone who will bump into a body of size R at (ex, ey) from them, coming closer at (ux, uy).
+  // It grows steeply as the moment of the bump comes nearer, as the measured law says. Bodies already touching are pushed apart.
+  let px = 0, py = 0;
+  function push(ex, ey, ux, uy, R) {
+    px = py = 0;
+    const d = ex * ex + ey * ey;
+    if (d < R * R) { const q = Math.sqrt(d) + 1e-4, k = (R - q) * 60 / q; px = -ex * k; py = -ey * k; R = q * .99; }
+    const a = ux * ux + uy * uy, b = ex * ux + ey * uy, c = d - R * R, under = b * b - a * c;
+    if (under <= 0 || a < 1e-4) return;
+    const root = Math.sqrt(under), t = (b - root) / a;
+    if (t <= 0 || t > 8) return;
+    const tau = crowd.ahead, s = Math.max(t, .12), k = 1.5 * Math.exp(-s / tau) / (a * s * s) * (2 / s + 1 / tau);
+    px -= k * (ux - (b * ux - a * ex) / root); py -= k * (uy - (b * uy - a * ey) / root);
+  }
+  function place() {
+    const r = seeded(seed + " " + scene);
+    time = crowd.time = 0; crowd.passes.length = 0;
+    const cols = Math.ceil(Math.sqrt(count * wide / tall)), rows = Math.ceil(count / cols);
+    for (let i = 0; i < count; i++) {
+      x[i] = ((i % cols) + .5 + (r() - .5) * .5) / cols * wide;
+      y[i] = kind.loopY ? (Math.floor(i / cols) + .5 + (r() - .5) * .5) / rows * tall : .5 + (Math.floor(i / cols) + .5 + (r() - .5) * .5) / rows * (tall - 1);
+      group[i] = i % 2; pace[i] = .85 + r() * .3;
+    }
+    for (let i = count - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), g = group[i]; group[i] = group[j]; group[j] = g; }
+    for (let i = 0; i < count; i++) {
+      if (crowd.pillar && Math.hypot(x[i] - crowd.pillar.x, y[i] - crowd.pillar.y) < crowd.pillar.r + .3) y[i] = (y[i] + tall / 2) % tall;
+      if (scene === "doorway" && Math.abs(x[i] - wide / 2) < .4) x[i] += .8;
+      const [gx, gy] = kind.ways[group[i]];
+      vx[i] = gx * crowd.hurry * pace[i]; vy[i] = gy * crowd.hurry * pace[i]; side[i] = Math.sign(x[i] - wide / 2) || 1;
+    }
+  }
+  function tick() {
+    time += TICK;
+    const W = wide, H = tall, cols = Math.max(1, Math.floor(W / REACH)), rows = Math.max(1, Math.floor(H / REACH)), cw = W / cols, ch = H / rows;
+    if (heads.length < cols * rows) heads = new Int32Array(cols * rows);
+    heads.fill(-1);
+    for (let i = 0; i < count; i++) { const c = Math.min(cols - 1, Math.floor(x[i] / cw)) + cols * Math.min(rows - 1, Math.max(0, Math.floor(y[i] / ch))); next[i] = heads[c]; heads[c] = i; }
+    const wx = W / 2, gapTop = (H - crowd.door) / 2, gapEnd = gapTop + crowd.door;
+    for (let i = 0; i < count; i++) {
+      const X = x[i], Y = y[i], U = vx[i], V = vy[i], cx = Math.min(cols - 1, Math.floor(X / cw)), cy = Math.min(rows - 1, Math.max(0, Math.floor(Y / ch)));
+      let [gx, gy] = kind.ways[group[i]];
+      // At the door, head for the gap until through it.
+      if (scene === "doorway" && (gx > 0 ? X < wx : X > wx) && Math.abs(X - wx) < W / 2 - .5) {
+        const ty = Math.min(gapEnd - .45, Math.max(gapTop + .45, Y)), dx = wx - X, dy = ty - Y, d = Math.hypot(dx, dy);
+        if (d > .3) { gx = dx / d; gy = dy / d; }
+      }
+      const want = crowd.hurry * pace[i], sway = .09 * Math.sin(time * 1.1 + i * 2.4);
+      let ax = (gx * want - gy * sway - U) / .54, ay = (gy * want + gx * sway - V) / .54;
+      for (let k = 0; k < 3; k++) {
+        const ry = cy - 1 + k;
+        if (kind.loopY ? rows < 3 && (k === 0 || rows === 1 && k === 2) : ry < 0 || ry >= rows) continue;   // each row once, even on a small floor
+        const row = (ry + rows) % rows;
+        for (let rx = cols > 2 ? -1 : 0; rx < Math.min(2, cols); rx++)
+          for (let j = heads[row * cols + (cx + rx + cols) % cols]; j >= 0; j = next[j]) {
+            if (j === i) continue;
+            const [ex, ey] = apart(x[j] - X, y[j] - Y);
+            if (ex * ex + ey * ey > REACH * REACH) continue;
+            push(ex, ey, U - vx[j], V - vy[j], 2 * BODY); ax += px; ay += py;
+          }
+      }
+      for (const q of [crowd.pillar, crowd.stander]) {
+        if (!q) continue;
+        const [ex, ey] = apart(q.x - X, q.y - Y);
+        push(ex, ey, U, V, BODY + (q.r || .3)); ax += px; ay += py;
+      }
+      for (const [x1, y1, x2, y2] of crowd.walls) {
+        const lx = x2 - x1, ly = y2 - y1, t = Math.max(0, Math.min(1, ((X - x1) * lx + (Y - y1) * ly) / (lx * lx + ly * ly)));
+        const ex = x1 + lx * t - X, ey = y1 + ly * t - Y;
+        if (ex * ex + ey * ey < REACH * REACH) { push(ex, ey, U, V, BODY + WALL); ax += px; ay += py; }
+      }
+      // The sides of the corridor.
+      if (!kind.loopY) { if (Y < .7) ay += (.7 - Y) * 16; else if (Y > H - .7) ay -= (Y - H + .7) * 16; }
+      const hard = Math.hypot(ax, ay), k = hard > 14 ? 14 / hard : 1;
+      fx[i] = ax * k; fy[i] = ay * k;
+    }
+    for (let i = 0; i < count; i++) {
+      vx[i] += fx[i] * TICK; vy[i] += fy[i] * TICK;
+      const s = Math.hypot(vx[i], vy[i]), k = s > 2.4 ? 2.4 / s : 1;
+      vx[i] *= k; vy[i] *= k;
+      const was = x[i];
+      x[i] = (((x[i] + vx[i] * TICK) % W) + W) % W; if (x[i] >= W) x[i] = 0;
+      y[i] = kind.loopY ? (((y[i] + vy[i] * TICK) % H) + H) % H : Math.min(H - .1, Math.max(.1, y[i] + vy[i] * TICK));
+      if (y[i] >= H) y[i] = 0;
+      if (scene === "doorway") {
+        const now = Math.sign(x[i] - wx) || side[i];
+        // Going through the door, not round the join at the ends.
+        if (now !== side[i] && Math.abs(was - x[i]) < W / 2) crowd.passes.push([time, now]);
+        side[i] = now;
+      }
+    }
+    while (crowd.passes.length && crowd.passes[0][0] < time - 60) crowd.passes.shift();
+  }
+  place();
+  crowd.restart = place;
+  return crowd;
+}
+// MODEL END
+
+const $ = id => document.getElementById(id);
+const stage = $("stage"), chart = $("chart"), g = stage.getContext("2d"), gc = chart.getContext("2d");
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const colour = {};
+for (const k of ["ground", "paper", "raised", "ink", "muted", "line", "east", "west", "accent"]) colour[k] = hex(css("--" + k));
+
+const PAST = 26;   // remembered positions per person
+let crowd = null, pastX, pastY, at = 0, beat = 0, running = !still.matches, seen = true, owed = 0, last = 0, w = 0, h = 0, u = 1, ox = 0, oy = 0;
+const history = [];   // [time, value] of the main measure, one each half second
+let grabbed = null, built = [0, 0];   // what the pointer holds, and the size the floor was made for
+
+const settings = () => ({
+  scene: document.querySelector("[name=scene]:checked").value,
+  density: $("density").value / 100, hurry: $("hurry").value / 100, door: $("door").value / 10
+});
+
+function remember() {
+  at = (at + 1) % PAST;
+  for (let i = 0; i < crowd.count; i++) { pastX[at * crowd.count + i] = crowd.x[i]; pastY[at * crowd.count + i] = crowd.y[i]; }
+}
+function advance() {
+  crowd.step();
+  beat += TICK; if (beat >= .07) { beat -= .07; remember(); }
+  if (Math.floor(crowd.time * 2) !== Math.floor((crowd.time - TICK) * 2)) measure();
+}
+function build(keepTime) {
+  crowd = createCrowd({...settings(), ...floorFor(w, h)}); built = [w, h]; grabbed = null;
+  u = Math.min(w / crowd.wide, h / crowd.tall); ox = (w - crowd.wide * u) / 2; oy = (h - crowd.tall * u) / 2;
+  pastX = new Float64Array(crowd.count * PAST); pastY = new Float64Array(crowd.count * PAST); at = beat = 0;
+  for (let n = 0; n < PAST; n++) remember();
+  history.length = 0;
+  // With motion off, open on a crowd that has had time to settle.
+  if (!running && !keepTime) for (let n = 0; n < 30 * 40; n++) advance();
+  measure(); draw();
+}
+function measure() {
+  const o = crowd.order(), f = crowd.flow();
+  history.push([crowd.time, o]); while (history.length && history[0][0] < crowd.time - 60) history.shift();
+  $("order").textContent = o.toFixed(2);
+  $("flow").textContent = Math.round(f * 100) + "%";
+  if (crowd.scene === "doorway") {
+    let right = 0, left = 0;
+    for (const [t, d] of crowd.passes) { if (t < crowd.time - 30) continue; if (d > 0) right++; else left++; }
+    $("door-flow").textContent = `${right} → and ${left} ←`;
+  }
+  plot();
+}
+function plot() {
+  const r = chart.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  if (chart.width !== Math.round(r.width * d)) { chart.width = Math.round(r.width * d); chart.height = Math.round(r.height * d); }
+  const cw = chart.width, ch = chart.height;
+  gc.clearRect(0, 0, cw, ch);
+  gc.strokeStyle = rgba(colour.line); gc.lineWidth = d; gc.beginPath(); gc.moveTo(0, ch - d / 2); gc.lineTo(cw, ch - d / 2); gc.stroke();
+  if (history.length < 2) return;
+  const now = crowd.time;
+  gc.beginPath();
+  history.forEach(([t, v], n) => { const X = cw * (1 - (now - t) / 60), Y = ch - 2 * d - v * (ch - 4 * d); if (n) gc.lineTo(X, Y); else gc.moveTo(X, Y); });
+  gc.strokeStyle = rgba(colour.east); gc.lineWidth = 2 * d; gc.lineJoin = "round"; gc.stroke();
+}
+
+function draw() {
+  if (!crowd) return;
+  const d = Math.min(2, devicePixelRatio || 1);
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.fillStyle = rgba(colour.paper); g.fillRect(0, 0, w, h);
+  const {x, y, vx, vy, group, count, wide, tall, kind} = crowd, X = v => ox + v * u, Y = v => oy + v * u;
+  // Paving, a metre to a slab.
+  g.beginPath();
+  for (let i = 0; i <= wide; i++) { g.moveTo(X(i), Y(0)); g.lineTo(X(i), Y(tall)); }
+  for (let j = 0; j <= tall; j++) { g.moveTo(X(0), Y(j)); g.lineTo(X(wide), Y(j)); }
+  g.lineWidth = 1; g.strokeStyle = rgba(colour.line, .32); g.stroke();
+  if (!kind.loopY) { g.fillStyle = rgba(colour.ground, .9); g.fillRect(X(0), Y(0) - 6, wide * u, 6); g.fillRect(X(0), Y(tall), wide * u, 6); }
+  const coat = [colour.east, colour.west];
+  // Where each has walked, fading in three steps.
+  g.lineCap = "round"; g.lineJoin = "round";
+  for (let part = 0; part < 3; part++) for (let s = 0; s < 2; s++) {
+    g.beginPath();
+    for (let i = 0; i < count; i++) if (group[i] === s) {
+      let lx = NaN, ly = NaN;
+      for (let n = part * 8; n <= part * 8 + 8; n++) {
+        const p = ((at - n + PAST) % PAST) * count + i, px = pastX[p], py = pastY[p];
+        if (Math.abs(px - lx) < wide / 2 && Math.abs(py - ly) < tall / 2) g.lineTo(X(px), Y(py)); else g.moveTo(X(px), Y(py));
+        lx = px; ly = py;
+      }
+    }
+    g.lineWidth = BODY * u * (.8 - part * .2); g.strokeStyle = rgba(coat[s], [.3, .17, .07][part]); g.stroke();
+  }
+  // Walls and the pillar.
+  g.fillStyle = rgba(colour.muted, .85);
+  for (const [x1, y1, x2, y2] of crowd.walls) g.fillRect(X(Math.min(x1, x2)) - WALL * u, Y(Math.min(y1, y2)), 2 * WALL * u, Math.abs(y2 - y1) * u);
+  if (crowd.pillar) { const q = crowd.pillar; g.beginPath(); g.arc(X(q.x), Y(q.y), q.r * u, 0, 2 * Math.PI); g.fill(); g.lineWidth = 2; g.strokeStyle = rgba(grabbed === "pillar" ? colour.accent : colour.ground, .9); g.stroke(); }
+  // People: shoulders across the way they face, and a head.
+  for (let s = 0; s < 2; s++) {
+    g.beginPath();
+    for (let i = 0; i < count; i++) if (group[i] === s) {
+      const sp = Math.hypot(vx[i], vy[i]) + 1e-6, [gx, gy] = kind.ways[s], c = sp > .15 ? vx[i] / sp : gx, n = sp > .15 ? vy[i] / sp : gy, wing = .2 * u;
+      g.moveTo(X(x[i]) - n * wing, Y(y[i]) + c * wing); g.lineTo(X(x[i]) + n * wing, Y(y[i]) - c * wing);
+    }
+    g.lineWidth = .26 * u; g.strokeStyle = rgba(coat[s]); g.stroke();
+    g.beginPath();
+    for (let i = 0; i < count; i++) if (group[i] === s) { const q = .11 * u; g.moveTo(X(x[i]) + q, Y(y[i])); g.arc(X(x[i]), Y(y[i]), q, 0, 2 * Math.PI); }
+    g.fillStyle = rgba(colour.paper); g.fill();
+  }
+  if (crowd.stander) {
+    const q = crowd.stander;
+    g.beginPath(); g.arc(X(q.x), Y(q.y), .55 * u, 0, 2 * Math.PI); g.fillStyle = rgba(colour.accent, .22); g.fill();
+    g.lineWidth = 2; g.strokeStyle = rgba(colour.accent); g.stroke();
+  }
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+  if (!crowd || !seen || document.hidden) return;
+  if (running) { for (owed += dt; owed >= TICK; owed -= TICK) advance(); draw(); }
+}
+
+function fit() {
+  const r = stage.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  if (Math.abs(r.width - w) < 1 && Math.abs(r.height - h) < 1) return;
+  w = r.width; h = r.height; stage.width = Math.round(w * d); stage.height = Math.round(h * d);
+  // A small change keeps the crowd; a large one sets out a floor of the new shape.
+  if (!crowd || Math.abs(w / built[0] - 1) > .15 || Math.abs(h / built[1] - 1) > .15) build(); else { u = Math.min(w / crowd.wide, h / crowd.tall); ox = (w - crowd.wide * u) / 2; oy = (h - crowd.tall * u) / 2; draw(); }
+}
+
+// Controls
+function label() {
+  const s = settings(), door = s.scene === "doorway", cross = s.scene === "crossroads";
+  $("density-out").textContent = `${crowding(s.scene, s.density).toFixed(2)} people per m²`;
+  $("hurry-out").textContent = `${s.hurry.toFixed(2)} m/s`;
+  $("door-out").textContent = `${s.door.toFixed(1)} m`;
+  $("door-row").hidden = $("door-read").hidden = !door;
+  $("order-name").textContent = cross ? "Stripe order" : "Lane order";
+  $("chart-name").textContent = (cross ? "Stripe order" : "Lane order") + " over the last minute";
+  $("key-a").textContent = "Walking right"; $("key-b").textContent = cross ? "Walking down" : "Walking left";
+  $("hint").textContent = s.scene === "pillar" ? "Drag the pillar, or press and hold to stand in the way." : "Press and hold to stand in the way.";
+}
+for (const input of document.querySelectorAll("[name=scene]")) input.addEventListener("change", () => { label(); build(true); });
+for (const id of ["density", "door"]) $(id).addEventListener("change", () => build(true));
+for (const id of ["density", "hurry", "door"]) $(id).addEventListener("input", () => {
+  label();
+  if (!crowd) return;
+  crowd.hurry = settings().hurry;
+});
+function setRunning(on) { running = on; $("play").textContent = on ? "Pause" : "Play"; owed = 0; }
+$("play").addEventListener("click", () => setRunning(!running));
+still.addEventListener("change", () => { if (still.matches) setRunning(false); });
+$("step").addEventListener("click", () => { setRunning(false); for (let n = 0; n < 6; n++) advance(); draw(); });
+$("again").addEventListener("click", () => { crowd.restart(); for (let n = 0; n < PAST; n++) remember(); history.length = 0; measure(); draw(); });
+
+// The hand: drag the pillar, or stand in the way while pressing.
+const floorAt = e => {
+  const r = stage.getBoundingClientRect(), dx = e.clientX - r.left - ox, dy = e.clientY - r.top - oy;
+  return {x: dx / u, y: dy / u};
+};
+const inside = p => ({x: Math.min(crowd.wide - .01, Math.max(0, p.x)), y: Math.min(crowd.tall - .4, Math.max(.4, p.y))});
+stage.addEventListener("pointerdown", e => {
+  if (!crowd) return;
+  const p = floorAt(e), q = crowd.pillar;
+  stage.setPointerCapture(e.pointerId);
+  if (q && Math.hypot(p.x - q.x, p.y - q.y) < q.r + .6) grabbed = "pillar"; else { grabbed = "stander"; crowd.stander = inside(p); }
+  draw();
+});
+stage.addEventListener("pointermove", e => {
+  if (!grabbed || !crowd) return;
+  const p = inside(floorAt(e));
+  if (grabbed === "pillar") Object.assign(crowd.pillar, p); else crowd.stander = p;
+  if (!running) draw();
+});
+const letGo = () => { if (!grabbed || !crowd) return; if (grabbed === "stander") crowd.stander = null; grabbed = null; draw(); };
+stage.addEventListener("pointerup", letGo); stage.addEventListener("pointercancel", letGo);
+// Keys move the pillar, or someone standing in the middle while Space is held.
+stage.addEventListener("keydown", e => {
+  if (!crowd) return;
+  const move = {ArrowLeft: [-.5, 0], ArrowRight: [.5, 0], ArrowUp: [0, -.5], ArrowDown: [0, .5]}[e.key];
+  const q = crowd.pillar || crowd.stander;
+  if (move && q) { Object.assign(q, inside({x: q.x + move[0], y: q.y + move[1]})); e.preventDefault(); draw(); }
+  else if (e.key === " " && !crowd.pillar) { e.preventDefault(); if (!crowd.stander) { crowd.stander = {x: crowd.wide / 2, y: crowd.tall / 2}; draw(); } }
+});
+const leave = () => { if (crowd && crowd.stander && !grabbed) { crowd.stander = null; draw(); } };
+stage.addEventListener("keyup", e => { if (e.key === " ") leave(); });
+stage.addEventListener("blur", leave);
+
+// Off screen it rests.
+new IntersectionObserver(entries => { seen = entries[entries.length - 1].isIntersecting; }).observe(stage);
+new ResizeObserver(fit).observe(stage);
+label(); setRunning(running); fit();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -733,10 +733,11 @@ SITE = Path(__file__).resolve().parent / "site"
 SITE_ASSETS = ("favicon.svg", "field.css", "field.js", "kit/roles.css", "kit/type.css", "kit/controls.css", "kit/clock.js",
                "kit/horizon.js", "kit/flock.js", "kit/order.js", "kit/ants.js", "kit/search.js", "kit/fireflies.js",
                "kit/sandpile.js", "kit/reaction.js", "kit/drift.js", "kit/slime.js", "kit/life.js", "kit/forms.js",
+               "kit/lanes.js", "kit/jam.js",
                "kit/national-park.woff2", "kit/national-park.OFL.txt",
                "kit/sofia-sans.woff2", "kit/sofia-sans.OFL.txt")
-LOOKS = {"air", "earth", "deep"}  # the section palettes in field.css that a card group may use; field.js has a backdrop for each
-DRAWINGS = {"flock", "order", "ants", "search", "fireflies", "sandpile", "reaction"}  # the ones field.js starts
+LOOKS = {"air", "earth", "town", "deep"}  # the section palettes in field.css that a card group may use; field.js has a backdrop for each
+DRAWINGS = {"flock", "order", "ants", "search", "fireflies", "sandpile", "reaction", "lanes", "jam"}  # the ones field.js starts
 REPO_URL = "https://github.com/Chris0Jeky/SwarmingLilMen"
 REPO_MARKER = "#source-repository"  # inert while scanned; see check_index
 NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]

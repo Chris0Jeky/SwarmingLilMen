@@ -47,6 +47,30 @@
         }
       ],
       "look": "earth",
+      "ridge": "M0 100L0 45L22 45L22 29L52 29L52 42L124 42L124 92L140 92L140 47L162 47L162 54L184 54L184 92L194 92L194 44L229 44L229 35L231 35L231 44L266 44L266 73L288 73L288 92L294 92L294 40L316 40L316 92L332 92L332 73L370 73L370 19L408 19L408 38L430 38L430 29L432 29L432 38L454 38L454 55L472 55L472 46L474 46L474 55L492 55L492 42L514 42L514 92L524 92L524 60L554 60L554 60L600 60L600 50L622 50L622 46L680 46L680 70L702 70L702 66L740 66L740 71L770 71L770 47L808 47L808 92L814 92L814 54L844 54L844 92L850 92L850 61L922 61L922 92L928 92L928 40L966 40L966 92L976 92L976 48L1048 48L1048 43L1070 43L1070 92L1086 92L1086 61L1116 61L1116 52L1151 52L1151 43L1153 43L1153 52L1188 52L1188 40L1234 40L1234 48L1280 48L1280 92L1290 92L1290 29L1312 29L1312 20L1314 20L1314 29L1336 29L1336 92L1346 92L1346 53L1376 53L1376 43L1434 43L1434 92L1440 92L1440 100Z"
+    },
+    {
+      "title": "Crowds you have been in",
+      "blurb": "A busy station and a full road. Everyone looks only at whoever is near, and the crowd still makes lanes, queues and jams.",
+      "demos": [
+        {
+          "path": "js-demos/crossing-crowds/index.html",
+          "name": "Crossing crowds",
+          "source": "Karamouzas, Skinner & Guy, 2014",
+          "what": "Two crowds walk through each other. Each person steers away from the bumps they see coming, and lanes form.",
+          "try": "Press and hold to stand in the way, or send both crowds through one door.",
+          "sim": "lanes"
+        },
+        {
+          "path": "js-demos/phantom-jam/index.html",
+          "name": "Phantom jam",
+          "source": "Optimal-velocity model, 1995",
+          "what": "Cars follow each other round a ring. With enough of them a jam appears by itself and rolls backwards.",
+          "try": "Go from 17 cars to 18, or tap a car to make it brake.",
+          "sim": "jam"
+        }
+      ],
+      "look": "town",
       "ridge": "M0 100L0 28L20 28L40 25L60 23L80 23L100 24L120 25L140 27L160 32L180 35L200 34L220 31L240 30L260 29L280 27L300 24L320 23L340 22L360 18L380 14L400 14L420 17L440 20L459 23L480 27L500 31L520 32L540 33L560 36L580 41L600 44L620 45L640 45L660 46L680 45L700 44L720 45L739 49L760 51L780 51L800 50L820 50L840 51L860 51L880 52L900 56L919 58L940 57L960 56L980 57L1000 60L1020 62L1040 65L1060 69L1080 72L1100 71L1120 69L1140 69L1160 71L1180 70L1200 67L1220 65L1240 63L1260 58L1280 53L1300 52L1320 54L1340 56L1360 56L1380 58L1400 60L1420 62L1440 63L1440 100Z"
     },
     {
