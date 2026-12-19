@@ -86,10 +86,12 @@ html { scroll-behavior: smooth }
 .told {
   position: relative; isolation: isolate; display: grid; align-content: center; min-block-size: min(60rem, 100svh); box-sizing: border-box; padding: 6rem var(--edge);
   & > canvas { position: absolute; inset: 0; z-index: -1; inline-size: 100%; block-size: 100%; pointer-events: none }
-  & > div { max-inline-size: 27rem }
+  & > div { max-inline-size: 25rem }
   & h2 { font-weight: 620 }
   & p { margin-block-start: 1rem; color: var(--muted) }
 }
+
+@media (max-width: 69.99rem) { .told { align-content: end; padding-block: 24rem 3rem } }
 
 /* Dawn */
 .dawn { position: relative; isolation: isolate;
@@ -111,7 +113,6 @@ html { scroll-behavior: smooth }
   .chapter > header { margin-block-end: 2rem;
     & > canvas { position: static; inline-size: calc(100% + 2 * var(--edge)); margin-inline: calc(-1 * var(--edge)); block-size: 20rem; mask: linear-gradient(transparent, #000 18% 80%, transparent) }
   }
-  .told { align-content: end; padding-block: 24rem 3rem }
   .aside { display: none }
   .dusk { min-block-size: 0; padding-block-end: 1.2rem;
     & > #flock { inset: auto 0 7.5rem; inline-size: 100%; block-size: 16rem; mask-image: none }

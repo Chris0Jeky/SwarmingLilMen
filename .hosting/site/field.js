@@ -23,7 +23,8 @@ flock($("flock"), {count: small ? 700 : 2000, roost: small ? [.5, .42] : [.6, .3
 // Each chapter opens on a drawing of its own light: a current of air, a searching mould, and grains that arrange themselves.
 const back = {air: canvas => drift(canvas, {crowd: 4600, glow: 1.15}), earth: canvas => slime(canvas, {meals: 14}), deep: canvas => life(canvas, {crowd: 1300})};
 for (const canvas of document.querySelectorAll("canvas[data-back]")) back[canvas.dataset.back]?.(canvas);
-forms($("told"), {count: small ? 9000 : 15000, centre: small ? [.5, .34] : [.66, .5], size: small ? .44 : .4, hold: 10});
+const beside = matchMedia("(min-width: 70rem)").matches;   // the crowd stands beside the words, or above them
+forms($("told"), {count: small ? 9000 : 15000, centre: beside ? [.7, .5] : [.5, .34], size: beside ? .4 : small ? .44 : .3, hold: 10});
 
 const draw = {flock: canvas => flock(canvas, {count: 360, seed: "card", tall: 46, roost: [.5, .6], watch: true}), order, ants, search, fireflies, sandpile, reaction};
 for (const canvas of document.querySelectorAll("canvas[data-sim]")) draw[canvas.dataset.sim]?.(canvas);
