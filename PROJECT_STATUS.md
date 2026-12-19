@@ -23,7 +23,7 @@ New boids behavior belongs in `CanonicalWorld`; a different state/update model h
 `Core/<Name>/` foundation and one registration in `SwarmSim.Cli/Engines.cs`. Discovery comes from
 that registry: `--list-engines` and `--engine NAME --describe-engine`, optionally `--json`, expose supported
 configuration, counts, observations and metrics without running a simulation. See the
-[eight-study integration map](docs/SIMULATION_CATALOG.md).
+[browser-study integration map](docs/SIMULATION_CATALOG.md).
 
 The common layer now includes actual simulation mechanisms: immutable ordered synchronous
 `SimulationSchedule` phases are used by Vicsek, ACO, Firefly and reaction–diffusion; typed
@@ -94,7 +94,7 @@ measurements and limitations remain historical evidence, not new performance res
   mutations. Generation publication is explicit. See [simulation kernel](docs/SIMULATION_KERNEL.md).
 - **Registry-derived discovery** ([#226](https://github.com/Chris0Jeky/SwarmingLilMen/pull/226)):
   CLI text/JSON discovery exposes actual native support and metric costs; the catalogue maps all
-  eight studies and separates model subsets from browser equivalence.
+  every browser study and separates model subsets from browser equivalence.
 - **Finite scalar deposits** ([#228](https://github.com/Chris0Jeky/SwarmingLilMen/pull/228)):
   an overflowing finite sum now fails before changing the destination cell. Two tests failed on
   the preceding implementation; all six focused cases pass. Ordinary float rounding is unchanged,
