@@ -709,7 +709,8 @@ def build(root, out):
             title = html.unescape(m.group(1)).strip() if m else rel.split("/")[1]
             links.append((rel, title))
     page, errors = render_index(links)
-    errors += [f"landing page: site/{name} is missing" for name in SITE_ASSETS if not (SITE / name).is_file()]
+    errors += [f"landing page: site/{name} is missing or a link" for name in SITE_ASSETS
+               if not (SITE / name).is_file() or (SITE / name).resolve() != SITE.resolve() / name]
     if not errors:
         errors = check_index(page, allowed)
     if errors:
@@ -835,7 +836,7 @@ def check_index(page, allowed):
     allowed = allowed | {PREFIX + name for name in SITE_ASSETS}
     errors = []
     units = [("js-demos/index.html", page)] + [(PREFIX + n, (SITE / n).read_text(encoding="utf-8")) for n in SITE_ASSETS
-                                           if Path(n).suffix in SCANNED]
+                                           if Path(n).suffix.lower() in SCANNED]
     for rel, text in units:
         try:
             refs = list(local_refs(rel, text))
