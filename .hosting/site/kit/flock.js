@@ -90,7 +90,7 @@ export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100,
 export function flock(canvas, options = {}) {
   const birds = createFlock(options);
   let running = true, warmed = false;
-  const warm = () => { for (let i = 0; i < 110; i++) birds.step(1 / 24); warmed = true; };
+  const warm = () => { birds.hawk = null; birds.wind = 0; for (let i = 0; i < 110; i++) birds.step(1 / 24); warmed = true; };
 
   const view = plate(canvas, (g, {w, h, dt, hand, wind, pigment}) => {
     const u = h / birds.tall, k = w / u / birds.wide;

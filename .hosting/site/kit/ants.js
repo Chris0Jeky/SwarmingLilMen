@@ -118,7 +118,7 @@ export function ants(canvas, options = {}) {
   const grain = seeded((options.seed ?? "meadow") + " marks");
   const specks = new Float32Array(360);
   for (let i = 0; i < specks.length; i++) specks[i] = grain();
-  const warm = () => { for (let i = 0; i < 840; i++) colony.step(1 / 30); warmed = true; };
+  const warm = () => { colony.hand = null; for (let i = 0; i < 840; i++) colony.step(1 / 30); warmed = true; };
   const view = plate(canvas, (g, {w, h, dt, hand, pigment}) => {
     const u = h / TALL, dark = pigment.dark;
     colony.resize(w / u);

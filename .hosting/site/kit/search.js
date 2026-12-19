@@ -95,7 +95,7 @@ function contours(sim, w, h) {
 export function search(canvas, options = {}) {
   const sim = createSearch(options);
   let running = true, warmed = false, cache = null, prev = null, fade = 1;
-  const warm = () => { for (let i = 0; i < 90; i++) sim.step(1 / 30); warmed = true; };
+  const warm = () => { sim.hand = null; for (let i = 0; i < 90; i++) sim.step(1 / 30); warmed = true; };
   const view = plate(canvas, (g, {w, h, dt, hand, pigment, moving}) => {
     const u = h / TALL, W = w / u;
     if (W !== sim.wide) {   // stretch swarm and landscape with the canvas; heights are unchanged

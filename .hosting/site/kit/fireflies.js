@@ -74,7 +74,7 @@ export function fireflies(canvas, options = {}) {
   let running = true, warmed = false, calm = 0, scatter = 0, sway = options.pose ?? 2;
   const dir = new Float32Array(n);
   for (let i = 0; i < n; i++) dir[i] = i & 1 ? -1 : 1;
-  const warm = () => { flies.reset(); for (let i = 0; i < 46; i++) flies.step(1 / 30); warmed = true; };
+  const warm = () => { flies.reset(); flies.hand = null; for (let i = 0; i < 46; i++) flies.step(1 / 30); warmed = true; };
   const advance = dt => {
     sway += dt;
     if (scatter > 0) {

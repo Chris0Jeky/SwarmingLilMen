@@ -108,13 +108,14 @@ export function reaction(canvas, options = {}) {
   const sim = createReaction(options);
   let running = true, warmed = false, off = null, octx = null, img = null, xm = null, xp = null, up = null, dn = null;
   // Run ahead so the first frame already shows a pattern, the same one on every machine.
-  const warm = () => { for (let i = 0; i < 120; i++) sim.step(1 / 30); warmed = true; };
+  const warm = () => { sim.hand = null; for (let i = 0; i < 120; i++) sim.step(1 / 30); warmed = true; };
   const view = plate(canvas, (g, {w, h, dt, hand, pigment}) => {
     const want = min(WIDEST, max(8, round(ROWS * w / h)));
     sim.wide = w / (h / TALL);
     if (want !== sim.cols) { sim.resize(want); off = null; xm = null; }
     if (!warmed) { sim.reset(); warm(); }
     sim.hand = within(hand, h / TALL);
+    if (sim.hand) sim.hand.x = hand.x / w * want * TALL / ROWS;   // a very wide canvas stretches the grid
     if (running && dt) sim.step(dt);
     const dark = pigment.dark, cols = sim.cols, v = sim.v;
     const bg = mix(pigment.ground, pigment.paper, dark ? .35 : .55);

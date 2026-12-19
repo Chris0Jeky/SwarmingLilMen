@@ -29,7 +29,7 @@ export function plate(canvas, draw, {pose = 0, density = 2, limit = 2.6e6} = {})
   // A second drawing on the same canvas replaces the first. Unobserving makes both observers report again.
   sight.unobserve(canvas);
   size.unobserve(canvas);
-  const p = {canvas, draw, pose, density, limit, seen: false, pigment: null, hand: {x: 0, y: 0, vx: 0, vy: 0, k: 0}};
+  const p = {canvas, draw, pose, density, limit, seen: false, pigment: null, held: false, hand: {x: 0, y: 0, vx: 0, vy: 0, k: 0}};
   plates.set(canvas, p);
   sight.observe(canvas);
   size.observe(canvas);
@@ -68,10 +68,12 @@ function render(p, dt) {
 }
 
 /** Bring a plate's hand closer to the real pointer. */
-function feel({canvas, hand}, w, h, dt) {
-  const box = canvas.getBoundingClientRect(), x = finger.x - box.left, y = finger.y - box.top;
+function feel(p, w, h, dt) {
+  const {canvas, hand} = p, box = canvas.getBoundingClientRect(), x = finger.x - box.left, y = finger.y - box.top;
   const on = finger.here && before - finger.at < 2600 && x > -40 && y > -40 && x < w + 40 && y < h + 40;
-  if (on && hand.k < .01) { hand.x = x; hand.y = y; hand.vx = hand.vy = 0; }   // arrives where it is, not from where it left
+  // A hand that comes back somewhere else arrives there as a new one; it does not fly over from where it left.
+  if (on && (hand.k < .01 || !p.held && Math.hypot(x - hand.x, y - hand.y) > 60)) { hand.x = x; hand.y = y; hand.vx = hand.vy = hand.k = 0; }
+  p.held = on;
   const near = 1 - Math.exp(-14 * dt), dx = on ? (x - hand.x) * near : 0, dy = on ? (y - hand.y) * near : 0, calm = 1 - Math.exp(-9 * dt);
   hand.x += dx; hand.y += dy;
   hand.vx += (dx / dt - hand.vx) * calm; hand.vy += (dy / dt - hand.vy) * calm;
@@ -343,12 +345,13 @@ function cardFilm() {
 }
 
 /** A drawing made of grains. `begin(w, h)` makes or resizes its world, `step(dt, env, sheet)` moves it and marks the
-    sheet, and `reset()` puts it back to the start. With motion off it is first run on for `settle` steps. */
+    sheet, and `reset()` puts it back to the start. With motion off it is first run on for `settle` steps.
+    If the graphics card is lost the sheet is gone too, so it is filled again by a fifth of a second of motion, even when paused. */
 export function dust(canvas, {begin, step, reset, settle = 60}) {
   const sheet = film(), nobody = {x: 0, y: 0, vx: 0, vy: 0, k: 0};
-  let running = true, ready = false, skip = 0;
+  let running = true, ready = false, begun = false, skip = 0;
   const view = plate(canvas, (g, env) => {
-    begin?.(env.w, env.h);
+    begin?.(env.w, env.h); begun = true;
     if (!sheet.fit(env.w, env.h)) ready = false;
     if (!ready) { ready = true; for (let i = env.moving ? 10 : settle; i > 0; i--) step(1 / 50, {...env, hand: nobody, wind: 0}, sheet); }
     else if (skip || running && env.dt) step(skip || env.dt, env, sheet);
@@ -359,6 +362,6 @@ export function dust(canvas, {begin, step, reset, settle = 60}) {
     get running() { return running; },
     set running(on) { running = on; },
     step() { skip = 1 / 30; view.redraw(); skip = 0; },
-    restart() { reset(); sheet.clear(); ready = false; view.redraw(); }
+    restart() { if (begun) reset(); sheet.clear(); ready = false; view.redraw(); }
   };
 }

@@ -73,7 +73,7 @@ export function createOrder({count = 700, seed = "wind", wide = 150, speed = 26}
 export function order(canvas, options = {}) {
   const sim = createOrder(options);
   let running = true, warmed = false;
-  const warm = () => { sim.noise = .07; for (let i = 0; i < 105; i++) sim.step(1 / 30); warmed = true; };
+  const warm = () => { sim.hand = null; sim.noise = .07; for (let i = 0; i < 105; i++) sim.step(1 / 30); warmed = true; };
   const view = plate(canvas, (g, {w, h, t, dt, hand, pigment}) => {
     const u = h / TALL, W = w / u;
     if (W !== sim.wide) {   // stretch positions and tails with the canvas
