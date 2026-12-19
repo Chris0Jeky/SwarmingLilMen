@@ -48,7 +48,7 @@ export function createOrder({count = 700, seed = "wind", wide = 150, speed = 26}
         if (a > PI) a -= TAU; else if (a < -PI) a += TAU;
         angle[i] = a; ca[i] = cos(a); sa[i] = sin(a);
         x[i] += ca[i] * speed * dt; y[i] += sa[i] * speed * dt;
-        if (x[i] >= W) x[i] -= W; else if (x[i] < 0) x[i] += W;
+        if (x[i] >= W || x[i] < 0) x[i] = (x[i] % W + W) % W;
         if (y[i] >= TALL) y[i] -= TALL; else if (y[i] < 0) y[i] += TALL;
         S += ca[i]; C += sa[i];
         hx[i * HIST + sim.head] = x[i]; hy[i * HIST + sim.head] = y[i];

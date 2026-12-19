@@ -174,6 +174,6 @@ export function fireflies(canvas, options = {}) {
     get coupling() { return flies.coupling; },
     set coupling(v) { flies.coupling = min(1, max(0, v)); },
     step() { advance(1 / 30); view.redraw(); },
-    restart() { calm = scatter = 0; warm(); view.redraw(); }
+    restart() { calm = scatter = 0; sway = options.pose ?? 2; warm(); view.redraw(); }
   };
 }

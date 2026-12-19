@@ -3,6 +3,7 @@
 import {plate, mix, rgba, seeded} from "./clock.js";
 
 const {sin, cos, PI, hypot, sqrt, floor, min, max, ceil} = Math;
+const ears = new WeakMap();
 const SIGHT = 7;   // How far a bird sees, in units. The world is `tall` units high and as wide as the canvas allows.
 
 /** roost is where the flock keeps to, as shares of the width and height. A smaller `tall` is a closer view. */
@@ -16,6 +17,8 @@ export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100,
     count, x, y, z, vx, vy, wide, tall,
     rules: {space: .5, follow: .5, together: .5},
     hawk: null,
+    /** The birds that the first bird saw at the last step. */
+    peers: [],
     reset() {
       const again = seeded(seed);
       for (let i = 0; i < count; i++) {
@@ -36,6 +39,7 @@ export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100,
       // The roost drifts, so the flock keeps wheeling rather than settling.
       const rx = W * (roost[0] + .15 * sin(time * .31)), ry = tall * (roost[1] + .1 * sin(time * .47 + 1));
       const near = 2.6 + space * 3, h = flock.hawk;
+      flock.peers.length = 0;
       for (let i = 0; i < count; i++) {
         let n = 0, sx = 0, sy = 0, ax = 0, ay = 0, px = 0, py = 0;
         const c = cellOf(i);
@@ -48,6 +52,7 @@ export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100,
             const ex = x[j] - x[i], ey = y[j] - y[i], ez = (z[j] - z[i]) * 5, dd = ex * ex + ey * ey + ez * ez;
             if (dd > SIGHT * SIGHT) continue;
             const d = sqrt(dd);   // Much quicker than hypot, in the one loop where that shows.
+            if (!i) flock.peers.push(j);
             n++; ax += vx[j]; ay += vy[j]; px += ex; py += ey;
             if (d < near) { const k = (near - d) / (d + .15); sx -= ex * k; sy -= ey * k; }
           }
@@ -90,7 +95,9 @@ export function flock(canvas, options = {}) {
     const box = canvas.getBoundingClientRect(), u = box.height / birds.tall;
     birds.hawk = {x: (e.clientX - box.x) / u, y: (e.clientY - box.y) / u};
   };
-  const ears = new AbortController(), hear = {passive: true, signal: ears.signal};
+  ears.get(canvas)?.abort();   // a second flock on one canvas replaces the first
+  const mine = new AbortController(), hear = {passive: true, signal: mine.signal};
+  ears.set(canvas, mine);
   for (const near of ["pointermove", "pointerdown"]) canvas.addEventListener(near, startle, hear);
   for (const end of ["pointerleave", "pointercancel"]) canvas.addEventListener(end, () => startle(null), hear);
   const warm = () => { for (let i = 0; i < 110; i++) birds.step(1 / 24); warmed = true; };
@@ -119,18 +126,15 @@ export function flock(canvas, options = {}) {
     }
     if (options.watch) look(g, u, pigment);
   });
-  // One bird's view: only the birds inside the ring affect it.
+  // One bird's view: the ring is how far it sees, and the lines reach the birds it is following.
   function look(g, u, pigment) {
-    const {x, y, z, vx, vy} = birds, me = 0, s = hypot(vx[me], vy[me]) || 1;
+    const {x, y, vx, vy} = birds, me = 0, s = hypot(vx[me], vy[me]) || 1;
     const tone = pigment.accent, X = x[me] * u, Y = y[me] * u;
     g.beginPath(); g.arc(X, Y, SIGHT * u, 0, 2 * PI);
     g.fillStyle = rgba(tone, .1); g.fill();
     g.lineWidth = 1.2; g.strokeStyle = rgba(tone, .9); g.stroke();
     g.beginPath();
-    for (let j = 1; j < birds.count; j++) {
-      if (hypot(x[j] - x[me], y[j] - y[me], (z[j] - z[me]) * 5) > SIGHT) continue;
-      g.moveTo(X, Y); g.lineTo(x[j] * u, y[j] * u);
-    }
+    for (const j of birds.peers) { g.moveTo(X, Y); g.lineTo(x[j] * u, y[j] * u); }
     g.lineWidth = .9; g.strokeStyle = rgba(tone, .6); g.stroke();
     g.beginPath();
     g.moveTo(X - vx[me] / s * .62 * u, Y - vy[me] / s * .62 * u); g.lineTo(X + vx[me] / s * .62 * u, Y + vy[me] / s * .62 * u);
@@ -138,7 +142,7 @@ export function flock(canvas, options = {}) {
   }
   return {
     ...view, rules: birds.rules, startle,
-    stop() { ears.abort(); view.stop(); },
+    stop() { mine.abort(); view.stop(); },
     get running() { return running; },
     set running(on) { running = on; },
     step() { birds.step(1 / 20); view.redraw(); },

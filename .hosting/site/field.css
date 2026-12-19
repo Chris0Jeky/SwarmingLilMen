@@ -36,7 +36,7 @@ html { scroll-behavior: smooth }
   position: relative; isolation: isolate; overflow: clip; display: grid; grid-template-rows: auto 1fr auto;
   min-block-size: min(62rem, 100svh); box-sizing: border-box; padding: 1.4rem var(--edge) 1.6rem;
   & > canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; z-index: -1; pointer-events: none }
-  & > #flock { inset: 6% 0 auto 56%; inline-size: 44%; block-size: 76% }
+  & > #flock { inset: 6% 0 auto 46%; inline-size: 54%; block-size: 76%; mask-image: linear-gradient(90deg, transparent 4%, #000 24%) }
   & nav { display: flex; flex-wrap: wrap; gap: 0 clamp(1rem, 2.4vw, 2.2rem); align-items: center }
   & nav a { color: var(--ink); text-decoration: none; padding-block: .6rem; font-weight: 500 }
   & nav a:hover { text-decoration: underline }
@@ -96,7 +96,7 @@ html { scroll-behavior: smooth }
 @media (max-width: 52rem) {
   .aside { display: none }
   .dusk { min-block-size: 0; padding-block-end: 1.2rem;
-    & > #flock { inset: auto 0 9.5rem; inline-size: 100%; block-size: 20rem }
+    & > #flock { inset: auto 0 9.5rem; inline-size: 100%; block-size: 20rem; mask-image: none }
     & .question { padding-block: 2.2rem 22rem; & p { max-inline-size: none } }
   }
 }

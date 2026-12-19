@@ -14,7 +14,7 @@ const small = matchMedia("(max-width: 52rem)").matches;
 
 horizon($("sky"), {seed: "roost", sun: small ? [.7, .74] : [.68, .7], ridges: 5});
 horizon($("sunrise"), {seed: "morning", sun: [.3, .5], ridges: 5, pose: 40});
-const birds = flock($("flock"), {count: small ? 700 : 2000, roost: small ? [.5, .42] : [.5, .38]});
+const birds = flock($("flock"), {count: small ? 700 : 2000, roost: small ? [.5, .42] : [.6, .38]});
 // The flock has its own part of the sky, clear of the words, but a pointer anywhere near can scare it.
 const opening = document.querySelector(".dusk");
 opening.addEventListener("pointermove", e => birds.startle(e), {passive: true});
