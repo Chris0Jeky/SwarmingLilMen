@@ -63,20 +63,22 @@ export function createFireflies({count = 80, seed = "dusk", wide = 150, coupling
 /** Draw the meadow on a canvas. Returns pause, single-step and restart controls. */
 export function fireflies(canvas, options = {}) {
   const flies = createFireflies(options), {x, y, phase, z} = flies, n = flies.count;
-  let running = true, warmed = false, calm = 0, scatter = 0;
+  let running = true, warmed = false, calm = 0, scatter = 0, sway = options.pose ?? 2;
   const dir = new Float32Array(n);
   for (let i = 0; i < n; i++) dir[i] = i & 1 ? -1 : 1;
   const warm = () => { flies.reset(); for (let i = 0; i < 46; i++) flies.step(1 / 30); warmed = true; };
   const advance = dt => {
-    flies.step(dt);
+    sway += dt;
     if (scatter > 0) {
-      // Half the lights run ahead and half lag, eased in and out, so the spell dissolves gently.
+      // The pull lets go while half the lights run ahead and half lag, so the spell dissolves gently.
+      const pull = flies.coupling; flies.coupling = 0; flies.step(dt); flies.coupling = pull;
       const prog = 1 - scatter / SCATTER, push = .85 * sin(PI * min(1, prog + dt / SCATTER)) * dt;
       for (let i = 0; i < n; i++) {
         let p = phase[i] + dir[i] * push; p -= TAU * floor(p / TAU); phase[i] = p;
       }
       scatter -= dt; if (scatter <= 0) { scatter = 0; calm = 0; }
     } else {
+      flies.step(dt);
       calm = flies.order > .9 ? calm + dt : max(0, calm - dt * .5);
       if (calm > 3.2) { calm = 0; scatter = SCATTER; }
     }
@@ -104,7 +106,7 @@ export function fireflies(canvas, options = {}) {
     }
     cctx.putImageData(cimg, 0, 0);
   };
-  const view = plate(canvas, (g, {w, h, t, dt, pigment}) => {
+  const view = plate(canvas, (g, {w, h, dt, pigment}) => {
     const u = h / TALL, dark = pigment.dark, {paper, ground, ink, muted, accent, art, sky} = pigment;
     flies.wide = w / u;
     if (!warmed) warm();
@@ -137,7 +139,7 @@ export function fireflies(canvas, options = {}) {
       g.beginPath();
       for (let k = from; k < to; k++) {
         const o = k * 5, bx = (grass[o] * 1.08 - .04) * w, ht = (lo + hi * grass[o + 1] ** 1.3) * h;
-        const bend = (grass[o + 2] - .45) * .1 * w + sin(t * .5 + grass[o + 4] * TAU) * .009 * h;
+        const bend = (grass[o + 2] - .45) * .1 * w + sin(sway * .5 + grass[o + 4] * TAU) * .009 * h;
         g.moveTo(bx, h + 2); g.quadraticCurveTo(bx + bend * .35, h - ht * .58, bx + bend, h - ht);
       }
       g.lineWidth = lw; g.strokeStyle = rgba(tone, alpha); g.stroke();
@@ -162,11 +164,13 @@ export function fireflies(canvas, options = {}) {
     g.globalAlpha = 1;
     // The nearest blades are inked last, so a few stand in front of the lights.
     blades(225, 300, .05, .2, frontC, max(.9, .3 * u), .96);
-  }, {pose: options.pose ?? 2});
+  });
   return {
     ...view,
     get running() { return running; },
     set running(on) { running = on; },
+    /** How far the lights are in step, 0 to 1. */
+    get order() { return flies.order; },
     get coupling() { return flies.coupling; },
     set coupling(v) { flies.coupling = min(1, max(0, v)); },
     step() { advance(1 / 30); view.redraw(); },

@@ -51,7 +51,7 @@
     },
     {
       "title": "Patterns no one drew",
-      "blurb": "Local interactions that settle into rhythms, cascades and shapes.",
+      "blurb": "Simple interactions that settle into rhythms, cascades and shapes.",
       "demos": [
         {
           "path": "js-demos/firefly-synchrony/index.html",

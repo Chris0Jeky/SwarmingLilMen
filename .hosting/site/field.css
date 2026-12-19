@@ -60,7 +60,7 @@ html { scroll-behavior: smooth }
 .entry canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100% }
 .entry .view::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 18%, transparent); transition: box-shadow .2s }
 .entry:hover .view::after { box-shadow: inset 0 0 0 3px var(--accent) }
-.entry:focus-visible { outline: none }
+.entry:has(.view):focus-visible { outline: none }
 .entry:focus-visible .view { outline: 3px solid var(--link); outline-offset: 4px }
 .entry .name { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .9rem; margin-block: 1.1rem .5rem }
 .entry h3 { font-size: var(--step-2); font-weight: 620; letter-spacing: -.015em }
@@ -90,6 +90,8 @@ html { scroll-behavior: smooth }
 }
 
 .motion { position: fixed; inset: auto 1rem 1rem auto; z-index: 5; --paper: #fffdf6; --ink: #171a3a; --stroke: #5b5f8c; --soft: #ece9f8; --wash: #e0dcf4; --link: #23357f; box-shadow: 0 6px 24px -8px rgb(8 12 30 / .5) }
+
+.motion:focus-visible { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 6px #171a3a }
 
 @media (max-width: 52rem) {
   .aside { display: none }

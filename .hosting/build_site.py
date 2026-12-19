@@ -709,6 +709,7 @@ def build(root, out):
             title = html.unescape(m.group(1)).strip() if m else rel.split("/")[1]
             links.append((rel, title))
     page, errors = render_index(links)
+    errors += [f"landing page: site/{name} is missing" for name in SITE_ASSETS if not (SITE / name).is_file()]
     if not errors:
         errors = check_index(page, allowed)
     if errors:
@@ -732,6 +733,8 @@ SITE_ASSETS = ("favicon.svg", "field.css", "field.js", "kit/roles.css", "kit/typ
                "kit/horizon.js", "kit/flock.js", "kit/order.js", "kit/ants.js", "kit/search.js", "kit/fireflies.js",
                "kit/sandpile.js", "kit/reaction.js", "kit/national-park.woff2", "kit/national-park.OFL.txt",
                "kit/sofia-sans.woff2", "kit/sofia-sans.OFL.txt")
+LOOKS = {"air", "earth", "deep"}  # the section palettes in field.css that a card group may use
+DRAWINGS = {"flock", "order", "ants", "search", "fireflies", "sandpile", "reaction"}  # the ones field.js starts
 REPO_URL = "https://github.com/Chris0Jeky/SwarmingLilMen"
 REPO_MARKER = "#source-repository"  # inert while scanned; see check_index
 NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
@@ -761,10 +764,12 @@ def render_index(links):
     groups, shown, errors = [], set(), []
     for i, section in enumerate(data["sections"]):
         cards = []
+        if section["look"] not in LOOKS:
+            errors.append(f"demos.json: no palette {section['look']!r} for {section['title']}")
         for d in section["demos"]:
             if d["path"] not in titles:
                 continue
-            if f"kit/{d['sim']}.js" not in SITE_ASSETS:
+            if d["sim"] not in DRAWINGS or f"kit/{d['sim']}.js" not in SITE_ASSETS:
                 errors.append(f"demos.json: no drawing {d['sim']!r} for {d['path']}")
                 continue
             shown.add(d["path"])

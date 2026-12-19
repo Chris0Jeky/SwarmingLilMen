@@ -94,7 +94,7 @@ export function search(canvas, options = {}) {
   const sim = createSearch(options);
   let running = true, warmed = false, cache = null, prev = null, fade = 1;
   const warm = () => { for (let i = 0; i < 90; i++) sim.step(1 / 30); warmed = true; };
-  const view = plate(canvas, (g, {w, h, dt, pigment}) => {
+  const view = plate(canvas, (g, {w, h, dt, pigment, moving}) => {
     const u = h / TALL, W = w / u;
     if (W !== sim.wide) {   // stretch swarm and landscape with the canvas; heights are unchanged
       const r = W / sim.wide;
@@ -106,7 +106,7 @@ export function search(canvas, options = {}) {
     if (cache && sim.round !== cache.round) { prev = cache; fade = 0; }
     const key = sim.round + ":" + w + "x" + h;
     if (!cache || cache.key !== key) cache = {key, round: sim.round, paths: contours(sim, w, h)};
-    fade = min(1, fade + (dt || 1 / 60) / 1.2); if (fade >= 1) prev = null;
+    if (running) fade = min(1, fade + (dt || 1 / 60) / 1.2); if (fade >= 1 || !moving) { fade = 1; prev = null; }
     const dark = pigment.dark;
     g.fillStyle = rgba(mix(pigment.paper, pigment.ground, dark ? .55 : .3)); g.fillRect(0, 0, w, h);
     // Contours tinted by height: deep in the valleys, pale on the ridges, every third heavier.
@@ -142,7 +142,7 @@ export function search(canvas, options = {}) {
     ...view,
     get running() { return running; },
     set running(on) { running = on; },
-    step() { sim.step(1 / 20); view.redraw(); },
-    restart() { sim.reset(); warm(); view.redraw(); }
+    step() { sim.step(1 / 20); fade = min(1, fade + 1 / 24); view.redraw(); },
+    restart() { sim.reset(); warm(); cache = prev = null; fade = 1; view.redraw(); }
   };
 }

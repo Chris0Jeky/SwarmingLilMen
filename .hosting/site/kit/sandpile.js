@@ -1,17 +1,17 @@
 // An Abelian sandpile: a grain dropped on the middle of an odd square grid topples to its four
 // neighbours whenever four gather, and grains off the edge fall into `lost`. The stable pile
-// forms a four-tone symmetric mosaic; in auto mode grains arrive slowly and only a few cells
-// topple each step, so an avalanche is seen spreading as a brief lit wave.
+// forms a four-tone symmetric mosaic; in auto mode a grain lands only once the last avalanche is
+// over, and the cells that are full topple together, so an avalanche is seen spreading as a lit wave.
 import {plate, mix, rgba} from "./clock.js";
 
 const {min, max, exp} = Math, TAU = 2 * Math.PI;
-const GRAINS = 11000, POUR = 2.2, TOPPLE = 170;
+const GRAINS = 11000, POUR = 4, WAVE = 36;
 
 export function createSandpile({size = 97, auto = true} = {}) {
   if (!(size % 2)) size++;
   const n = size, N = n * n, mid = n >> 1, grid = new Int32Array(N), heat = new Float32Array(N);
   const queue = new Int32Array(N), inq = new Uint8Array(N);
-  let head = 0, tail = 0, count = 0, pour = 0, budget = 0;
+  let head = 0, tail = 0, count = 0, pour = 0, beat = 0;
   const enq = i => { if (!inq[i]) { inq[i] = 1; queue[tail] = i; tail = (tail + 1) % N; count++; } };
   const pop = () => { const i = queue[head]; head = (head + 1) % N; count--; inq[i] = 0; return i; };
   const topple = i => {
@@ -25,6 +25,8 @@ export function createSandpile({size = 97, auto = true} = {}) {
   };
   const pile = {
     size: n, grid, heat, auto, lost: 0,
+    /** Cells still waiting to topple. */
+    get waiting() { return count; },
     drop(x, y, add = 1) {
       const i = min(n - 1, max(0, y | 0)) * n + min(n - 1, max(0, x | 0));
       grid[i] += add; if (grid[i] >= 4) enq(i);
@@ -35,20 +37,15 @@ export function createSandpile({size = 97, auto = true} = {}) {
       while (count) topple(pop());
     },
     reset() {
-      grid.fill(0); heat.fill(0); inq.fill(0); head = tail = count = pour = budget = 0; pile.lost = 0;
+      grid.fill(0); heat.fill(0); inq.fill(0); head = tail = count = pour = beat = 0; pile.lost = 0;
     },
     step(dt) {
       const fade = exp(-dt * 2.8);
       for (let i = 0; i < N; i++) heat[i] *= fade;
       if (!pile.auto) return;
-      pour += dt * POUR;
-      for (let d = 0; pour >= 1 && d < 4; d++) {
-        pour -= 1; const c = mid * n + mid; grid[c]++;
-        if (grid[c] >= 4) enq(c);
-      }
-      // A bounded number of topples a step lets one avalanche ripple outward over several frames.
-      budget = min(6, budget + dt * TOPPLE);
-      while (budget >= 1 && count) { budget -= 1; topple(pop()); }
+      if (!count && (pour += dt * POUR) >= 1) { pour = 0; pile.drop(mid, mid); }
+      // Each beat topples the cells that were full when it began, so a wave keeps its speed at any size.
+      for (beat = min(4, beat + dt * WAVE); beat >= 1; beat--) for (let k = count; k > 0; k--) topple(pop());
     }
   };
   return pile;

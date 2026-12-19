@@ -2,19 +2,19 @@
 // growing spots or winding stripes, lit from one side like enamel. Once the field has filled,
 // feed and kill drift slowly between two looks, so the pattern never freezes.
 import {plate, mix, seeded} from "./clock.js";
-const {floor, min, max, round, sin} = Math, TALL = 100, ROWS = 96, RATE = 120;
+const {floor, min, max, round, cos} = Math, TALL = 100, ROWS = 96, RATE = 120, WIDEST = 480;
 // Two looks to drift between: dense winding stripes and sparser broken spots.
 const LOOKS = [[.055, .062], [.042, .0635]];
 export function createReaction({seed = "culture", wide = 150} = {}) {
   let cols = max(8, round(ROWS * wide / TALL)), W = cols + 2, N = W * (ROWS + 2);
   let gu = new Float32Array(N), gv = new Float32Array(N), bu = new Float32Array(N), bv = new Float32Array(N);
   let u = new Float32Array(cols * ROWS), v = new Float32Array(cols * ROWS);
-  let rnd, acc = 0, time = 0, fill = 0, drifting = false, tDrift = 0;
+  let rnd, acc = 0, time = 0, fill = 0, drifting = false, tDrift = 0, look = 0;
   const sim = {
     u, v, wide, cols, feed: LOOKS[0][0], kill: LOOKS[0][1], cover: 0,
     reset() {
       rnd = seeded(seed);
-      const look = rnd() < .5 ? 0 : 1;
+      look = rnd() < .5 ? 0 : 1;
       sim.feed = LOOKS[look][0]; sim.kill = LOOKS[look][1];
       acc = 0; time = 0; fill = 0; drifting = false; tDrift = 0; gu.fill(1); gv.fill(0);
       // Seed with small blobs of the second chemical.
@@ -33,11 +33,11 @@ export function createReaction({seed = "culture", wide = 150} = {}) {
       const n = floor(acc); acc -= n;
       for (let i = 0; i < n; i++) iterate();
       time += dt; sync();
-      // Once the field has filled for a moment, drift feed and kill between the two looks.
+      // Once the field has filled for a moment, or after a while, drift from this look to the other and back.
       if (!drifting) {
-        if (sim.cover > .3) { fill += dt; if (fill > 2) { drifting = true; tDrift = time; } } else fill = 0;
+        if (sim.cover > .3 || time > 12) { fill += dt; if (fill > 2) { drifting = true; tDrift = time; } } else fill = 0;
       } else {
-        const s = .5 + .5 * sin((time - tDrift) * .09);
+        const s = .5 + (look - .5) * cos((time - tDrift) * .09);
         sim.feed = LOOKS[0][0] + (LOOKS[1][0] - LOOKS[0][0]) * s;
         sim.kill = LOOKS[0][1] + (LOOKS[1][1] - LOOKS[0][1]) * s;
       }
@@ -101,7 +101,7 @@ export function reaction(canvas, options = {}) {
   // Run ahead so the first frame already shows a pattern, the same one on every machine.
   const warm = () => { for (let i = 0; i < 60; i++) sim.step(1 / 30); warmed = true; };
   const view = plate(canvas, (g, {w, h, dt, pigment}) => {
-    const want = max(8, round(ROWS * w / h));
+    const want = min(WIDEST, max(8, round(ROWS * w / h)));
     sim.wide = w / (h / TALL);
     if (want !== sim.cols) { sim.resize(want); off = null; xm = null; }
     if (!warmed) { sim.reset(); warm(); }

@@ -1,7 +1,7 @@
 // A Vicsek flock on a wrapping world. Each comet takes the mean heading of its neighbours plus
 // noise, all at one constant speed, so aligned rivers form and break as the noise swings.
 import {plate, mix, cycle, rgba, seeded} from "./clock.js";
-const {sin, cos, abs, PI, atan2, hypot, floor, ceil, min, max} = Math;
+const {sin, cos, abs, PI, atan2, hypot, floor, min, max} = Math;
 const TAU = 2 * PI, TALL = 100, SIGHT = 7, HIST = 8;
 export function createOrder({count = 700, seed = "wind", wide = 150, speed = 26} = {}) {
   const x = new Float32Array(count), y = new Float32Array(count), angle = new Float32Array(count), na = new Float32Array(count);
@@ -18,7 +18,7 @@ export function createOrder({count = 700, seed = "wind", wide = 150, speed = 26}
       }
     },
     step(dt) {
-      const W = sim.wide, cols = max(3, ceil(W / SIGHT)), rows = max(3, ceil(TALL / SIGHT));
+      const W = sim.wide, cols = max(3, floor(W / SIGHT)), rows = max(3, floor(TALL / SIGHT));
       const cw = W / cols, ch = TALL / rows;
       if (cells.length < cols * rows) cells = new Int32Array(cols * rows);
       cells.fill(-1);
