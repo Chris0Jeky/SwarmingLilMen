@@ -91,7 +91,7 @@ export function order(canvas, options = {}) {
     g.lineCap = "round";
     const oldest = (sim.head - sim.filled + 2 * HIST) % HIST;
     for (let b = 0; b < B; b++) {
-      const tone = cycle(pigment.art, (b + .5) / B);
+      const tone = cycle(pigment.art, (b + .5) / B), lit = dark ? mix(tone, pigment.ink, .3) : tone;
       // Tails: the last few positions, bending with the path, broken where it wraps.
       g.beginPath();
       for (let i = 0; i < n; i++) {
@@ -103,7 +103,7 @@ export function order(canvas, options = {}) {
           qx = px; qy = py;
         }
       }
-      g.lineWidth = max(.5, u * .2); g.strokeStyle = rgba(tone, dark ? .4 : .32); g.stroke();
+      g.lineWidth = max(.7, u * .3); g.strokeStyle = rgba(tone, dark ? .55 : .38); g.stroke();
       // Heads: the newest segment, heavier and brighter, so rivers read against stragglers.
       g.beginPath();
       for (let i = 0; i < n; i++) {
@@ -113,7 +113,7 @@ export function order(canvas, options = {}) {
         g.moveTo(sim.hx[i * HIST + s0] * u, sim.hy[i * HIST + s0] * u);
         g.lineTo(sim.x[i] * u, sim.y[i] * u);
       }
-      g.lineWidth = max(.8, u * .34); g.strokeStyle = rgba(tone, dark ? .95 : .8); g.stroke();
+      g.lineWidth = max(1.2, u * .55); g.strokeStyle = rgba(lit, dark ? 1 : .85); g.stroke();
     }
   });
   return {

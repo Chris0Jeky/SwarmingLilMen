@@ -106,14 +106,15 @@ export function createReaction({seed = "culture", wide = 150} = {}) {
 /** Draw the reaction on a canvas, scaled up smoothly from the small grid. */
 export function reaction(canvas, options = {}) {
   const sim = createReaction(options);
-  let running = true, warmed = false, off = null, octx = null, img = null, xm = null, xp = null, up = null, dn = null;
-  // Run ahead so the first frame already shows a pattern, the same one on every machine.
-  const warm = () => { sim.hand = null; for (let i = 0; i < 120; i++) sim.step(1 / 30); warmed = true; };
-  const view = plate(canvas, (g, {w, h, dt, hand, pigment}) => {
+  let running = true, ahead = 0, off = null, octx = null, img = null, xm = null, xp = null, up = null, dn = null;
+  // Run ahead to a pattern, the same one on every machine. That is too much work for one frame, so while things
+  // move it grows in over the first forty. A still page gets all of it at once.
+  const AHEAD = 120, warm = (steps = AHEAD) => { sim.hand = null; for (; steps > 0 && ahead < AHEAD; steps--, ahead++) sim.step(1 / 30); };
+  const view = plate(canvas, (g, {w, h, dt, hand, pigment, moving}) => {
     const want = min(WIDEST, max(8, round(ROWS * w / h)));
     sim.wide = w / (h / TALL);
     if (want !== sim.cols) { sim.resize(want); off = null; xm = null; }
-    if (!warmed) { sim.reset(); warm(); }
+    if (ahead < AHEAD) { if (!ahead) sim.reset(); warm(moving && running ? 3 : AHEAD); dt = 0; }
     sim.hand = within(hand, h / TALL);
     if (sim.hand) sim.hand.x = hand.x / w * want * TALL / ROWS;   // a very wide canvas stretches the grid
     if (running && dt) sim.step(dt);
@@ -148,6 +149,6 @@ export function reaction(canvas, options = {}) {
     get running() { return running; },
     set running(on) { running = on; },
     step() { sim.step(1 / 20); view.redraw(); },
-    restart() { sim.reset(); warm(); view.redraw(); }
+    restart() { sim.reset(); ahead = 0; warm(); view.redraw(); }
   };
 }

@@ -12,6 +12,9 @@ import {drift} from "./kit/drift.js";
 import {slime} from "./kit/slime.js";
 import {life} from "./kit/life.js";
 import {forms} from "./kit/forms.js";
+import {lanes} from "./kit/lanes.js";
+import {streams} from "./kit/lanes.js";
+import {jam} from "./kit/jam.js";
 
 const $ = id => document.getElementById(id);
 const small = matchMedia("(max-width: 52rem)").matches;
@@ -20,13 +23,13 @@ horizon($("sky"), {seed: "roost", sun: small ? [.7, .74] : [.68, .7], ridges: 5}
 horizon($("sunrise"), {seed: "morning", sun: [.3, .5], ridges: 5, pose: 40});
 flock($("flock"), {count: small ? 700 : 2000, roost: small ? [.5, .42] : [.6, .38]});
 
-// Each chapter opens on a drawing of its own light: a current of air, a searching mould, and grains that arrange themselves.
-const back = {air: canvas => drift(canvas, {crowd: 4600, glow: 1.15}), earth: canvas => slime(canvas, {meals: 14}), deep: canvas => life(canvas, {crowd: 1300})};
+// Each chapter opens on a drawing of its own light: a current of air, a searching mould, two crowds as streams of light, and grains that arrange themselves.
+const back = {air: canvas => drift(canvas, {crowd: 4600, glow: 1.15}), earth: canvas => slime(canvas, {meals: 14}), town: canvas => streams(canvas, {tall: small ? 18 : 26}), deep: canvas => life(canvas, {crowd: 1300})};
 for (const canvas of document.querySelectorAll("canvas[data-back]")) back[canvas.dataset.back]?.(canvas);
 const beside = matchMedia("(min-width: 70rem)").matches;   // the crowd stands beside the words, or above them
 forms($("told"), {count: small ? 9000 : 15000, centre: beside ? [.7, .5] : [.5, .34], size: beside ? .4 : small ? .44 : .3, hold: 10});
 
-const draw = {flock: canvas => flock(canvas, {count: 360, seed: "card", tall: 46, roost: [.5, .6], watch: true}), order, ants, search, fireflies, sandpile, reaction};
+const draw = {flock: canvas => flock(canvas, {count: small ? 360 : 640, seed: "card", tall: 46, roost: [.5, .55], roam: .1, watch: true}), order, ants, search, fireflies, sandpile, reaction, lanes, jam};
 for (const canvas of document.querySelectorAll("canvas[data-sim]")) draw[canvas.dataset.sim]?.(canvas);
 
 const button = $("motion");

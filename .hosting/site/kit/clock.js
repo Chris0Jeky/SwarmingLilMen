@@ -33,10 +33,20 @@ export function plate(canvas, draw, {pose = 0, density = 2, limit = 2.6e6} = {})
   plates.set(canvas, p);
   sight.observe(canvas);
   size.observe(canvas);
+  if (!idle) { idle = true; rest(early); }
   return {
     redraw() { if (plates.get(canvas) === p) render(p, 0); },
     stop() { if (plates.get(canvas) !== p) return; plates.delete(canvas); sight.unobserve(canvas); size.unobserve(canvas); }
   };
+}
+
+// A first frame can be slow, because many drawings run ahead to open on a good moment. So it is drawn while the
+// page has nothing else to do, one drawing at a time, and not when the visitor scrolls to it.
+let idle = false;
+const rest = f => { if (typeof requestIdleCallback === "function") requestIdleCallback(f); };
+function early() {
+  idle = false;
+  for (const p of plates.values()) if (!p.opened) { p.opened = true; if (!document.hidden) render(p, 0); idle = true; rest(early); return; }
 }
 
 const sight = new IntersectionObserver(entries => {
@@ -64,6 +74,7 @@ function render(p, dt) {
   g.globalAlpha = 1;
   g.clearRect(0, 0, w, h);
   if (dt) feel(p, w, h, dt);
+  p.opened = true;
   p.draw(g, {w, h, t: time + p.pose, dt, x: pointer.x, y: pointer.y, hand: p.hand, wind, pigment: p.pigment, moving: moving()});
 }
 
@@ -187,7 +198,7 @@ export function film() {
       return !gone;   // false when what was on the sheet went with the card
     },
     mark(x, y, a, b, c) { if (x > -9 && y > -9 && x < w + 9 && y < h + 9) sheet.mark(x, y, a, b, c); },
-    grain(size) { sheet.grain = size; },
+    grain(size) { if (size !== sheet.grain) { sheet.press?.(); sheet.grain = size; } },   // marks already made keep their own size
     fade(keep) { sheet.fade(keep); },
     clear() { sheet.fade(0); },
     drop() { sheet.drop?.(); },
@@ -296,7 +307,7 @@ function cardFilm() {
   const {canvas, gl, dots, print, dim, plain, points, buffer} = card, marks = new Float32Array(BATCH * 5);
   let W = 0, H = 0, w = 1, h = 1, ratio = 1, count = 0, sheet, frame;
   const it = {
-    grain: 1,
+    grain: 1, press,
     lost: () => gl.isContextLost(),
     fit(nw, nh) {
       w = nw; h = nh;
