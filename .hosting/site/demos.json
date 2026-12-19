@@ -2,7 +2,7 @@
   "_comment": "Landing-page cards, rendered by .hosting/build_site.py. Only paths on publish-allowlist.txt are shown; every claim here must be true of that demo's index.html.",
   "sections": [
     {
-      "title": "Flocking and collective motion",
+      "title": "Moving together",
       "blurb": "Each agent sees only its neighbours. Group motion is not programmed anywhere.",
       "demos": [
         {
@@ -11,7 +11,7 @@
           "source": "Reynolds, 1987",
           "what": "Bird-like agents steer by three rules: keep apart, match heading, stay close.",
           "try": "Click the canvas to add boids. Try the Chaotic and Tight flocks presets.",
-          "accent": "#7aa2ff"
+          "sim": "flock"
         },
         {
           "path": "js-demos/self-propelled-particles/index.html",
@@ -19,12 +19,14 @@
           "source": "Vicsek model, 1995",
           "what": "Constant-speed particles copy their neighbours' heading, plus random noise.",
           "try": "Raise the noise slider and watch the order parameter fall as alignment breaks up.",
-          "accent": "#ff6b6b"
+          "sim": "order"
         }
-      ]
+      ],
+      "look": "air",
+      "ridge": "M0 100L0 63L20 69L40 74L60 79L80 80L100 79L120 80L140 83L160 83L180 80L200 77L220 74L240 70L260 67L280 68L300 70L320 69L340 67L360 68L380 69L400 70L420 72L440 75L459 76L480 72L500 69L520 68L540 66L560 63L580 60L600 58L620 53L640 47L660 45L680 46L700 47L720 46L739 47L760 48L780 48L800 49L820 54L840 58L860 59L880 58L900 58L919 58L940 56L960 56L980 57L1000 55L1020 51L1040 46L1060 45L1080 44L1100 43L1120 42L1140 42L1160 39L1180 35L1200 34L1220 36L1240 37L1260 35L1280 34L1300 32L1320 29L1340 26L1360 27L1380 28L1400 26L1420 23L1440 21L1440 100Z"
     },
     {
-      "title": "Swarm intelligence",
+      "title": "Searching together",
       "blurb": "Simple agents sharing information end up solving a search problem.",
       "demos": [
         {
@@ -33,7 +35,7 @@
           "source": "Dorigo, 1992",
           "what": "Ants leave pheromone that evaporates over time, and trails form between nest and food.",
           "try": "Click to place food. Switch to Draw walls and drag to build obstacles (mouse only).",
-          "accent": "#ff9a3c"
+          "sim": "ants"
         },
         {
           "path": "js-demos/particle-swarm-optimization/index.html",
@@ -41,12 +43,14 @@
           "source": "Kennedy & Eberhart, 1995",
           "what": "Particles search a 2D test function, pulled toward their own best find and the swarm's.",
           "try": "Switch between Sphere, Rastrigin, Ackley, Rosenbrock and Himmelblau, then tune inertia.",
-          "accent": "#4fc3f7"
+          "sim": "search"
         }
-      ]
+      ],
+      "look": "earth",
+      "ridge": "M0 100L0 28L20 28L40 25L60 23L80 23L100 24L120 25L140 27L160 32L180 35L200 34L220 31L240 30L260 29L280 27L300 24L320 23L340 22L360 18L380 14L400 14L420 17L440 20L459 23L480 27L500 31L520 32L540 33L560 36L580 41L600 44L620 45L640 45L660 46L680 45L700 44L720 45L739 49L760 51L780 51L800 50L820 50L840 51L860 51L880 52L900 56L919 58L940 57L960 56L980 57L1000 60L1020 62L1040 65L1060 69L1080 72L1100 71L1120 69L1140 69L1160 71L1180 70L1200 67L1220 65L1240 63L1260 58L1280 53L1300 52L1320 54L1340 56L1360 56L1380 58L1400 60L1420 62L1440 63L1440 100Z"
     },
     {
-      "title": "Self-organising patterns",
+      "title": "Patterns no one drew",
       "blurb": "Local interactions that settle into rhythms, cascades and shapes.",
       "demos": [
         {
@@ -55,7 +59,7 @@
           "source": "Kuramoto–Sakaguchi oscillators",
           "what": "Flashing oscillators nudge each other's phase until they flash together, or fail to.",
           "try": "Pick a scenario preset, change the coupling topology, double-click to disturb a region.",
-          "accent": "#b388ff"
+          "sim": "fireflies"
         },
         {
           "path": "js-demos/avalanche-lab/index.html",
@@ -63,7 +67,7 @@
           "source": "Abelian sandpile",
           "what": "Grains pile up on a grid. A cell over its threshold topples onto its neighbours, setting off avalanches of every size.",
           "try": "Click to drop a grain, shift-click to drop 64, right-click to make a sink.",
-          "accent": "#3ccfb4"
+          "sim": "sandpile"
         },
         {
           "path": "js-demos/turing-morphogenesis/index.html",
@@ -71,9 +75,11 @@
           "source": "Gray–Scott reaction–diffusion",
           "what": "Two diffusing chemicals react and form spots, stripes and dividing blobs.",
           "try": "Drag on the field to inject chemical B. Double-click to seed a ring.",
-          "accent": "#5ee6d0"
+          "sim": "reaction"
         }
-      ]
+      ],
+      "look": "deep",
+      "ridge": "M0 100L0 69L20 70L40 69L60 69L80 65L100 63L120 65L140 66L160 66L180 67L200 63L220 60L240 61L260 59L280 59L300 58L320 53L340 52L360 54L380 55L400 60L420 64L440 65L459 68L480 72L500 75L520 79L540 78L560 74L580 71L600 67L620 63L640 63L660 59L680 53L700 51L720 48L739 47L760 50L780 48L800 44L820 43L840 39L860 38L880 39L900 35L919 31L940 29L960 25L980 26L1000 27L1020 25L1040 23L1060 21L1080 16L1100 16L1120 16L1140 13L1160 12L1180 10L1200 8L1220 13L1240 18L1260 23L1280 29L1300 33L1320 36L1340 43L1360 49L1380 51L1400 54L1420 52L1440 49L1440 100Z"
     }
   ]
 }

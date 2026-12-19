@@ -1,5 +1,7 @@
 """Tests for build_site.py. Run: py -3 -m unittest discover -s .hosting -p "test_*.py"
 Each fixture is a throwaway repo in a temp dir; the last test runs the real allowlist."""
+import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -1082,6 +1084,38 @@ class ScannerBypassTests(unittest.TestCase):
         for rel in demos:
             self.assertIn(f'href="{rel[len(build_site.PREFIX):]}"', page)
         self.assertIn(build_site.NUMBER_WORDS[len(demos)] + " interactive simulations", page)
+
+    def test_every_card_drawing_ships_and_is_started(self):
+        script = (build_site.SITE / "field.js").read_text(encoding="utf-8")
+        for section in json.loads((build_site.SITE / "demos.json").read_text(encoding="utf-8"))["sections"]:
+            for demo in section["demos"]:
+                self.assertIn(f"kit/{demo['sim']}.js", build_site.SITE_ASSETS)
+                self.assertIn(f'import {{{demo["sim"]}}} from "./kit/{demo["sim"]}.js"', script)
+
+    def test_a_card_without_a_drawing_is_refused(self):
+        real = build_site.SITE_ASSETS
+        build_site.SITE_ASSETS = tuple(n for n in real if n != "kit/ants.js")
+        try:
+            listed = build_site.read_allowlist(REPO)
+            page, errors = build_site.render_index([(rel, rel) for rel in listed if rel.endswith("/index.html")])
+        finally:
+            build_site.SITE_ASSETS = real
+        self.assertTrue(any("no drawing 'ants'" in e for e in errors), errors)
+
+    def test_landing_page_script_gets_the_same_scan_as_a_demo(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        site = Path(tmp.name) / "site"
+        shutil.copytree(build_site.SITE, site)
+        with (site / "kit" / "ants.js").open("a", encoding="utf-8") as f:
+            f.write('\nfetch("https://example.com/x");\n')
+        real = build_site.SITE
+        build_site.SITE = site
+        try:
+            errors = build_site.check_index("<!doctype html><title>x</title>", set())
+        finally:
+            build_site.SITE = real
+        self.assertTrue(any("ants.js" in e for e in errors), errors)
 
 if __name__ == "__main__":
     unittest.main()
