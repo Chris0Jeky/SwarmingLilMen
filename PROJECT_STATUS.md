@@ -37,7 +37,7 @@ state these limits explicitly.
 
 The ten browser demos remain separate implementations; five study families now have native
 counterparts with documented differences. Avalanche, PSO, Ecogenesis, Crossing crowds and Phantom jam remain browser-only.
-The public Pages site is unchanged. Combat, metabolism, reproduction and cross-group interactions
+The public Pages site carries nine of them (all but Ecogenesis) since 2026-12-19. Combat, metabolism, reproduction and cross-group interactions
 are not made active merely because `SimConfig` contains related settings.
 
 ### Historical scientific qualification — 2026-11-02
