@@ -1,0 +1,22 @@
+# Tests only: the crowd and traffic models inside two browser demos. Publishes nothing.
+name: 'Demo: Crossing crowds and Phantom jam'
+on:
+  pull_request:
+    branches: [main]
+    paths: ['js-demos/crossing-crowds/**', 'js-demos/phantom-jam/**', '.github/workflows/demo-crowds.yml']
+  push:
+    branches: [main]
+    paths: ['js-demos/crossing-crowds/**', 'js-demos/phantom-jam/**', '.github/workflows/demo-crowds.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test every number the pages state
+        run: node --test js-demos/crossing-crowds/tests/model.test.mjs js-demos/phantom-jam/tests/model.test.mjs

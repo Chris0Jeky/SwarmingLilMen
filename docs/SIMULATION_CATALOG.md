@@ -50,6 +50,8 @@ have interactive Raylib renderers.
 | [Avalanche Lab](../js-demos/avalanche-lab/) | Browser-only; [native slice #235](https://github.com/Chris0Jeky/SwarmingLilMen/issues/235). | Integer fields, deterministic work queues, explicit unfinished relaxation and exact mass accounting. |
 | [Ecogenesis](../js-demos/ecogenesis/) | Browser-only; [native slice #237](https://github.com/Chris0Jeky/SwarmingLilMen/issues/237). Existing legacy configuration names do not implement its ecology. | Stable lifecycle IDs, birth/death publication and a minimal resource ledger before broader traits/genomes and lineage metrics. |
 | [Particle Swarm Optimization](../js-demos/particle-swarm-optimization/) | Browser-only; [native slice #236](https://github.com/Chris0Jeky/SwarmingLilMen/issues/236). | One defined objective, personal/shared best memory, stable tie rules, explicit publication order and fitness metrics. |
+| [Crossing crowds](../js-demos/crossing-crowds/) | Browser-only; no native slice is planned. | Pairwise avoidance by time to contact, walls and changing targets. |
+| [Phantom jam](../js-demos/phantom-jam/) | Browser-only; no native slice is planned. | One ordered lane with a follower rule; spawn and removal keep the order. |
 
 The demos remain independently usable. The goal of native integration is to extract mechanisms
 that multiple models can share while retaining their different state and equations. Copying each
@@ -77,7 +79,7 @@ not yet supply generic topology, lifecycle/event publication or checkpoint resto
 [field observation](FIELD_OBSERVATIONS.md) capability and explicit zero-agent engine semantics
 let Gray–Scott run on the same experiment path without inventing a particle representation.
 Six selectable engines now cover five distinct model families; Avalanche, Ecogenesis and PSO
-still need native foundations.
+still need native foundations. Crossing crowds and Phantom jam are browser studies only.
 
 [#225](https://github.com/Chris0Jeky/SwarmingLilMen/issues/225) tracks those remaining integrations
 under the epic. The linked slices define their acceptance rather than treating the browser names
