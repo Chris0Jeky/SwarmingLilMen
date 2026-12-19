@@ -136,9 +136,9 @@ footer { padding: 1rem var(--edge) 3rem; color: var(--muted); font-size: .95rem 
   <div>
     <h2>Things to try</h2>
     <ul>
-      <li>Make it <strong>more crowded</strong>, close to 1 person per m². Lanes keep breaking and forming again, and people make only about half the speed they want. At 0.45 they make nearly all of it.</li>
+      <li>Make it <strong>more crowded</strong>, close to 1 person per m². Lanes keep breaking and forming again, and people often make half the speed they want, or less. At 0.45 they make nearly all of it.</li>
       <li>In <strong>Crossroads</strong>, two streams cross at a right angle and form diagonal stripes.</li>
-      <li>In <strong>Doorway</strong>, try a door 1.6 m wide, then 3.2 m. At 1.6 m the two crowds keep blocking each other. Twice the width lets far more than twice as many through.</li>
+      <li>In <strong>Doorway</strong>, try a door 1.6 m wide, then 4.8 m, and give each a minute. At 1.6 m the two crowds keep blocking each other. Three times the width lets more than three times as many through.</li>
       <li>Press and hold in a busy lane, and watch the lane flow round you and close up again.</li>
     </ul>
   </div>
@@ -201,7 +201,7 @@ function createCrowd({scene = "corridor", wide = 24, tall = 13, density = .45, h
           const [dx, dy] = apart(x[j] - x[i], y[j] - y[i]);
           if (Math.abs(dx * nx + dy * ny) < .45 && Math.abs(dx * tx + dy * ty) < 6) { all++; same += group[j] === group[i]; }
         }
-        if (all) { sum += ((2 * same - all) / all) ** 2 - 1 / all; n++; }
+        if (all > 1) { sum += (((2 * same - all) / all) ** 2 * all - 1) / (all - 1); n++; }   // one neighbour alone says nothing
       }
       return n ? Math.max(0, Math.min(1, sum / n)) : 0;
     },
@@ -349,7 +349,7 @@ function advance() {
   if (Math.floor(crowd.time * 2) !== Math.floor((crowd.time - TICK) * 2)) measure();
 }
 function build(keepTime) {
-  crowd = createCrowd({...settings(), ...floorFor(w, h)}); built = [w, h];
+  crowd = createCrowd({...settings(), ...floorFor(w, h)}); built = [w, h]; grabbed = null;
   u = Math.min(w / crowd.wide, h / crowd.tall); ox = (w - crowd.wide * u) / 2; oy = (h - crowd.tall * u) / 2;
   pastX = new Float64Array(crowd.count * PAST); pastY = new Float64Array(crowd.count * PAST); at = beat = 0;
   for (let n = 0; n < PAST; n++) remember();
@@ -469,6 +469,7 @@ for (const id of ["density", "hurry", "door"]) $(id).addEventListener("input", (
 });
 function setRunning(on) { running = on; $("play").textContent = on ? "Pause" : "Play"; owed = 0; }
 $("play").addEventListener("click", () => setRunning(!running));
+still.addEventListener("change", () => { if (still.matches) setRunning(false); });
 $("step").addEventListener("click", () => { setRunning(false); for (let n = 0; n < 6; n++) advance(); draw(); });
 $("again").addEventListener("click", () => { crowd.restart(); for (let n = 0; n < PAST; n++) remember(); history.length = 0; measure(); draw(); });
 

@@ -26,6 +26,18 @@ test("17 cars flow and 18 jam by themselves, and then fewer get through", () => 
     assert.ok(Math.abs(a - 37) < 1.5 && Math.abs(b - 31) < 1.5, `${a.toFixed(1)} and ${b.toFixed(1)} a minute`);
   }
 });
+test("the traffic flow on the page is the cars really passing, averaged round the ring", () => {
+  for (const count of [17, 20]) {
+    const road = run(createRoad({count}), 900), posts = Array.from({length: 26}, (_, i) => i * 10), minutes = 10; let passed = 0, stated = 0, n = 0;
+    let was = road.cars.map(c => c.at);
+    run(road, minutes * 60, () => {
+      road.cars.forEach((c, i) => { const went = (c.at - was[i] + ROUND) % ROUND; for (const p of posts) if ((p - was[i] + ROUND) % ROUND < went) passed++; });
+      was = road.cars.map(c => c.at); if (++n % 20 === 0) stated += road.cars.length * road.mean() / ROUND * 60;
+    });
+    const real = passed / posts.length / minutes, said = stated / (minutes * 60);
+    assert.ok(Math.abs(real - said) < .5, `${count} cars: ${real.toFixed(2)} passed, the page says ${said.toFixed(2)}`);
+  }
+});
 test("the jam rolls backwards while every car drives forwards", () => {
   const road = run(createRoad({count: 20}), 300); let moved = 0, was = null;
   run(road, 60, () => {

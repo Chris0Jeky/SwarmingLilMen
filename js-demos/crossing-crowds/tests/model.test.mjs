@@ -26,12 +26,12 @@ test("in a corridor a mixed crowd forms lanes, and keeps moving", () => {
   assert.ok(c.flow() > .75, `only ${(c.flow() * 100).toFixed(0)}% of the wanted speed`);
 });
 
-test("near 1 person per square metre people make about half the speed they want, at 0.45 nearly all of it, as the page says", () => {
-  // The page's own crowd, on the floors it makes for a small and a large laptop window, over half a minute.
+test("near 1 person per square metre people often make half the speed they want or less, at 0.45 nearly all of it, as the page says", () => {
+  // The page's own crowd, on the floors it makes for a phone and for small and large windows, over half a minute.
   const share = (w, h, density) => { const c = run(createCrowd({...floorFor(w, h), density}), 40); let sum = 0; for (let n = 0; n < 900; n++) { c.step(); sum += c.flow(); } return sum / 900; };
-  for (const [w, h] of [[700, 480], [1000, 700]]) {
+  for (const [w, h] of [[350, 420], [566, 384], [700, 480], [880, 535], [1000, 700]]) {
     const easy = share(w, h, .45), packed = share(w, h, .95);
-    assert.ok(easy > .9, `0.45: ${(easy * 100).toFixed(0)}%`); assert.ok(packed > .38 && packed < .62, `0.95: ${(packed * 100).toFixed(0)}%`);
+    assert.ok(easy > .9, `0.45: ${(easy * 100).toFixed(0)}%`); assert.ok(packed > .15 && packed < .6, `0.95: ${(packed * 100).toFixed(0)}%`);
   }
 });
 
@@ -57,10 +57,18 @@ test("people go through the door both ways, and never through the wall", () => {
   assert.ok(right > 5 && left > 5, `${right} went right and ${left} went left in a minute`);
 });
 
-test("twice the door lets more than twice as many through, as the page says", () => {
-  const through = door => ["a", "b", "c"].reduce((sum, seed) => sum + run(createCrowd({scene: "doorway", seed, door}), 45).passes.length, 0);
-  const narrow = through(1.6), broad = through(3.2);
-  assert.ok(broad > 2 * narrow, `1.6 m: ${narrow}, 3.2 m: ${broad}`);
+test("three times the door lets more than three times as many through, as the page says", () => {
+  // The page's own crowd. What it shows is the last 30 seconds, so every such reading must agree too.
+  for (const [w, h] of [[350, 420], [566, 384], [740, 900], [880, 535]]) {
+    const through = door => { const c = createCrowd({scene: "doorway", ...floorFor(w, h), door}); return [1, 2, 3].map(() => { run(c, 30); return c.passes.filter(p => p[0] >= c.time - 30).length; }); };
+    const narrow = through(1.6), broad = through(4.8), sum = a => a.reduce((x, y) => x + y, 0);
+    assert.ok(sum(broad) > 3 * sum(narrow) && Math.min(...broad) > Math.max(...narrow), `${w} by ${h}: 1.6 m ${narrow}, 4.8 m ${broad}`);
+  }
+});
+
+test("lane order is 1 when every lane is pure", () => {
+  const c = createCrowd({density: .2}); for (let i = 0; i < c.count; i++) c.y[i] = c.group[i] ? 3 : 9;
+  assert.ok(Math.abs(c.order() - 1) < 1e-9, `${c.order()}`);
 });
 
 test("nobody walks through anybody, nor into the pillar", () => {

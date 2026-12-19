@@ -127,7 +127,7 @@ footer { padding: 1rem var(--edge) 3rem; color: var(--muted); font-size: .95rem 
       <dl class="readout">
         <div><dt>Slowest car</dt><dd><span id="slow">–</span> <small>km/h</small></dd></div>
         <div><dt>Fastest car</dt><dd><span id="fast">–</span> <small>km/h</small></dd></div>
-        <div class="wide"><dt>Cars past any point, over the last minute</dt><dd><span id="past-count">–</span> <small>a minute</small></dd></div>
+        <div class="wide"><dt>Traffic flow, averaged over the last minute</dt><dd><span id="past-count">–</span> <small>cars a minute</small></dd></div>
         <div class="wide"><dt>Time on the road</dt><dd id="clock">–</dd></div>
       </dl>
     </section>
@@ -139,7 +139,7 @@ footer { padding: 1rem var(--edge) 3rem; color: var(--muted); font-size: .95rem 
   <div>
     <h2>One car too many</h2>
     <p>With 17 cars the traffic settles and flows. Add the 18th, press Restart, and run it at 12×. Within a quarter of an hour on the road, a jam grows out of nothing.</p>
-    <p>Then look at the count of <strong>cars past any point</strong>. It falls from about 37 a minute to about 31. One more car on the road, and fewer get through.</p>
+    <p>Then look at the <strong>traffic flow</strong>: how many cars pass a point each minute, averaged round the ring. It falls from about 37 to about 31. One more car on the road, and fewer get through.</p>
   </div>
   <div>
     <h2>Why it happens</h2>
@@ -241,6 +241,7 @@ let rw = 0, rh = 0, pw = 0, ph = 0, R = 1, u = 1;
 function keep() {
   trail.push({t: road.time, cars: new Map(road.cars.map(c => [c.id, [c.at, c.v]]))});
   while (trail.length > KEEP + 2) trail.shift();
+  // Distance driven by all cars, over the length of the ring: the cars passing a point, averaged over every point.
   through.push(road.cars.length * road.mean() / ROUND * 60);
   while (through.length > 60) through.shift();
 }
@@ -256,7 +257,7 @@ function tell() {
   for (const c of road.cars) { lo = Math.min(lo, c.v); hi = Math.max(hi, c.v); }
   $("slow").textContent = Math.round(lo * 3.6); $("fast").textContent = Math.round(hi * 3.6);
   $("hub-speed").textContent = Math.round(road.mean() * 3.6);
-  $("past-count").textContent = Math.round(through.reduce((a, b) => a + b, 0) / through.length);
+  $("past-count").textContent = through.length < 60 ? "–" : Math.round(through.reduce((a, b) => a + b, 0) / through.length);   // once there is a minute to average
   const s = Math.floor(road.time + 1e-6); $("clock").textContent = `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
 }
 
@@ -331,7 +332,9 @@ for (const input of document.querySelectorAll("[name=rate]")) input.addEventList
 function setRunning(on) { running = on; $("play").textContent = on ? "Pause" : "Play"; owed = 0; }
 $("play").addEventListener("click", () => setRunning(!running));
 $("again").addEventListener("click", () => restart());
-const brake = i => { road.tap(i); if (!running) setRunning(true); };
+still.addEventListener("change", () => { if (still.matches) setRunning(false); });
+// While paused, show the road two seconds into the braking, and stay paused.
+const brake = i => { road.tap(i); if (!running) { for (let n = 0; n < 40; n++) advance(); draw(); tell(); } };
 $("brake").addEventListener("click", () => { let i = 0; road.cars.forEach((c, n) => { if (c.v > road.cars[i].v) i = n; }); brake(i); });
 ring.addEventListener("pointerdown", e => {
   const r = ring.getBoundingClientRect(), x = e.clientX - r.left - rw / 2, y = e.clientY - r.top - rh / 2;
