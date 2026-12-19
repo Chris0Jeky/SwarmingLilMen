@@ -243,7 +243,7 @@ function keep() {
   while (trail.length > KEEP + 2) trail.shift();
   // Distance driven by all cars, over the length of the ring: the cars passing a point, averaged over every point.
   through.push(road.cars.length * road.mean() / ROUND * 60);
-  while (through.length > 60) through.shift();
+  while (through.length > 61) through.shift();   // a minute, both ends counted
 }
 function advance() { road.step(); if (Math.floor(road.time + 1e-6) !== Math.floor(road.time - TICK + 1e-6)) keep(); }
 function restart(opening) {
@@ -257,7 +257,7 @@ function tell() {
   for (const c of road.cars) { lo = Math.min(lo, c.v); hi = Math.max(hi, c.v); }
   $("slow").textContent = Math.round(lo * 3.6); $("fast").textContent = Math.round(hi * 3.6);
   $("hub-speed").textContent = Math.round(road.mean() * 3.6);
-  $("past-count").textContent = through.length < 60 ? "–" : Math.round(through.reduce((a, b) => a + b, 0) / through.length);   // once there is a minute to average
+  $("past-count").textContent = through.length < 61 ? "–" : Math.round(through.reduce((a, b) => a + b, 0) / through.length);   // once there is a minute to average
   const s = Math.floor(road.time + 1e-6); $("clock").textContent = `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
 }
 
