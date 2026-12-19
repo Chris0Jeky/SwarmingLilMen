@@ -1,6 +1,6 @@
 // A Vicsek flock on a wrapping world. Each comet takes the mean heading of its neighbours plus
 // noise, all at one constant speed, so aligned rivers form and break as the noise swings.
-import {plate, mix, cycle, rgba, seeded} from "./clock.js";
+import {plate, within, mix, cycle, rgba, seeded} from "./clock.js";
 const {sin, cos, abs, PI, atan2, hypot, floor, min, max} = Math;
 const TAU = 2 * PI, TALL = 100, SIGHT = 7, HIST = 8;
 export function createOrder({count = 700, seed = "wind", wide = 150, speed = 26} = {}) {
@@ -9,7 +9,7 @@ export function createOrder({count = 700, seed = "wind", wide = 150, speed = 26}
   const hx = new Float32Array(count * HIST), hy = new Float32Array(count * HIST);
   let rnd, cells = new Int32Array(0);
   const sim = {
-    x, y, angle, hx, hy, wide, speed, noise: .15, order: 0, head: 0, filled: 0,
+    x, y, angle, hx, hy, wide, speed, hand: null, noise: .15, order: 0, head: 0, filled: 0,
     reset() {
       rnd = seeded(seed); sim.head = 0; sim.filled = 0; sim.order = 0;
       for (let i = 0; i < count; i++) {
@@ -40,6 +40,14 @@ export function createOrder({count = 700, seed = "wind", wide = 150, speed = 26}
             S += sa[j]; C += ca[j];
           }
         }
+        // A hand stirs the wind: comets near it go its way, and round it while it rests.
+        if (sim.hand) {
+          const q = sim.hand, ex = q.x - x[i], ey = q.y - y[i], d = hypot(ex, ey) + .01, near = max(0, 1 - d / 26) * q.k * 9;
+          if (near) {
+            const s = hypot(q.vx, q.vy) + .01, go = min(1, s / 30);
+            C += near * (q.vx / s * go + (ey / d + ex / d * .25) * (1 - go)); S += near * (q.vy / s * go + (ey / d * .25 - ex / d) * (1 - go));
+          }
+        }
         na[i] = atan2(S, C) + (rnd() * 2 - 1) * nz;
       }
       let S = 0, C = 0;
@@ -66,7 +74,7 @@ export function order(canvas, options = {}) {
   const sim = createOrder(options);
   let running = true, warmed = false;
   const warm = () => { sim.noise = .07; for (let i = 0; i < 105; i++) sim.step(1 / 30); warmed = true; };
-  const view = plate(canvas, (g, {w, h, t, dt, pigment}) => {
+  const view = plate(canvas, (g, {w, h, t, dt, hand, pigment}) => {
     const u = h / TALL, W = w / u;
     if (W !== sim.wide) {   // stretch positions and tails with the canvas
       const r = W / sim.wide;
@@ -76,6 +84,7 @@ export function order(canvas, options = {}) {
     }
     if (!warmed) { sim.reset(); warm(); }
     sim.noise = .06 + .5 * (.5 + .5 * sin(t * .09 - 1.1));
+    sim.hand = within(hand, u);
     if (running && dt) sim.step(dt);
     const dark = pigment.dark, n = sim.x.length, B = 12;
     g.fillStyle = rgba(mix(pigment.ground, pigment.paper, dark ? .25 : .45)); g.fillRect(0, 0, w, h);

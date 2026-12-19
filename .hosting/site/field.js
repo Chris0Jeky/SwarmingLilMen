@@ -8,17 +8,22 @@ import {search} from "./kit/search.js";
 import {fireflies} from "./kit/fireflies.js";
 import {sandpile} from "./kit/sandpile.js";
 import {reaction} from "./kit/reaction.js";
+import {drift} from "./kit/drift.js";
+import {slime} from "./kit/slime.js";
+import {life} from "./kit/life.js";
+import {forms} from "./kit/forms.js";
 
 const $ = id => document.getElementById(id);
 const small = matchMedia("(max-width: 52rem)").matches;
 
 horizon($("sky"), {seed: "roost", sun: small ? [.7, .74] : [.68, .7], ridges: 5});
 horizon($("sunrise"), {seed: "morning", sun: [.3, .5], ridges: 5, pose: 40});
-const birds = flock($("flock"), {count: small ? 700 : 2000, roost: small ? [.5, .42] : [.6, .38]});
-// The flock has its own part of the sky, clear of the words, but a pointer anywhere near can scare it.
-const opening = document.querySelector(".dusk");
-opening.addEventListener("pointermove", e => birds.startle(e), {passive: true});
-opening.addEventListener("pointerleave", () => birds.startle(null));
+flock($("flock"), {count: small ? 700 : 2000, roost: small ? [.5, .42] : [.6, .38]});
+
+// Each chapter opens on a drawing of its own light: a current of air, a searching mould, and grains that arrange themselves.
+const back = {air: canvas => drift(canvas, {crowd: 4600, glow: 1.15}), earth: canvas => slime(canvas, {meals: 14}), deep: canvas => life(canvas, {crowd: 1300})};
+for (const canvas of document.querySelectorAll("canvas[data-back]")) back[canvas.dataset.back]?.(canvas);
+forms($("told"), {count: small ? 9000 : 15000, centre: small ? [.5, .34] : [.66, .5], size: small ? .44 : .4, hold: 10});
 
 const draw = {flock: canvas => flock(canvas, {count: 360, seed: "card", tall: 46, roost: [.5, .6], watch: true}), order, ants, search, fireflies, sandpile, reaction};
 for (const canvas of document.querySelectorAll("canvas[data-sim]")) draw[canvas.dataset.sim]?.(canvas);

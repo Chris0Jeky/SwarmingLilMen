@@ -1,8 +1,8 @@
 // Gray-Scott reaction and diffusion on a wrapping grid: feed and kill turn two chemicals into
 // growing spots or winding stripes, lit from one side like enamel. Once the field has filled,
 // feed and kill drift slowly between two looks, so the pattern never freezes.
-import {plate, mix, seeded} from "./clock.js";
-const {floor, min, max, round, cos} = Math, TALL = 100, ROWS = 96, RATE = 120, WIDEST = 480;
+import {plate, within, mix, seeded} from "./clock.js";
+const {floor, min, max, round, cos, hypot} = Math, TALL = 100, ROWS = 144, RATE = 190, WIDEST = 720;
 // Two looks to drift between: dense winding stripes and sparser broken spots.
 const LOOKS = [[.055, .062], [.042, .0635]];
 export function createReaction({seed = "culture", wide = 150} = {}) {
@@ -11,14 +11,14 @@ export function createReaction({seed = "culture", wide = 150} = {}) {
   let u = new Float32Array(cols * ROWS), v = new Float32Array(cols * ROWS);
   let rnd, acc = 0, time = 0, fill = 0, drifting = false, tDrift = 0, look = 0;
   const sim = {
-    u, v, wide, cols, feed: LOOKS[0][0], kill: LOOKS[0][1], cover: 0,
+    u, v, wide, cols, hand: null, feed: LOOKS[0][0], kill: LOOKS[0][1], cover: 0,
     reset() {
       rnd = seeded(seed);
       look = rnd() < .5 ? 0 : 1;
       sim.feed = LOOKS[look][0]; sim.kill = LOOKS[look][1];
       acc = 0; time = 0; fill = 0; drifting = false; tDrift = 0; gu.fill(1); gv.fill(0);
       // Seed with small blobs of the second chemical.
-      for (let b = 0; b < 30; b++) {
+      for (let b = 0; b < 64; b++) {
         const cx = floor(rnd() * cols), cy = floor(rnd() * ROWS), rr = 2 + rnd() * 4;
         for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) {
           if (x * x + y * y > rr * rr) continue;
@@ -29,8 +29,17 @@ export function createReaction({seed = "culture", wide = 150} = {}) {
       sync();
     },
     step(dt) {
-      acc = min(acc + dt * RATE, 60);
+      acc = min(acc + dt * RATE, 24);
       const n = floor(acc); acc -= n;
+      // A moving hand stirs in more of the second chemical, and new growth follows it.
+      const q = sim.hand, much = q ? min(1, hypot(q.vx, q.vy) / 30) * q.k : 0;
+      if (much > .05) {
+        const k = ROWS / TALL, r = 2.6;
+        for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (x * x + y * y <= r * r) {
+          const i = (((floor(q.y * k) + y) % ROWS + ROWS) % ROWS + 1) * W + ((floor(q.x * k) + x) % cols + cols) % cols + 1;
+          gv[i] = max(gv[i], .42 * much);
+        }
+      }
       for (let i = 0; i < n; i++) iterate();
       time += dt; sync();
       // Once the field has filled for a moment, or after a while, drift from this look to the other and back.
@@ -99,12 +108,13 @@ export function reaction(canvas, options = {}) {
   const sim = createReaction(options);
   let running = true, warmed = false, off = null, octx = null, img = null, xm = null, xp = null, up = null, dn = null;
   // Run ahead so the first frame already shows a pattern, the same one on every machine.
-  const warm = () => { for (let i = 0; i < 60; i++) sim.step(1 / 30); warmed = true; };
-  const view = plate(canvas, (g, {w, h, dt, pigment}) => {
+  const warm = () => { for (let i = 0; i < 120; i++) sim.step(1 / 30); warmed = true; };
+  const view = plate(canvas, (g, {w, h, dt, hand, pigment}) => {
     const want = min(WIDEST, max(8, round(ROWS * w / h)));
     sim.wide = w / (h / TALL);
     if (want !== sim.cols) { sim.resize(want); off = null; xm = null; }
     if (!warmed) { sim.reset(); warm(); }
+    sim.hand = within(hand, h / TALL);
     if (running && dt) sim.step(dt);
     const dark = pigment.dark, cols = sim.cols, v = sim.v;
     const bg = mix(pigment.ground, pigment.paper, dark ? .35 : .55);

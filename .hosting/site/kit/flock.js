@@ -1,9 +1,9 @@
-// A flock over open sky. Each bird sees only its nearest neighbours and follows three rules:
-// keep some space, match their heading, stay together. The pointer is a hawk.
-import {plate, mix, rgba, seeded} from "./clock.js";
+// A flock over open sky. Each bird sees only a few of the birds around it and follows three rules:
+// keep some space, match their heading, stay together. A hand is a hawk, and
+// scrolling is a gust of wind.
+import {plate, within, mix, rgba, seeded} from "./clock.js";
 
 const {sin, cos, PI, hypot, sqrt, floor, min, max, ceil} = Math;
-const ears = new WeakMap();
 const SIGHT = 7;   // How far a bird sees, in units. The world is `tall` units high and as wide as the canvas allows.
 
 /** roost is where the flock keeps to, as shares of the width and height. A smaller `tall` is a closer view. */
@@ -16,7 +16,7 @@ export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100,
   const flock = {
     count, x, y, z, vx, vy, wide, tall,
     rules: {space: .5, follow: .5, together: .5},
-    hawk: null,
+    hawk: null, wind: 0,
     /** The birds that the first bird saw at the last step. */
     peers: [],
     reset() {
@@ -66,8 +66,9 @@ export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100,
         }
         if (h) {
           const ex = x[i] - h.x, ey = y[i] - h.y, d = hypot(ex, ey) + .01;
-          if (d < 24) { const k = (24 - d) / 24 * 260 * pace / d; fx += ex * k; fy += ey * k; }
+          if (d < 24) { const k = (24 - d) / 24 * 260 * pace * (h.k ?? 1) / d; fx += ex * k; fy += ey * k; }
         }
+        fy -= flock.wind * (12 + 18 * z[i]) * pace;
         const rim = 12 * scale, low = tall * Math.max(.64, roost[1] + .25);
         if (x[i] < rim) fx += (rim - x[i]) * 6;
         if (x[i] > W - rim) fx -= (x[i] - W + rim) * 6;
@@ -89,25 +90,15 @@ export function createFlock({count = 900, seed = "dusk", wide = 220, tall = 100,
 export function flock(canvas, options = {}) {
   const birds = createFlock(options);
   let running = true, warmed = false;
-  // The pointer frightens the birds. Call startle(event) when something else lies over the canvas.
-  const startle = e => {
-    if (!e) { birds.hawk = null; return; }
-    const box = canvas.getBoundingClientRect(), u = box.height / birds.tall;
-    birds.hawk = {x: (e.clientX - box.x) / u, y: (e.clientY - box.y) / u};
-  };
-  ears.get(canvas)?.abort();   // a second flock on one canvas replaces the first
-  const mine = new AbortController(), hear = {passive: true, signal: mine.signal};
-  ears.set(canvas, mine);
-  for (const near of ["pointermove", "pointerdown"]) canvas.addEventListener(near, startle, hear);
-  for (const end of ["pointerleave", "pointercancel"]) canvas.addEventListener(end, () => startle(null), hear);
   const warm = () => { for (let i = 0; i < 110; i++) birds.step(1 / 24); warmed = true; };
 
-  const view = plate(canvas, (g, {w, h, dt, pigment}) => {
+  const view = plate(canvas, (g, {w, h, dt, hand, wind, pigment}) => {
     const u = h / birds.tall, k = w / u / birds.wide;
     birds.wide = w / u;
     // A new shape keeps the flock in view, even while motion is stopped.
     if (warmed && k !== 1) for (let i = 0; i < birds.count; i++) birds.x[i] *= k;
     if (!warmed) { birds.reset(); warm(); }
+    birds.hawk = within(hand, u); birds.wind = wind;
     if (running && dt) birds.step(dt);
     const tone = pigment.dark ? mix(pigment.ink, pigment.sky[0], .35) : mix(pigment.ink, pigment.sky[2], .12);
     g.lineCap = "round";
@@ -128,21 +119,24 @@ export function flock(canvas, options = {}) {
   });
   // One bird's view: the ring is how far it sees, and the lines reach the birds it is following.
   function look(g, u, pigment) {
-    const {x, y, vx, vy} = birds, me = 0, s = hypot(vx[me], vy[me]) || 1;
+    const {x, y, z, vx, vy} = birds, me = 0, s = hypot(vx[me], vy[me]) || 1;
     const tone = pigment.accent, X = x[me] * u, Y = y[me] * u;
     g.beginPath(); g.arc(X, Y, SIGHT * u, 0, 2 * PI);
     g.fillStyle = rgba(tone, .1); g.fill();
     g.lineWidth = 1.2; g.strokeStyle = rgba(tone, .9); g.stroke();
     g.beginPath();
-    for (const j of birds.peers) { g.moveTo(X, Y); g.lineTo(x[j] * u, y[j] * u); }
+    for (const j of birds.peers) {
+      // A resize while motion is stopped can carry a neighbour out of sight.
+      if (hypot(x[j] - x[me], y[j] - y[me], (z[j] - z[me]) * 5) > SIGHT) continue;
+      g.moveTo(X, Y); g.lineTo(x[j] * u, y[j] * u);
+    }
     g.lineWidth = .9; g.strokeStyle = rgba(tone, .6); g.stroke();
     g.beginPath();
     g.moveTo(X - vx[me] / s * .62 * u, Y - vy[me] / s * .62 * u); g.lineTo(X + vx[me] / s * .62 * u, Y + vy[me] / s * .62 * u);
     g.lineWidth = .42 * u; g.strokeStyle = rgba(tone); g.stroke();
   }
   return {
-    ...view, rules: birds.rules, startle,
-    stop() { mine.abort(); view.stop(); },
+    ...view, rules: birds.rules,
     get running() { return running; },
     set running(on) { running = on; },
     step() { birds.step(1 / 20); view.redraw(); },

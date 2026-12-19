@@ -16,13 +16,13 @@ html { scroll-behavior: smooth }
 .earth { color-scheme: dark;
   --ground: #1d1418; --paper: #2a1d20; --ink: #fff6eb; --muted: #e0c6b8; --accent: #ffc160; --link: #ffd08a; --good: #7be9d1; --bad: #ff91aa;
   --art0: #ff8a78; --art1: #ffad5c; --art2: #ffe29a; --sky0: #ffe7a8; --sky1: #f08248; --sky2: #b5476a }
-.deep { color-scheme: dark;
+.told, .deep { color-scheme: dark;
   --ground: #06130f; --paper: #0d211c; --ink: #effff7; --muted: #bfdcd0; --accent: #d9f27a; --link: #a6efc6; --good: #57f6bd; --bad: #ffac91;
   --art0: #62c9e6; --art1: #6fe0ac; --art2: #e3f58a; --sky0: #f0ffc9; --sky1: #55d9a6; --sky2: #2a7f9c }
 .dawn { color-scheme: light;
   --ground: #f6ebda; --paper: #fffdf6; --ink: #30271e; --muted: #554737; --accent: #913600; --link: #234d88; --good: #006047; --bad: #9e1747;
   --art0: #00666a; --art1: #ab5d10; --art2: #ac2c20; --sky0: #fff3b0; --sky1: #ffb26b; --sky2: #b98a9a }
-.dusk, .air, .earth, .deep, .dawn {
+.dusk, .air, .earth, .deep, .told, .dawn {
   --line: color-mix(in oklab, var(--ink) 16%, var(--paper)); --stroke: color-mix(in oklab, var(--muted) 78%, var(--paper));
   --soft: color-mix(in oklab, var(--link) 6%, var(--paper)); --wash: color-mix(in oklab, var(--accent) 9%, var(--paper));
   background: var(--ground); color: var(--ink);
@@ -36,7 +36,7 @@ html { scroll-behavior: smooth }
   position: relative; isolation: isolate; overflow: clip; display: grid; grid-template-rows: auto 1fr auto;
   min-block-size: min(62rem, 100svh); box-sizing: border-box; padding: 1.4rem var(--edge) 1.6rem;
   & > canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; z-index: -1; pointer-events: none }
-  & > #flock { inset: 6% 0 auto 46%; inline-size: 54%; block-size: 76%; mask-image: linear-gradient(90deg, transparent 4%, #000 24%) }
+  & > #flock { inset: 6% 0 auto 50%; inline-size: 50%; block-size: 76%; mask-image: linear-gradient(90deg, transparent 4%, #000 24%) }
   & nav { display: flex; flex-wrap: wrap; gap: 0 clamp(1rem, 2.4vw, 2.2rem); align-items: center }
   & nav a { color: var(--ink); text-decoration: none; padding-block: .6rem; font-weight: 500 }
   & nav a:hover { text-decoration: underline }
@@ -47,9 +47,13 @@ html { scroll-behavior: smooth }
 .brand { margin-inline-end: auto; font: 700 1.25rem var(--display); letter-spacing: -.01em }
 .aside { position: absolute; inset: auto 5rem 1.35rem auto; z-index: 1; color: #fff; line-height: 1.35 }
 
-/* Chapters */
-.chapter { position: relative; padding: clamp(4rem, 9vw, 8.5rem) var(--edge) clamp(6rem, 12vw, 11rem) }
-.chapter > header { display: grid; gap: .9rem; margin-block-end: clamp(2.5rem, 5vw, 4.5rem) }
+/* Chapters. Each opens on a wide drawing that fades out behind the words and before the cards. */
+.chapter { position: relative; isolation: isolate; padding: clamp(6rem, 13vw, 13rem) var(--edge) clamp(6rem, 12vw, 11rem) }
+.chapter > header > canvas {
+  position: absolute; inset: 0 0 auto; z-index: -1; inline-size: 100%; block-size: clamp(30rem, 52vw, 50rem); pointer-events: none;
+  mask: linear-gradient(90deg, rgb(0 0 0 / .08) 44%, #000 72%) intersect, linear-gradient(transparent, #000 14% 62%, transparent);
+}
+.chapter > header { display: grid; gap: .9rem; margin-block-end: clamp(5rem, 13vw, 13rem) }
 .chapter > header h2 { font-weight: 620; max-inline-size: 18ch }
 .chapter > header p { font-size: var(--step-1); line-height: 1.4; color: var(--muted); max-inline-size: 46ch }
 .ridge { position: absolute; inset: auto 0 -1px; inline-size: 100%; block-size: clamp(3rem, 8vw, 8rem); display: block }
@@ -78,6 +82,15 @@ html { scroll-behavior: smooth }
   .chapter.deep .entry:nth-child(1) { grid-column: span 12; & .view { block-size: clamp(20rem, 38vw, 34rem) } }
 }
 
+/* Told: one large crowd in the dark, just before morning */
+.told {
+  position: relative; isolation: isolate; display: grid; align-content: center; min-block-size: min(60rem, 100svh); box-sizing: border-box; padding: 6rem var(--edge);
+  & > canvas { position: absolute; inset: 0; z-index: -1; inline-size: 100%; block-size: 100%; pointer-events: none }
+  & > div { max-inline-size: 27rem }
+  & h2 { font-weight: 620 }
+  & p { margin-block-start: 1rem; color: var(--muted) }
+}
+
 /* Dawn */
 .dawn { position: relative; isolation: isolate;
   & > canvas { position: absolute; inset: 0 0 auto; inline-size: 100%; block-size: clamp(22rem, 42vw, 38rem); z-index: -1; mask-image: linear-gradient(#000 70%, transparent) }
@@ -94,9 +107,14 @@ html { scroll-behavior: smooth }
 .motion:focus-visible { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 6px #171a3a }
 
 @media (max-width: 52rem) {
+  .chapter { padding-block-start: 5rem }
+  .chapter > header { margin-block-end: 2rem;
+    & > canvas { position: static; inline-size: calc(100% + 2 * var(--edge)); margin-inline: calc(-1 * var(--edge)); block-size: 20rem; mask: linear-gradient(transparent, #000 18% 80%, transparent) }
+  }
+  .told { align-content: end; padding-block: 24rem 3rem }
   .aside { display: none }
   .dusk { min-block-size: 0; padding-block-end: 1.2rem;
-    & > #flock { inset: auto 0 9.5rem; inline-size: 100%; block-size: 20rem; mask-image: none }
+    & > #flock { inset: auto 0 7.5rem; inline-size: 100%; block-size: 16rem; mask-image: none }
     & .question { padding-block: 2.2rem 22rem; & p { max-inline-size: none } }
   }
 }

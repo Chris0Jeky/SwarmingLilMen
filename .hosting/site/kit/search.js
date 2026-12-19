@@ -1,6 +1,6 @@
 // A swarm searching a hidden landscape. Each dart remembers its own lowest point and steers
 // toward the swarm's best; when they have gathered, a new landscape fades in and they scatter.
-import {plate, mix, rgba, seeded} from "./clock.js";
+import {plate, within, mix, rgba, seeded} from "./clock.js";
 const {sin, cos, exp, sqrt, hypot, floor, min, max, abs, round, PI} = Math, TAU = 2 * PI, TALL = 100;
 // Rolling waves with four valleys, one clearly the lowest, in shares of the world.
 function landscape(seed, at) {
@@ -20,7 +20,7 @@ export function createSearch({count = 110, seed = "ridge", wide = 150} = {}) {
   const px = new Float32Array(count), py = new Float32Array(count), pb = new Float32Array(count);
   let rnd, land, acc = 0, gather = 0;
   const H = 1 / 60, sim = {
-    x, y, vx, vy, px, py, wide, round: 0, best: 0, bestX: 0, bestY: 0,
+    x, y, vx, vy, px, py, wide, hand: null, round: 0, best: 0, bestX: 0, bestY: 0,
     height(x, y) { return land(x / sim.wide, y / TALL); },
     reset() { rnd = seeded(seed); sim.round = 0; land = landscape(seed, 0); acc = 0; gather = 0; scatter(); },
     step(dt) { acc = min(acc + dt, .1); while (acc >= H) { sub(H); acc -= H; } }
@@ -42,6 +42,8 @@ export function createSearch({count = 110, seed = "ridge", wide = 150} = {}) {
       const r1 = rnd(), r2 = rnd();
       vx[i] = (vx[i] + (.7 * r1 * (px[i] - x[i]) + 2 * r2 * (sim.bestX - x[i])) * 8 * h) * damp;
       vy[i] = (vy[i] + (.7 * r1 * (py[i] - y[i]) + 2 * r2 * (sim.bestY - y[i])) * 8 * h) * damp;
+      // A hand is a rumour of something better: those who hear it go and look, then come back.
+      if (sim.hand) { const q = sim.hand, ex = q.x - x[i], ey = q.y - y[i], near = max(0, 1 - hypot(ex, ey) / 45) * q.k * 26 * h; vx[i] += ex * near; vy[i] += ey * near; }
       const s = hypot(vx[i], vy[i]);
       if (s > 80) { vx[i] *= 80 / s; vy[i] *= 80 / s; }
       x[i] += vx[i] * h; y[i] += vy[i] * h;
@@ -94,7 +96,7 @@ export function search(canvas, options = {}) {
   const sim = createSearch(options);
   let running = true, warmed = false, cache = null, prev = null, fade = 1;
   const warm = () => { for (let i = 0; i < 90; i++) sim.step(1 / 30); warmed = true; };
-  const view = plate(canvas, (g, {w, h, dt, pigment, moving}) => {
+  const view = plate(canvas, (g, {w, h, dt, hand, pigment, moving}) => {
     const u = h / TALL, W = w / u;
     if (W !== sim.wide) {   // stretch swarm and landscape with the canvas; heights are unchanged
       const r = W / sim.wide;
@@ -102,11 +104,12 @@ export function search(canvas, options = {}) {
       sim.bestX *= r; sim.wide = W;
     }
     if (!warmed) { sim.reset(); warm(); }
+    sim.hand = within(hand, u);
     if (running && dt) sim.step(dt);
     if (cache && sim.round !== cache.round) { prev = cache; fade = 0; }
     const key = sim.round + ":" + w + "x" + h;
     if (!cache || cache.key !== key) cache = {key, round: sim.round, paths: contours(sim, w, h)};
-    if (running) fade = min(1, fade + (dt || 1 / 60) / 1.2); if (fade >= 1 || !moving) { fade = 1; prev = null; }
+    if (running) fade = min(1, fade + dt / 1.2); if (fade >= 1 || !moving) { fade = 1; prev = null; }
     const dark = pigment.dark;
     g.fillStyle = rgba(mix(pigment.paper, pigment.ground, dark ? .55 : .3)); g.fillRect(0, 0, w, h);
     // Contours tinted by height: deep in the valleys, pale on the ridges, every third heavier.
