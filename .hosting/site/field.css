@@ -1,0 +1,105 @@
+/* A field guide to swarms. The page is one night outdoors: it opens at dusk, the light goes as you
+   scroll, and the last section is the next morning. Each part sets its own colour roles. */
+@font-face { font-family: "National Park"; src: url(kit/national-park.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url(kit/sofia-sans.woff2) format("woff2"); font-weight: 100 900; font-display: swap }
+
+:root { --display: "National Park", system-ui, sans-serif; --body: "Sofia Sans", system-ui, sans-serif; background: #141a33 }
+html { scroll-behavior: smooth }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+
+.dusk { color-scheme: light;
+  --ground: #e6e4f6; --paper: #fff8f4; --ink: #171a3a; --muted: #33365c; --accent: #8c1d4f; --link: #23357f; --good: #006457; --bad: #963709;
+  --art0: #23357f; --art1: #6246cb; --art2: #c32569; --sky0: #ffd79a; --sky1: #f98fa4; --sky2: #7d83e2 }
+.air { color-scheme: dark;
+  --ground: #1b2144; --paper: #252c55; --ink: #f7f5ff; --muted: #cdd0ee; --accent: #ffb9a0; --link: #b5c8ff; --good: #78ecd9; --bad: #ffaf80;
+  --art0: #8fc7ff; --art1: #c3b4ff; --art2: #ffa9b6; --sky0: #ffd9b0; --sky1: #f59bb0; --sky2: #8a8ff0 }
+.earth { color-scheme: dark;
+  --ground: #1d1418; --paper: #2a1d20; --ink: #fff6eb; --muted: #e0c6b8; --accent: #ffc160; --link: #ffd08a; --good: #7be9d1; --bad: #ff91aa;
+  --art0: #ff8a78; --art1: #ffad5c; --art2: #ffe29a; --sky0: #ffe7a8; --sky1: #f08248; --sky2: #b5476a }
+.deep { color-scheme: dark;
+  --ground: #06130f; --paper: #0d211c; --ink: #effff7; --muted: #bfdcd0; --accent: #d9f27a; --link: #a6efc6; --good: #57f6bd; --bad: #ffac91;
+  --art0: #62c9e6; --art1: #6fe0ac; --art2: #e3f58a; --sky0: #f0ffc9; --sky1: #55d9a6; --sky2: #2a7f9c }
+.dawn { color-scheme: light;
+  --ground: #f6ebda; --paper: #fffdf6; --ink: #30271e; --muted: #554737; --accent: #913600; --link: #234d88; --good: #006047; --bad: #9e1747;
+  --art0: #00666a; --art1: #ab5d10; --art2: #ac2c20; --sky0: #fff3b0; --sky1: #ffb26b; --sky2: #b98a9a }
+.dusk, .air, .earth, .deep, .dawn {
+  --line: color-mix(in oklab, var(--ink) 16%, var(--paper)); --stroke: color-mix(in oklab, var(--muted) 78%, var(--paper));
+  --soft: color-mix(in oklab, var(--link) 6%, var(--paper)); --wash: color-mix(in oklab, var(--accent) 9%, var(--paper));
+  background: var(--ground); color: var(--ink);
+}
+
+.skip { position: absolute; inset: .75rem auto auto .75rem; z-index: 9; padding: .6em 1em; background: #fff; color: #171a3a; translate: 0 -200% }
+.skip:focus { translate: none }
+
+/* Dusk: the flock, over hills that run on into the first chapter */
+.dusk {
+  position: relative; isolation: isolate; overflow: clip; display: grid; grid-template-rows: auto 1fr auto;
+  min-block-size: min(62rem, 100svh); box-sizing: border-box; padding: 1.4rem var(--edge) 1.6rem;
+  & > canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; z-index: -1; pointer-events: none }
+  & > #flock { inset: 6% 0 auto 46%; inline-size: 54%; block-size: 76%; mask-image: linear-gradient(90deg, transparent 4%, #000 24%) }
+  & nav { display: flex; flex-wrap: wrap; gap: 0 clamp(1rem, 2.4vw, 2.2rem); align-items: center }
+  & nav a { color: var(--ink); text-decoration: none; padding-block: .6rem; font-weight: 500 }
+  & nav a:hover { text-decoration: underline }
+  & .question { align-self: start; padding-block-start: clamp(2rem, 8svh, 6.5rem); max-inline-size: 42rem }
+  & h1 { font-size: clamp(2.9rem, 1.5rem + 4.1vw, 5.2rem); font-weight: 640; line-height: .95; letter-spacing: -.03em }
+  & .question p { margin-block: 1.4rem 1.8rem; font-size: var(--step-1); line-height: 1.4; max-inline-size: 31ch }
+}
+.brand { margin-inline-end: auto; font: 700 1.25rem var(--display); letter-spacing: -.01em }
+.aside { position: absolute; inset: auto 5rem 1.35rem auto; z-index: 1; color: #fff; line-height: 1.35 }
+
+/* Chapters */
+.chapter { position: relative; padding: clamp(4rem, 9vw, 8.5rem) var(--edge) clamp(6rem, 12vw, 11rem) }
+.chapter > header { display: grid; gap: .9rem; margin-block-end: clamp(2.5rem, 5vw, 4.5rem) }
+.chapter > header h2 { font-weight: 620; max-inline-size: 18ch }
+.chapter > header p { font-size: var(--step-1); line-height: 1.4; color: var(--muted); max-inline-size: 46ch }
+.ridge { position: absolute; inset: auto 0 -1px; inline-size: 100%; block-size: clamp(3rem, 8vw, 8rem); display: block }
+
+.entries { display: grid; gap: clamp(2.75rem, 4.5vw, 4.5rem) clamp(1.5rem, 3vw, 3rem); grid-template-columns: repeat(12, 1fr) }
+.entry { display: grid; grid-template-rows: auto auto 1fr auto; align-content: start; color: var(--ink); text-decoration: none; grid-column: span 12 }
+.entry .view { position: relative; overflow: clip; border-radius: 6px; block-size: clamp(16rem, 30vw, 27rem); background: var(--paper) }
+.entry canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100% }
+.entry .view::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 18%, transparent); transition: box-shadow .2s }
+.entry:hover .view::after { box-shadow: inset 0 0 0 3px var(--accent) }
+.entry:has(.view):focus-visible { outline: none }
+.entry:focus-visible .view { outline: 3px solid var(--link); outline-offset: 4px }
+.entry .name { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .9rem; margin-block: 1.1rem .5rem }
+.entry h3 { font-size: var(--step-2); font-weight: 620; letter-spacing: -.015em }
+.entry .source { color: var(--muted) }
+.entry p { max-inline-size: 54ch }
+.entry .try { margin-block-start: .6rem; color: var(--muted); & strong { color: var(--ink); font-weight: 600 } }
+.entry .open { margin-block-start: 1rem; color: var(--accent); font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em }
+.entry:hover .open { text-decoration-thickness: 2px }
+@media (min-width: 52rem) {
+  .entry { grid-column: span 6 }
+  .chapter.air .entry:nth-child(1) { grid-column: span 7 }
+  .chapter.air .entry:nth-child(2) { grid-column: span 5 }
+  .chapter.earth .entry:nth-child(1) { grid-column: span 5 }
+  .chapter.earth .entry:nth-child(2) { grid-column: span 7 }
+  .chapter.deep .entry:nth-child(1) { grid-column: span 12; & .view { block-size: clamp(20rem, 38vw, 34rem) } }
+}
+
+/* Dawn */
+.dawn { position: relative; isolation: isolate;
+  & > canvas { position: absolute; inset: 0 0 auto; inline-size: 100%; block-size: clamp(22rem, 42vw, 38rem); z-index: -1; mask-image: linear-gradient(#000 70%, transparent) }
+  &::after { content: ""; position: absolute; inset: 0 0 auto; z-index: -1; block-size: clamp(11rem, 19vw, 18rem); background: linear-gradient(#06130f, rgb(36 34 66 / .86) 34%, rgb(122 90 130 / .45) 68%, transparent) }
+  & .words { padding: clamp(24rem, 45vw, 41rem) var(--edge) 3rem }
+  & h2 { font-weight: 620 }
+  & .pair { display: grid; gap: 2rem clamp(1.5rem, 4vw, 4rem); grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); margin-block: 2.5rem 4rem }
+  & .pair p { margin-block-start: .4rem; color: var(--muted) }
+  & footer p { max-inline-size: none }
+}
+
+.motion { position: fixed; inset: auto 1rem 1rem auto; z-index: 5; --paper: #fffdf6; --ink: #171a3a; --stroke: #5b5f8c; --soft: #ece9f8; --wash: #e0dcf4; --link: #23357f; box-shadow: 0 6px 24px -8px rgb(8 12 30 / .5) }
+
+.motion:focus-visible { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 6px #171a3a }
+
+@media (max-width: 52rem) {
+  .aside { display: none }
+  .dusk { min-block-size: 0; padding-block-end: 1.2rem;
+    & > #flock { inset: auto 0 9.5rem; inline-size: 100%; block-size: 20rem; mask-image: none }
+    & .question { padding-block: 2.2rem 22rem; & p { max-inline-size: none } }
+  }
+}
+@media (max-width: 26rem) { .dusk nav { gap: 0 .85rem } .brand { font-size: 1.1rem } }
+@media (forced-colors: active) { .entry .view { outline: 1px solid CanvasText } }
+.air .ridge { fill: #1d1418 } .earth .ridge { fill: #06130f } .deep .ridge { display: none } .dusk .ridge { fill: #1b2144 }

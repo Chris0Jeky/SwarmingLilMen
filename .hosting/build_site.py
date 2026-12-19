@@ -709,6 +709,8 @@ def build(root, out):
             title = html.unescape(m.group(1)).strip() if m else rel.split("/")[1]
             links.append((rel, title))
     page, errors = render_index(links)
+    errors += [f"landing page: site/{name} is missing or a link" for name in SITE_ASSETS
+               if not (SITE / name).is_file() or (SITE / name).resolve() != SITE.resolve() / name]
     if not errors:
         errors = check_index(page, allowed)
     if errors:
@@ -721,29 +723,36 @@ def build(root, out):
         shutil.copyfile(root / rel, dest)
     (out / "index.html").write_text(finish_index(page), encoding="utf-8")
     for name in SITE_ASSETS:
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SITE / name, out / name)
     return []
 
 
 # Landing page: a template plus card text that lives beside this script, not in the published tree.
 SITE = Path(__file__).resolve().parent / "site"
-SITE_ASSETS = ("favicon.svg",)
+SITE_ASSETS = ("favicon.svg", "field.css", "field.js", "kit/roles.css", "kit/type.css", "kit/controls.css", "kit/clock.js",
+               "kit/horizon.js", "kit/flock.js", "kit/order.js", "kit/ants.js", "kit/search.js", "kit/fireflies.js",
+               "kit/sandpile.js", "kit/reaction.js", "kit/national-park.woff2", "kit/national-park.OFL.txt",
+               "kit/sofia-sans.woff2", "kit/sofia-sans.OFL.txt")
+LOOKS = {"air", "earth", "deep"}  # the section palettes in field.css that a card group may use
+DRAWINGS = {"flock", "order", "ants", "search", "fireflies", "sandpile", "reaction"}  # the ones field.js starts
 REPO_URL = "https://github.com/Chris0Jeky/SwarmingLilMen"
 REPO_MARKER = "#source-repository"  # inert while scanned; see check_index
 NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
-CARD = """        <a class="card" href="{href}" style="--accent: {accent}">
-          <span class="card-source">{source}</span>
-          <h3>{name}</h3>
-          <p>{what}</p>
-          <p class="card-try"><strong>Try:</strong> {try_}</p>
-          <span class="card-open">Open demo <span aria-hidden="true">&rarr;</span></span>
+CARD = """        <a class="entry" href="{href}">
+          <div class="view"><canvas data-sim="{sim}" aria-hidden="true"></canvas></div>
+          <div class="name"><h3>{name}</h3><span class="source">{source}</span></div>
+          <div><p>{what}</p>
+          <p class="try"><strong>Try:</strong> {try_}</p></div>
+          <span class="open">Open the demo</span>
         </a>"""
-GROUP = """      <section class="group" aria-labelledby="{gid}">
-        <div class="group-head"><h2 id="{gid}">{title}</h2><p>{blurb}</p></div>
-        <div class="cards">
+GROUP = """    <section class="chapter {look}" aria-labelledby="{gid}">
+      <header><h2 id="{gid}">{title}</h2><p>{blurb}</p></header>
+      <div class="entries">
 {cards}
-        </div>
-      </section>"""
+      </div>
+      <svg class="ridge" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path d="{ridge}"/></svg>
+    </section>"""
 
 
 def render_index(links):
@@ -756,24 +765,27 @@ def render_index(links):
     groups, shown, errors = [], set(), []
     for i, section in enumerate(data["sections"]):
         cards = []
+        if section["look"] not in LOOKS:
+            errors.append(f"demos.json: no palette {section['look']!r} for {section['title']}")
         for d in section["demos"]:
             if d["path"] not in titles:
                 continue
-            if not re.fullmatch(r"#[0-9a-fA-F]{6}", d["accent"]):
-                errors.append(f"demos.json: bad accent {d['accent']!r} for {d['path']}")
+            if d["sim"] not in DRAWINGS or f"kit/{d['sim']}.js" not in SITE_ASSETS:
+                errors.append(f"demos.json: no drawing {d['sim']!r} for {d['path']}")
                 continue
             shown.add(d["path"])
-            cards.append(CARD.format(href=esc(d["path"][len(PREFIX):]), accent=d["accent"], source=esc(d["source"]),
+            cards.append(CARD.format(href=esc(d["path"][len(PREFIX):]), sim=d["sim"], source=esc(d["source"]),
                                      name=esc(d["name"]), what=esc(d["what"]), try_=esc(d["try"])))
         if cards:
             groups.append(GROUP.format(gid=f"group-{i}", title=esc(section["title"]), blurb=esc(section["blurb"]),
-                                       cards="\n".join(cards)))
+                                       cards="\n".join(cards), look=esc(section["look"]), ridge=esc(section["ridge"])))
     rest = [(rel, t) for rel, t in links if rel not in shown]
     if rest:
-        cards = "\n".join(f'        <a class="card" href="{esc(rel[len(PREFIX):])}"><h3>{esc(t)}</h3>'
-                          f'<span class="card-open">Open demo <span aria-hidden="true">&rarr;</span></span></a>'
+        cards = "\n".join(f'        <a class="entry" href="{esc(rel[len(PREFIX):])}"><h3>{esc(t)}</h3>'
+                          f'<span class="open">Open the demo</span></a>'
                           for rel, t in rest)
-        groups.append(GROUP.format(gid="group-more", title="More demos", blurb="Standalone pages without a summary card yet.", cards=cards))
+        groups.append(GROUP.format(gid="group-more", title="More demos", blurb="Standalone pages without a summary card yet.", cards=cards,
+                                   look="deep", ridge=""))
     count = len(links)
     word = NUMBER_WORDS[count] if count < len(NUMBER_WORDS) else str(count)
     page = template.replace("<!--DEMO-SECTIONS-->", "\n".join(groups)).replace("<!--DEMO-COUNT-->", word)
@@ -823,7 +835,8 @@ def check_index(page, allowed):
     exactly those raw attributes for REPO_URL afterwards. Local references must be files the site ships."""
     allowed = allowed | {PREFIX + name for name in SITE_ASSETS}
     errors = []
-    units = [("js-demos/index.html", page)] + [(PREFIX + n, (SITE / n).read_text(encoding="utf-8")) for n in SITE_ASSETS]
+    units = [("js-demos/index.html", page)] + [(PREFIX + n, (SITE / n).read_text(encoding="utf-8")) for n in SITE_ASSETS
+                                           if Path(n).suffix.lower() in SCANNED]
     for rel, text in units:
         try:
             refs = list(local_refs(rel, text))
