@@ -95,7 +95,7 @@ dialog button:hover { background: #45345f }
   <p>The arrow keys steer, C makes the dolphin circle by itself, and Space pauses. Or press this:</p>
   <button id="by-itself" class="wide" type="button">Let the dolphin circle by itself</button>
   <h3>What is simplified</h3>
-  <p>The water has no current. Fish further off are read as groups, not one by one. A stray turns for the middle of the shoal wherever that is, as if the whole dark mass were always in sight, and every fish leans back toward the depth it came from. The birds are only for show, and the whale swims a path we gave it. How many fish it takes is counted, not scripted.</p>
+  <p>The water has no current. Fish further off are read as groups, not one by one. A stray turns for the middle of the shoal wherever that is, as if the whole dark mass were always in sight, and every fish leans back toward one depth. The birds are only for show, and the whale swims a path we gave it. How many fish it takes is counted, not scripted.</p>
   <p class="from">The three zones come from Couzin, Krause, James, Ruxton and Franks, Collective memory and spatial sorting in animal groups, Journal of Theoretical Biology 218, 2002, doi 10.1006/jtbi.2002.3065. The idea that a crowd is each animal hiding behind the others is from Hamilton, Geometry for the selfish herd, Journal of Theoretical Biology 31, 1971. The fright rule is ours, and nothing here is fitted to real sardines.</p>
 </dialog>
 <script>
@@ -240,7 +240,7 @@ function createShoal({count = 3000, most = count, seed = 7} = {}) {
     if (m > 1) { const w = (GATHER + GATHER_SCARED * f) / m; ux += fx * w; uy += fy * w; uz += fz * w; }
     // A stray that has lost everyone turns for the dark mass of the shoal.
     { const ex = s.cx - X, ey = s.cy - Y, ez = s.cz - Z, d = sqrt(ex * ex + ey * ey + ez * ez) + 1e-6, w = max(0, 1 - EASE * Math.cbrt(s.body) / d) * RETURN; ux += ex * w; uy += ey * w; uz += ez * w; }
-    uy -= hy * LEVEL + (Y - DEPTH) * .012;    // fish like to swim level, and at the depth they came from
+    uy -= hy * LEVEL + (Y - DEPTH) * .012;    // fish like to swim level, and at about one depth
     ux += (rnd() - .5) * NOISE; uy += (rnd() - .5) * NOISE * .5; uz += (rnd() - .5) * NOISE;
 
     // Alarm: from a hunter seen close by, and from neighbours that are already alarmed.
@@ -308,7 +308,7 @@ const $ = id => document.getElementById(id), {sin, cos, PI, hypot, min, max, abs
 const canvas = $("sea"), gl = canvas.getContext("webgl2", {antialias: false, alpha: false, depth: false, powerPreference: "high-performance"});
 if (!gl) { $("sorry").hidden = false; return; }
 const still = matchMedia("(prefers-reduced-motion: reduce)"), coarse = matchMedia("(pointer: coarse)").matches;
-const mixed = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
+let mixed = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
 
 // How the water looks in any direction. The sky, the haze and the silver on every fish all read this one function,
 // so a flank that rolls toward the sun flashes for the same reason a mirror would.
@@ -563,13 +563,19 @@ function texture(w, h) {
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f, w, h};
 }
+/** How finely edges can be smoothed: the most samples, up to `want`, that the colour and the depth both offer. */
+function smoothest(want, form) {
+  const offers = q => Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER, q, gl.SAMPLES) || []), deep = offers(gl.DEPTH_COMPONENT24);
+  return max(0, ...offers(form).filter(n => n <= want && deep.includes(n)));
+}
 function resize() {
   const ratio = min(devicePixelRatio || 1, [1, 1.5, 2][detail]); wide = max(2, Math.round(canvas.clientWidth * ratio)); tall = max(2, Math.round(canvas.clientHeight * ratio)); canvas.width = wide; canvas.height = tall;
   if (target) { for (const x of [target.scene, target.one, target.two]) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); } gl.deleteRenderbuffer(target.colour); gl.deleteRenderbuffer(target.depth); gl.deleteFramebuffer(target.f); }
-  const samples = min(detail ? 4 : 2, gl.getParameter(gl.MAX_SAMPLES)), f = gl.createFramebuffer(), colour = gl.createRenderbuffer(), depth = gl.createRenderbuffer(), qw = max(2, wide >> 2), qh = max(2, tall >> 2);
+  const form = mixed ? gl.RGBA16F : gl.RGBA8, samples = smoothest(detail ? 4 : 2, form), f = gl.createFramebuffer(), colour = gl.createRenderbuffer(), depth = gl.createRenderbuffer(), qw = max(2, wide >> 2), qh = max(2, tall >> 2);
   target = {f, colour, depth, scene: texture(wide, tall), one: texture(qw, qh), two: texture(qw, qh)};
   gl.bindFramebuffer(gl.FRAMEBUFFER, f);
-  for (const [r, form, where] of [[colour, mixed ? gl.RGBA16F : gl.RGBA8, gl.COLOR_ATTACHMENT0], [depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, form, wide, tall); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, where, gl.RENDERBUFFER, r); }
+  for (const [r, kind, where] of [[colour, form, gl.COLOR_ATTACHMENT0], [depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, kind, wide, tall); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, where, gl.RENDERBUFFER, r); }
+  if (mixed && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost()) { mixed = false; resize(); }   // plainer colour rather than no picture
 }
 
 // ---- The world ----
@@ -795,7 +801,7 @@ canvas.addEventListener("contextmenu", e => e.preventDefault());
 /** The dolphin goes round by itself, for anyone who cannot see the fish or cannot hold a circle. */
 function circling(on, tell = true) {
   if (point.auto === on) return; point.auto = on; $("round").textContent = on ? "Stop circling" : "Circle the shoal"; if (!tell) return;
-  point.on = false; point.last = -9; $("live").textContent = on ? "The dolphin is circling the shoal." : "The dolphin has left the shoal."; begin(); if (riding) setRide(false); if (paused) pause(false);
+  point.on = false; point.last = -9; $("live").textContent = on ? "The dolphin is circling the shoal." : "The dolphin has left the shoal."; begin(); if (on && riding) setRide(false); if (on && paused) pause(false);
 }
 $("round").addEventListener("click", () => circling(!point.auto));
 $("by-itself").addEventListener("click", () => { wasPaused = false; $("how").close(); circling(true); });
@@ -816,7 +822,7 @@ $("sound").addEventListener("click", () => { const on = $("sound").getAttribute(
 $("ride").addEventListener("click", () => { setRide(!riding); if (paused) pause(false); });
 let wasPaused = false;
 $("ask").addEventListener("click", () => { wasPaused = paused; pause(true); $("how").showModal(); });
-$("shut").addEventListener("click", () => $("how").close()); $("how").addEventListener("click", e => { const r = $("how").getBoundingClientRect(); if (e.target === $("how") && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $("how").close(); }); $("how").addEventListener("close", () => pause(wasPaused));
+$("shut").addEventListener("click", () => $("how").close()); $("how").addEventListener("click", e => { const r = $("how").getBoundingClientRect(); if (e.target === $("how") && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $("how").close(); }); $("how").addEventListener("close", () => { pause(wasPaused); canvas.focus({preventScroll: true}); });
 
 // ---- Time ----
 let last = 0, asked = false, watchFrom = 1, slowFrames = 0, frames = 0, smooth = 0, falls = 0, due = 0, thought = false;
