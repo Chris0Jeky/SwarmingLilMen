@@ -42,7 +42,7 @@ have interactive Raylib renderers.
 
 | Browser study | Native integration at this checkpoint | Reusable capability still needed |
 | --- | --- | --- |
-| [Boids Basic](../js-demos/boids-basic/) | `legacy` and `canonical` are native boids implementations; no browser trace-equivalence claim. | Shared topology/state improvements must preserve canonical policy and historical replay contracts. |
+| [Starlings](../js-demos/boids-basic/) (boids) | `legacy` and `canonical` are native boids implementations; no browser trace-equivalence claim. | Shared topology/state improvements must preserve canonical policy and historical replay contracts. |
 | [Self-Propelled Particles](../js-demos/self-propelled-particles/) | `vicsek` runs through CLI/configuration, metrics, sweeps, manifests and reports. Native updates are synchronous; the browser reference uses sequential updates. | Broader topology can be evaluated against the existing fixed model and exact platform references. |
 | [Ant Colony Optimization](../js-demos/ant-colony-optimization/) | `aco` is a bounded foraging model with a scalar pheromone field, carried food and separate agent/field phases. | Obstacles, multiple resources and optimization-quality criteria are absent; do not infer them from the demo title. |
 | [Firefly Synchrony](../js-demos/firefly-synchrony/) | `firefly` is a global, noiseless Kuramoto subset using typed phase/frequency state, shared synchronous phases/buffers, named initialization streams, schema-3 replay, phase metrics, sweeps and phase-colored reports. | Spatial/ring coupling, phase lag, ongoing noise, interventions and restore remain absent; see the [exact native scope](FIREFLY.md). |

@@ -1,172 +1,32 @@
-# Boids Simulation - JavaScript Demo
+# Starlings
 
-> [`../../PROJECT_STATUS.md`](../../PROJECT_STATUS.md) is the live source of truth for verified
-> project performance state; this standalone demo has no dated benchmark result.
+A flock over a lake at dusk, held together by three rules after Craig Reynolds (1987). Take a rule away and see
+what it was for. Then ride along with one bird.
 
-A beautiful, interactive browser-based implementation of Craig Reynolds' Boids algorithm, demonstrating emergent flocking behavior from simple steering rules.
+Open `index.html`. It is one file with one library-free script. It uses WebGL 2 and no network.
 
-## Features
+- **The three rules:** keep apart (turn from a bird nearer than 1.7 metres), match (fly the way your seven nearest
+  birds fly, after Ballerini et al., 2008) and stay close (lean toward the middle of the birds around you).
+- **What is added:** a weak pull to the roost, a height and a speed to keep, and a little wandering of each bird's
+  own. The page says so.
+- **What you see when a rule goes:** without "keep apart" the flock crowds into a knot, without "match" it turns into
+  a cloud that goes nowhere, without "stay close" it comes loose. The page says each of these only once it has
+  measured it in the flock on the screen.
+- **Fright:** a tap startles the birds along that line of sight. A frightened bird jinks one way and back, and its
+  neighbours copy it a moment later, so a ripple crosses the flock (after Hemelrijk et al., 2015).
+- **Controls:** three rule buttons, tap to startle, drag to look round, "Ride a bird". Keyboard: 1, 2 and 3 for the
+  rules, arrow keys to look, Enter to startle, R to ride, Escape to come back, Space to pause. Sound is off until you
+  turn it on.
+- **Reduced motion:** the page opens paused, cuts to the bird instead of flying there, and keeps the horizon level.
+- **Size of the flock:** 1,200 to 3,000 birds, set by the size of the window when the page opens. On a slow device the
+  picture gets coarser, never the flock smaller.
 
-- **Real-time steering behaviors**: Separation, Alignment, and Cohesion
-- **Interactive controls**: Live parameter adjustment via sliders
-- **Visual polish**: Motion trails, debug visualization, gradient backgrounds
-- **Preset configurations**: Quick-load different behavioral patterns
-- **Interactive browser demo**: Throughput depends on browser/hardware and is unmeasured here
-- **Click to spawn**: Add boids dynamically by clicking the canvas
+The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own (two to three minutes) and
+check what the page states, for 1,200 and 3,000 birds.
 
-## How to Run
-
-Simply open `index.html` in any modern web browser:
-
-```bash
-# From the project root
-open js-demos/boids-basic/index.html
-
-# Or with a local server (recommended)
-cd js-demos/boids-basic
-python3 -m http.server 8000
-# Then visit http://localhost:8000
+```sh
+node --test js-demos/boids-basic/tests/model.test.mjs
 ```
 
-No build tools, dependencies, or installation required!
-
-## Controls
-
-### Presets
-- **Default**: Balanced flocking behavior
-- **Chaotic**: Low cohesion, high speed, chaotic movement
-- **Tight Flocks**: Strong alignment and cohesion, dense groups
-- **Flowing**: Emphasis on alignment for smooth, flowing motion
-
-### Parameters
-
-#### Population
-- **Boid Count**: Number of agents in the simulation (50-1000)
-
-#### Steering Weights
-- **Separation**: Strength of avoidance behavior (prevents crowding)
-- **Alignment**: Tendency to match neighbor velocities (creates flow)
-- **Cohesion**: Attraction to group center (keeps groups together)
-
-#### Physics
-- **Target Speed**: Constant speed maintained by all boids
-- **Max Force**: Maximum steering force (affects turning agility)
-
-#### Perception
-- **Sense Radius**: How far boids can "see" neighbors
-- **Separation Radius**: Distance threshold for separation behavior
-
-#### Visualization
-- **Motion Trails**: Fade effect showing boid paths
-- **Debug Vectors**: Show perception radii and velocity vectors
-
-### Interactions
-- **Click canvas**: Spawn 10 new boids at cursor position
-- **Reset**: Reinitialize simulation with current count
-
-## Algorithm Overview
-
-This implementation follows Reynolds' canonical steering behaviors:
-
-### 1. Separation
-Steer away from nearby neighbors to avoid crowding:
-- Compute repulsion vector from each close neighbor
-- Weight by inverse distance (closer = stronger)
-- Linear falloff within separation radius
-
-### 2. Alignment
-Match velocity with nearby neighbors:
-- Average the velocities of all neighbors in sense radius
-- Steer toward that average heading
-
-### 3. Cohesion
-Move toward the center of mass of nearby neighbors:
-- Compute average position of neighbors
-- Steer toward that center point
-
-### Integration
-For each boid, each frame:
-1. Query neighbors within sense radius
-2. Compute steering forces from each rule
-3. Sum all forces (separation + alignment + cohesion)
-4. Update velocity with steering force
-5. Normalize velocity to target speed (constant-speed model)
-6. Update position
-7. Wrap around screen edges (toroidal world)
-
-## Implementation Details
-
-### Vector Math
-- Custom `Vec2` class for 2D vector operations
-- Methods: add, subtract, multiply, normalize, limit, distance
-- No external dependencies
-
-### Boid Class
-- Position and velocity vectors
-- Acceleration accumulator (reset each frame)
-- Three steering methods (separate, align, cohere)
-- Update and draw methods
-
-### Rendering
-- HTML5 Canvas with 2D context
-- Triangle representation pointing in velocity direction
-- HSL color space for visual variety
-- Trail effect using semi-transparent fills
-- Debug overlay with circles and velocity vectors
-
-### Performance
-- Each steering rule scans the boid collection directly (`index.html:398-462`)
-- Single-threaded JavaScript
-- Renderer FPS and supported population are unmeasured; no dated benchmark is recorded
-- Could be optimized with spatial partitioning (future enhancement)
-
-## Comparison to C# Implementation
-
-This demo shares the separation/alignment/cohesion vocabulary used by the canonical C# path, but
-the implementations are not feature- or performance-equivalent. See
-[`../IMPLEMENTATION_COMPARISON.md`](../IMPLEMENTATION_COMPARISON.md) for source-backed details.
-
-| Feature | C# Implementation | JS Demo |
-|---------|------------------|---------|
-| Steering model | Reynolds-style composable rules | Same rule family, different composition |
-| Speed model | Target-derived speed with priority droop and turn limiting | Fixed target speed after steering |
-| Separation weighting | Linear falloff with inverse-distance weighting and FOV weight | Linear falloff with inverse-distance weighting |
-| Alignment | FOV-weighted neighbor velocity | Average neighbor velocity |
-| Cohesion | FOV-weighted neighbor position | Average neighbor position |
-| Spatial lookup | Renderer uses a uniform grid | Each rule scans the collection directly |
-| FOV filtering | ✅ Cone-based | ❌ Omnidirectional |
-| Multi-group | Stored group field; behavior semantics incomplete | ❌ Single collection |
-| Combat/metabolism | Future Phase 3 work | ❌ Not applicable |
-
-The JS demo prioritizes simplicity and educational clarity. Neither renderer has a comparable dated
-performance result in this repository, and the canonical C# path remains incomplete.
-
-## Educational Use
-
-This demo is excellent for:
-- **Learning steering behaviors**: Adjust sliders to see how rules affect flocking
-- **Algorithm visualization**: Enable debug mode to see perception radii and vectors
-- **Quick prototyping**: Test parameter ranges before implementing in C#
-- **Demonstrations**: Shareable link, no installation required
-
-## Future Enhancements
-
-Potential additions for future standalone demos:
-- [ ] Spatial partitioning (uniform grid or quadtree) for better performance
-- [ ] Field-of-view filtering (270° vision cone)
-- [ ] Multiple groups with different colors
-- [ ] Obstacle avoidance
-- [ ] Mouse interaction (attract/repel)
-- [ ] Export/import configuration JSON
-- [ ] Performance profiler overlay
-- [ ] WebGL renderer for 10k+ boids
-
-## References
-
-- [Craig Reynolds - Steering Behaviors](https://www.red3d.com/cwr/steer/)
-- [Craig Reynolds - Boids](https://www.red3d.com/cwr/boids/)
-- [The Nature of Code - Autonomous Agents](https://natureofcode.com/autonomous-agents/)
-
-## License
-
-Part of the SwarmingLilMen project. See main repository for license details.
+This is a browser study. The native boids engines in `SwarmSim.Core` are separate implementations. It is not fitted
+to data on real birds, and its speed on any given computer has not been benchmarked.

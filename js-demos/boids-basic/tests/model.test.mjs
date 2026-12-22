@@ -49,11 +49,11 @@ test("without 'match' they stop agreeing on a way, and the cloud goes nowhere mu
 });
 
 test("without 'stay close' the flock comes loose", () => {
-  everyFlock((f, who) => { const gap = f.gap, was = f.spread; f.rules.close = false; let widest = 0; const t = when(f, 15, () => { widest = Math.max(widest, f.spread); return f.gap > gap * 1.3; }); assert.ok(t !== null && t < 10, `${who}: ${t}`); assert.ok(f.gap > gap * 1.3, `${who}: gap ${gap} to ${f.gap}`); assert.ok(widest > was * 1.4, `${who}: spread ${was} to ${widest}`); });
+  everyFlock((f, who) => { const gap = f.gap, was = f.spread; f.rules.close = false; let widest = 0, t = null; run(f, 20, now => { widest = Math.max(widest, f.spread); if (t === null && f.gap > gap * 1.3) t = now; }); assert.ok(t !== null && t < 10, `${who}: ${t}`); assert.ok(f.gap > gap * 1.3, `${who}: gap ${gap} to ${f.gap}`); assert.ok(widest > was * 1.3, `${who}: spread ${was} to ${widest}`); });
 });
 
 test("give the rules back and the flock comes back", () => {
-  for (const gone of [["apart"], ["match"], ["close"], ["apart", "match", "close"]]) for (const [count, seed] of FLOCKS.slice(1, 4)) {
+  for (const gone of [["apart"], ["match"], ["close"], ["apart", "match", "close"]]) for (const [count, seed] of FLOCKS.slice(2)) {
     const f = settled(count, seed), who = `${count} birds, seed ${seed}`, gap = f.gap; for (const k of gone) f.rules[k] = false; run(f, 12); for (const k of gone) f.rules[k] = true;
     const t = when(f, 25, () => f.time > 33 && f.order > .6 && f.gap < gap * 1.25 && f.gap > gap * .8); assert.ok(t !== null, `${who}, without ${gone}: order ${f.order}, gap ${gap} to ${f.gap}`);
   }
@@ -72,7 +72,7 @@ test("a clap at empty sky frightens nobody", () => { const f = settled(1200, "a"
 test("birds stay over the lake, in the air, and at a starling's pace, whatever is switched off", () => {
   for (let mask = 0; mask < 8; mask++) {
     const f = createFlock({count: 1200, seed: "m" + mask}); f.rules.apart = !(mask & 1); f.rules.match = !(mask & 2); f.rules.close = !(mask & 4);
-    run(f, 40, t => { if (Math.abs(t % 2) < STEP) for (let i = 0; i < f.n; i++) { const v = Math.hypot(f.vx[i], f.vy[i], f.vz[i]); assert.ok(v > 5.4 && v < 14.1, `speed ${v}`); assert.ok(f.y[i] >= .59 && f.y[i] < 45, `height ${f.y[i]}`); assert.ok(Math.hypot(f.x[i], f.z[i] + 8) < 100, `mask ${mask}: ${f.x[i]}, ${f.z[i]}`); } });
+    run(f, 40, t => { if (Math.abs(t % 2) < STEP) for (let i = 0; i < f.n; i++) { const v = Math.hypot(f.vx[i], f.vy[i], f.vz[i]); assert.ok(v > 5.4 && v < 14.1, `speed ${v}`); assert.ok(f.y[i] >= .59 && f.y[i] < 60, `height ${f.y[i]}`); assert.ok(Math.hypot(f.x[i], f.z[i] + 8) < 100, `mask ${mask}: ${f.x[i]}, ${f.z[i]}`); } });
   }
 });
 

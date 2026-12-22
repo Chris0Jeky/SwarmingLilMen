@@ -352,12 +352,9 @@ through a doorway and round a pillar.
 
 Cars on a ring road. One car too many, and a jam appears by itself and rolls backwards.
 
-### [Boids Basic Demo](js-demos/boids-basic/)
-A beautiful, interactive implementation of Reynolds' Boids algorithm:
-- ✨ Real-time parameter adjustment with sliders
-- 🎨 Motion trails and debug visualization
-- 🎯 Multiple behavioral presets (chaotic, tight flocks, flowing)
-- 🖱️ Click to spawn boids interactively
+### [Starlings](js-demos/boids-basic/)
+A flock over a lake at dusk, held together by Reynolds' three rules. Take a rule away and see what it was for,
+then ride along with one bird and see the seven it copies.
 
 ### [Self-Propelled Particles (Vicsek Model)](js-demos/self-propelled-particles/)
 An interactive demonstration of phase transitions in active matter:

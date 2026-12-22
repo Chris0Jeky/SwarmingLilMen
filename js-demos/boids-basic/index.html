@@ -103,7 +103,7 @@ dialog .pill { margin-top: .4rem }
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
   <p>No bird leads, and none can see the shape of the flock. Each one follows three rules, first written down by Craig Reynolds in 1987.</p>
-  <p><b>Keep apart:</b> turn away from a bird nearer than two metres. <b>Match:</b> fly the way your seven nearest birds are flying. <b>Stay close:</b> lean toward where most of the birds around you are.</p>
+  <p><b>Keep apart:</b> turn away from a bird nearer than 1.7 metres. <b>Match:</b> fly the way your seven nearest birds are flying. <b>Stay close:</b> lean toward where most of the birds around you are.</p>
   <p>Seven comes from filmed starlings over Rome: each seemed to follow its nearest six or seven, however far off they were. Startle them and a ripple runs through the flock: birds jink in turn, each copying a neighbour, and tipped wings look darker.</p>
   <h3>What is simplified</h3>
   <p>Besides the three rules, every bird is pulled weakly back to its roost, keeps a height and a speed, and wanders a little. Without that they would leave the lake. So with all three rules off you see birds that share a place and nothing else. There is no air, no hawk and no tiredness. From the shore the birds are drawn larger than life. The strengths were set by eye and by the tests, not fitted to real birds.</p>
@@ -411,10 +411,11 @@ function turned(d, yaw, pitch) {
 /** Follow the bird smoothly: a camera bolted to a starling would make anyone ill. */
 function followBird(dt) {
   const i = S.ride, F = S.flock; if (i < 0) return;
-  const at = [F.x[i], F.y[i], F.z[i]], v = [F.vx[i], F.vy[i], F.vz[i]], ahead = norm([v[0], v[1] * .35, v[2]]), mid = [F.cx - at[0], (F.cy - at[1]) * .6, F.cz - at[2]], lean = Math.min(.8, Math.hypot(mid[0], mid[1], mid[2]) * .07), to = norm(mid), go = norm([ahead[0] + to[0] * lean, ahead[1] + to[1] * lean, ahead[2] + to[2] * lean]);   // look where it flies, and a little toward the rest if (!cam.rp) { cam.rp = at; cam.rf = go; }
+  // It looks where the bird flies, and a little toward the rest of the flock.
+  const at = [F.x[i], F.y[i], F.z[i]], v = [F.vx[i], F.vy[i], F.vz[i]], ahead = norm([v[0], v[1] * .35, v[2]]), mid = [F.cx - at[0], (F.cy - at[1]) * .6, F.cz - at[2]], lean = Math.min(.8, Math.hypot(mid[0], mid[1], mid[2]) * .07), to = norm(mid), go = norm([ahead[0] + to[0] * lean, ahead[1] + to[1] * lean, ahead[2] + to[2] * lean]); if (!cam.rp) { cam.rp = at; cam.rf = go; }
   const a = 1 - Math.exp(-dt * 9), b = 1 - Math.exp(-dt * 2.6), side = cross(go, [0, 1, 0]);
   cam.rp = cam.rp.map((w, q) => { const on = w + v[q] * dt; return on + (at[q] - on) * a; }); cam.rf = norm(cam.rf.map((w, q) => w + (go[q] - w) * b));
-  const bank = clamp((F.ax[i] * side[0] + F.az[i] * side[2]) * .028, -.35, .35); cam.roll += (bank - cam.roll) * (1 - Math.exp(-dt * 2));
+  const bank = clamp((F.ax[i] * side[0] + F.az[i] * side[2]) * .024, -.27, .27); cam.roll += (bank - cam.roll) * (1 - Math.exp(-dt * 2));
 }
 
 // ---- the loop ----------------------------------------------------------------------------------------------------------------
