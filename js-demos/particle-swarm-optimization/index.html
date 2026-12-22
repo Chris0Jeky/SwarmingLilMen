@@ -1,852 +1,1082 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Particle Swarm Optimization - SwarmingLilMen Demo</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
-            color: #e0e0e0;
-            overflow: hidden;
-            height: 100vh;
-            display: flex;
-        }
-
-        #canvas {
-            background: #0a1520;
-            cursor: crosshair;
-            flex: 1;
-        }
-
-        .controls {
-            width: 360px;
-            background: rgba(15, 25, 35, 0.95);
-            padding: 20px;
-            overflow-y: auto;
-            box-shadow: -5px 0 20px rgba(0, 0, 0, 0.5);
-            border-left: 1px solid rgba(100, 200, 255, 0.2);
-        }
-
-        h1 {
-            font-size: 18px;
-            margin-bottom: 5px;
-            color: #4fc3f7;
-            text-shadow: 0 0 10px rgba(79, 195, 247, 0.5);
-        }
-
-        .subtitle {
-            font-size: 11px;
-            color: #888;
-            margin-bottom: 15px;
-            line-height: 1.4;
-        }
-
-        .control-group {
-            margin-bottom: 20px;
-            padding: 15px;
-            background: rgba(79, 195, 247, 0.05);
-            border-radius: 8px;
-            border: 1px solid rgba(79, 195, 247, 0.1);
-        }
-
-        .control-group h3 {
-            font-size: 13px;
-            margin-bottom: 12px;
-            color: #81d4fa;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .slider-container {
-            margin-bottom: 15px;
-        }
-
-        .slider-container:last-child {
-            margin-bottom: 0;
-        }
-
-        label {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-            font-size: 12px;
-            color: #bbb;
-        }
-
-        .value {
-            background: rgba(79, 195, 247, 0.2);
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-family: monospace;
-            font-size: 11px;
-            color: #4fc3f7;
-            min-width: 60px;
-            text-align: right;
-        }
-
-        input[type="range"] {
-            width: 100%;
-            height: 4px;
-            border-radius: 2px;
-            background: rgba(255, 255, 255, 0.1);
-            outline: none;
-            -webkit-appearance: none;
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #4fc3f7;
-            cursor: pointer;
-            box-shadow: 0 0 8px rgba(79, 195, 247, 0.6);
-        }
-
-        input[type="range"]::-moz-range-thumb {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #4fc3f7;
-            cursor: pointer;
-            border: none;
-            box-shadow: 0 0 8px rgba(79, 195, 247, 0.6);
-        }
-
-        select {
-            width: 100%;
-            padding: 8px;
-            background: rgba(79, 195, 247, 0.1);
-            color: #e0e0e0;
-            border: 1px solid rgba(79, 195, 247, 0.3);
-            border-radius: 4px;
-            font-size: 12px;
-            cursor: pointer;
-        }
-
-        select:focus {
-            outline: none;
-            border-color: #4fc3f7;
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 10px;
-            background: linear-gradient(135deg, #4fc3f7 0%, #0277bd 100%);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            transition: all 0.3s;
-            box-shadow: 0 4px 12px rgba(79, 195, 247, 0.3);
-        }
-
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(79, 195, 247, 0.5);
-        }
-
-        button:active {
-            transform: translateY(0);
-        }
-
-        button.secondary {
-            background: linear-gradient(135deg, #666 0%, #444 100%);
-            box-shadow: 0 4px 12px rgba(100, 100, 100, 0.3);
-        }
-
-        .stats {
-            font-size: 11px;
-            color: #888;
-            line-height: 1.8;
-        }
-
-        .stats-item {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 5px;
-        }
-
-        .stats-value {
-            color: #4fc3f7;
-            font-family: monospace;
-        }
-
-        .stats-value.best {
-            color: #66ff66;
-            font-weight: bold;
-        }
-
-        .separator {
-            height: 1px;
-            background: rgba(79, 195, 247, 0.2);
-            margin: 15px 0;
-        }
-
-        .info-box {
-            background: rgba(79, 195, 247, 0.05);
-            border: 1px solid rgba(79, 195, 247, 0.2);
-            border-radius: 6px;
-            padding: 12px;
-            font-size: 11px;
-            line-height: 1.5;
-            color: #ccc;
-        }
-
-        .info-box strong {
-            color: #4fc3f7;
-        }
-
-        .convergence-indicator {
-            margin-top: 10px;
-            padding: 10px;
-            background: rgba(79, 195, 247, 0.1);
-            border-radius: 6px;
-            border: 1px solid rgba(79, 195, 247, 0.2);
-        }
-
-        .convergence-bar {
-            width: 100%;
-            height: 20px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 4px;
-            overflow: hidden;
-            margin-top: 6px;
-        }
-
-        .convergence-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #0277bd 0%, #4fc3f7 50%, #66ff66 100%);
-            transition: width 0.3s ease;
-        }
-
-        .legend {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 8px;
-            align-items: center;
-            font-size: 11px;
-            margin-top: 10px;
-        }
-
-        .legend-color {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-        }
-        @media (max-width: 760px) {
-            body { flex-direction: column; overflow: auto; height: auto; }
-            #canvas { flex: none; display: block; width: 100%; }
-            .controls { width: auto; border-left: 0; box-shadow: none; overflow-y: visible; }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Under the fog: a swarm looks for the lowest valley Â· SwarmingLilMen</title>
+<meta name="description" content="Sound the ground under a thick fog with eight lanterns, then watch thirty searchers try. Particle swarm optimisation, in your browser.">
+<meta name="theme-color" content="#0a0d2a">
+<style>
+@font-face { font-family: "National Park"; src: url("../type/national-park.woff2") format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url("../type/sofia-sans.woff2") format("woff2"); font-weight: 1 1000; font-display: swap }
+:root { color-scheme: dark; --ink: #f7f2ff; --soft: #dcd6f5; --amber: #ffb45e; --amber-hi: #ffd08a; --card: rgba(10, 12, 40, .84); --rim: rgba(255, 255, 255, .2);
+  --head: "National Park", "Avenir Next", "Trebuchet MS", system-ui, sans-serif; --body: "Sofia Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --l: max(12px, env(safe-area-inset-left)); --r: max(12px, env(safe-area-inset-right)); --t: max(12px, env(safe-area-inset-top)); --b: max(12px, env(safe-area-inset-bottom)) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #080b24; color: var(--ink); font: 400 1rem/1.4 var(--body); -webkit-text-size-adjust: 100% }
+#world { position: fixed; inset: 0 }
+#world canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; display: block }
+#ink { touch-action: none; cursor: crosshair }
+#ink:focus-visible { outline: 3px solid #ffe08a; outline-offset: -3px }
+:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px }
+.back, .round, .pill, .link { font-family: var(--head); color: var(--ink); background: var(--card); border: 1px solid var(--rim); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px) }
+.back { position: fixed; inset: var(--t) auto auto var(--l); z-index: 3; min-block-size: 44px; padding: 0 1.1rem; display: inline-flex; align-items: center; border-radius: 22px; text-decoration: none; font-weight: 640; font-size: .95rem; letter-spacing: .01em }
+.tools { position: fixed; inset: var(--t) var(--r) auto auto; z-index: 3; display: flex; gap: 8px }
+.round { inline-size: 44px; block-size: 44px; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer }
+.round svg { inline-size: 22px; block-size: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.round[aria-pressed="true"] { background: var(--amber); color: #1b1030; border-color: transparent }
+.round .on { display: none } .round[aria-pressed="true"] .on { display: block } .round[aria-pressed="true"] .off { display: none }
+.hud { position: fixed; z-index: 2; inset: auto auto var(--b) 50%; transform: translateX(-50%); inline-size: min(35rem, calc(100% - var(--l) - var(--r))); pointer-events: none }
+.card { pointer-events: auto; background: var(--card); border: 1px solid var(--rim); border-radius: 22px; padding: .9rem 1.05rem 1rem; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 10px 40px rgba(2, 3, 20, .5) }
+.line { margin: 0; font: 600 clamp(1.12rem, 4.7vw, 1.5rem)/1.2 var(--head); letter-spacing: -.005em }
+.sub { margin: .35rem 0 0; color: var(--soft); font-size: 1rem }
+.pips { display: flex; gap: 7px; margin: .7rem 0 0 }
+.pip { inline-size: 11px; block-size: 11px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .5); transition: background .3s, box-shadow .3s }
+.pip.used { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 9px 1px rgba(255, 170, 70, .8) }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .9rem; margin: .7rem 0 0 }
+.stats div { border-inline-start: 2px solid var(--amber); padding-inline-start: .6rem }
+.stats b { display: block; font: 640 clamp(1rem, 4.4vw, 1.25rem)/1.15 var(--head); font-variant-numeric: tabular-nums; white-space: nowrap }
+.stats span { color: var(--soft); font-size: .88rem; white-space: nowrap }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .8rem 0 0 }
+.pill { min-block-size: 44px; padding: 0 1.15rem; border-radius: 22px; font-weight: 620; font-size: 1rem; cursor: pointer }
+.pill.main { background: var(--amber); color: #1b1030; border-color: transparent }
+.pill.main:hover { background: var(--amber-hi) }
+.pill.tool[aria-pressed="true"] { background: rgba(255, 180, 94, .22); border-color: var(--amber) }
+.link { min-block-size: 44px; padding: 0 .9rem; border-radius: 22px; background: transparent; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; text-decoration: underline; text-underline-offset: 3px; color: var(--soft); cursor: pointer; font-size: .95rem; margin-inline-start: auto }
+.card.slim .sub, .card.slim .stats, .card.slim .pips { display: none }
+.card.slim .row { margin-block-start: .6rem }
+.sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+dialog { inline-size: min(36rem, 92vw); max-block-size: 86svh; overflow: auto; background: #151a45; color: var(--ink); border: 1px solid var(--rim); border-radius: 22px; padding: 1.4rem 1.5rem 1.2rem }
+dialog::backdrop { background: rgba(4, 5, 22, .72) }
+dialog h2 { margin: 0 0 .6rem; font: 650 1.5rem/1.15 var(--head) }
+dialog p { margin: 0 0 .75rem; color: #e6e1fa }
+dialog .src { font-size: .9rem; color: var(--soft) }
+.nojs { position: fixed; inset: 0; z-index: 5; overflow: auto; padding: 4.5rem 1.2rem 2rem; background: #0b0e2f }
+.nojs h1 { font: 650 2rem/1.1 var(--head); margin: 0 0 .5rem } .nojs p { max-inline-size: 38rem; color: #e6e1fa }
+@media (min-width: 700px) { .card { padding: 1.05rem 1.3rem 1.15rem } }
+@media (forced-colors: active) { .card, .round, .pill, .back { border: 1px solid CanvasText } }
+</style>
 </head>
 <body>
-    <canvas id="canvas"></canvas>
-
-    <div class="controls">
-        <h1>Particle Swarm Optimization</h1>
-        <div class="subtitle">Global optimization using swarm intelligence (Kennedy, Eberhart & Shi, 1995)</div>
-
-        <div class="control-group">
-            <h3>Optimization Function</h3>
-            <select id="functionSelect" onchange="changeFunction()">
-                <option value="sphere">Sphere (simple bowl)</option>
-                <option value="rastrigin" selected>Rastrigin (many minima)</option>
-                <option value="ackley">Ackley (nearly flat)</option>
-                <option value="rosenbrock">Rosenbrock (banana valley)</option>
-                <option value="himmelblau">Himmelblau (4 optima)</option>
-            </select>
-        </div>
-
-        <div class="control-group">
-            <h3>Swarm Parameters</h3>
-            <div class="slider-container">
-                <label>
-                    <span>Particle Count</span>
-                    <span class="value" id="particleCountValue">30</span>
-                </label>
-                <input type="range" id="particleCount" min="10" max="100" value="30" step="5">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Inertia Weight (w)</span>
-                    <span class="value" id="inertiaValue">0.7</span>
-                </label>
-                <input type="range" id="inertia" min="0" max="1" value="0.7" step="0.05">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Cognitive (c₁)</span>
-                    <span class="value" id="cognitiveValue">1.5</span>
-                </label>
-                <input type="range" id="cognitive" min="0" max="3" value="1.5" step="0.1">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Social (c₂)</span>
-                    <span class="value" id="socialValue">1.5</span>
-                </label>
-                <input type="range" id="social" min="0" max="3" value="1.5" step="0.1">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Max Velocity</span>
-                    <span class="value" id="maxVelValue">0.2</span>
-                </label>
-                <input type="range" id="maxVel" min="0.05" max="0.5" value="0.2" step="0.05">
-            </div>
-        </div>
-
-        <button onclick="resetSwarm()">Reset Swarm</button>
-        <button class="secondary" onclick="togglePause()" id="pauseBtn">Pause</button>
-
-        <div class="separator"></div>
-
-        <div class="stats">
-            <div class="stats-item">
-                <span>Iterations:</span>
-                <span class="stats-value" id="iterations">0</span>
-            </div>
-            <div class="stats-item">
-                <span>Global Best Fitness:</span>
-                <span class="stats-value best" id="globalBest">--</span>
-            </div>
-            <div class="stats-item">
-                <span>Average Fitness:</span>
-                <span class="stats-value" id="avgFitness">--</span>
-            </div>
-            <div class="stats-item">
-                <span>Active Particles:</span>
-                <span class="stats-value" id="activeParticles">30</span>
-            </div>
-        </div>
-
-        <div class="convergence-indicator">
-            <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 4px;">
-                <span>Convergence Progress</span>
-                <span class="stats-value" id="convergencePercent">0%</span>
-            </div>
-            <div class="convergence-bar">
-                <div class="convergence-fill" id="convergenceFill" style="width: 0%"></div>
-            </div>
-        </div>
-
-        <div class="legend">
-            <div class="legend-color" style="background: #4fc3f7;"></div>
-            <div>Current particles</div>
-            <div class="legend-color" style="background: #ffa726;"></div>
-            <div>Personal best positions</div>
-            <div class="legend-color" style="background: #66ff66; box-shadow: 0 0 10px #66ff66;"></div>
-            <div>Global best (optimum)</div>
-        </div>
-
-        <div class="separator"></div>
-
-        <div class="info-box">
-            <strong>How PSO Works:</strong><br>
-            Particles explore the search space with velocity. Each remembers its personal best position and is attracted to the global best found by any particle.
-            Velocity updates balance <em>inertia</em> (current direction), <em>cognitive</em> (personal best), and <em>social</em> (global best) components.
-        </div>
+<div id="world">
+  <canvas id="land" aria-hidden="true"></canvas>
+  <canvas id="ink" tabindex="0" role="img" aria-label="A mountain country under thick fog, seen from above. Tap the fog, or use the arrow keys and Enter, to sound the ground."></canvas>
+</div>
+<a class="back" href="../index.html">SwarmingLilMen</a>
+<div class="tools">
+  <button class="round" id="snd" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="ipause"><path d="M9 6v12M15 6v12"/></g><path id="iplay" d="M8 5.5v13l10.5-6.5z" hidden/></svg></button>
+  <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 5v4.5h4.5"/></svg></button>
+</div>
+<section class="hud" id="hud" aria-label="The search">
+  <div class="card" id="card">
+    <p class="line" id="line">Find the lowest valley. You have 8 lanterns.</p>
+    <p class="sub" id="sub">Tap the fog to sound the depth there.</p>
+    <div class="pips" id="pips" aria-hidden="true"></div>
+    <div class="stats" id="stats" hidden>
+      <div><b id="yn">8 soundings</b><span id="yl">You, lowest 412 m</span></div>
+      <div><b id="sn">2,300 soundings</b><span id="sl">The swarm, lowest 152 m</span></div>
     </div>
+    <div class="row">
+      <button class="pill main" id="go" type="button" hidden>Send the swarm</button>
+      <button class="pill tool" id="dig" type="button" aria-pressed="true" hidden>Dig a valley</button>
+      <button class="pill tool" id="rise" type="button" aria-pressed="false" hidden>Raise a hill</button>
+      <button class="pill" id="new" type="button">New country</button>
+      <button class="link" id="how" type="button">How it works</button>
+    </div>
+  </div>
+</section>
+<p class="sr" id="live" aria-live="polite"></p>
+<dialog id="sheet" aria-labelledby="sheet-h">
+  <h2 id="sheet-h">How it works</h2>
+  <p>Each of the 30 searchers follows one rule. It knows the height under its own feet, the lowest place it has itself stood, and the lowest place anyone has called out. At every step it keeps some of its speed and leans a little towards its own best place and a little towards the shared best, each lean scaled by a fresh random number.</p>
+  <p>Nobody gives the swarm a map or tells it where a valley is. It only sounds the ground, about once per searcher per step. You sound it eight times. The swarm needs far more, so this is not a fair race.</p>
+  <p id="sheet-fool"></p>
+  <p>Simplified here: the heights are invented, the inertia is fixed at 0.8, both pulls are 1.5, speed is capped at a fifth of the country, walls stop a searcher, and the swarm counts as settled when 24 of 30 are within a thirtieth of the country of the best place, or after 25 seconds.</p>
+  <p class="src">Sources: J. Kennedy and R. Eberhart, "Particle swarm optimization", Proceedings of ICNN'95, 1995, DOI 10.1109/ICNN.1995.488968. Y. Shi and R. Eberhart, "A modified particle swarm optimizer", IEEE International Conference on Evolutionary Computation, 1998, DOI 10.1109/ICEC.1998.699146.</p>
+  <form method="dialog"><button class="pill main" autofocus>Close</button></form>
+</dialog>
+<noscript><div class="nojs"><h1>Under the fog</h1>
+  <p>Find the lowest valley. You have 8 lanterns. Tap the fog to sound the ground, then watch a swarm of 30 searchers look for the same valley with a rule each one follows alone.</p>
+  <p>This page needs JavaScript to run. The swarm is a particle swarm optimiser (Kennedy and Eberhart, 1995, with the inertia weight of Shi and Eberhart, 1998). It uses far more soundings than you and is sometimes fooled by a second valley.</p></div></noscript>
+<script>
+"use strict";
+// MODEL START: the country, the swarm and the game, with no drawing in it, so tests can run it on its own.
+function seeded(text) {
+  let h = 1779033703 ^ String(text).length;
+  text = String(text);
+  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
 
-    <script>
-        // ============================================================================
-        // TEST FUNCTIONS
-        // ============================================================================
+const BASE_M = 400, SPAN_M = 1500;          // heights run 0..1 inside; the page shows metres
+const toMetres = h => Math.round(BASE_M + SPAN_M * h);
+const LANTERNS = 8, SWARM_N = 30;
+const ITER_SECONDS = .3, MIN_ITER = 50, MAX_ITER = 82;   // 15 to 24.6 s of searching
+const PSO = {w: .8, c1: 1.5, c2: 1.5, vmax: .2, settle: .03};   // Shi and Eberhart inertia, global best
+const FOOL_M = 40;                          // "fooled" means settling at least this many metres above the lowest point
+const SCULPT_STEP = 1 / 96, BRUSH = .055, SCULPT_DOWN = .25, SCULPT_UP = .35;   // how far the visitor can push the ground, in height units
+const FOOLED_ONE_IN = 5;                    // the tests measure it: about 1 country in this many fools the swarm
+const LAKE_RISE = .03;                     // the lake stands this far above the lowest ground
 
-        const testFunctions = {
-            sphere: {
-                name: 'Sphere',
-                bounds: { min: -5, max: 5 },
-                optimum: 0,
-                fn: (x, y) => x*x + y*y
-            },
-            rastrigin: {
-                name: 'Rastrigin',
-                bounds: { min: -5.12, max: 5.12 },
-                optimum: 0,
-                fn: (x, y) => 20 + x*x + y*y - 10*(Math.cos(2*Math.PI*x) + Math.cos(2*Math.PI*y))
-            },
-            ackley: {
-                name: 'Ackley',
-                bounds: { min: -5, max: 5 },
-                optimum: 0,
-                fn: (x, y) => {
-                    const a = 20;
-                    const b = 0.2;
-                    const c = 2 * Math.PI;
-                    return -a * Math.exp(-b * Math.sqrt(0.5 * (x*x + y*y))) -
-                           Math.exp(0.5 * (Math.cos(c*x) + Math.cos(c*y))) + a + Math.E;
-                }
-            },
-            rosenbrock: {
-                name: 'Rosenbrock',
-                bounds: { min: -2, max: 2 },
-                optimum: 0,
-                fn: (x, y) => (1-x)*(1-x) + 100*(y - x*x)*(y - x*x)
-            },
-            himmelblau: {
-                name: 'Himmelblau',
-                bounds: { min: -5, max: 5 },
-                optimum: 0,
-                fn: (x, y) => (x*x + y - 11)*(x*x + y - 11) + (x + y*y - 7)*(x + y*y - 7)
-            }
-        };
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function lat(ix, iy, s) {
+  let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + s | 0;
+  h = Math.imul(h ^ h >>> 13, 1274126177);
+  return ((h ^ h >>> 16) >>> 0) / 4294967296;
+}
+function vnoise(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = lat(ix, iy, s), b = lat(ix + 1, iy, s), c = lat(ix, iy + 1, s), d = lat(ix + 1, iy + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+// Gradient noise in [-1, 1]: smoother and less grid-bound than value noise, so ridges look like ridges.
+const GRAD = new Float64Array(32); for (let i = 0; i < 16; i++) { GRAD[2 * i] = Math.cos(i * Math.PI / 8); GRAD[2 * i + 1] = Math.sin(i * Math.PI / 8); }
+function gnoise(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+  const g00 = (lat(ix, iy, s) * 16 | 0) * 2, g10 = (lat(ix + 1, iy, s) * 16 | 0) * 2, g01 = (lat(ix, iy + 1, s) * 16 | 0) * 2, g11 = (lat(ix + 1, iy + 1, s) * 16 | 0) * 2;
+  const a = GRAD[g00] * fx + GRAD[g00 + 1] * fy, b = GRAD[g10] * (fx - 1) + GRAD[g10 + 1] * fy;
+  const c = GRAD[g01] * fx + GRAD[g01 + 1] * (fy - 1), e = GRAD[g11] * (fx - 1) + GRAD[g11 + 1] * (fy - 1);
+  return (a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v) * 1.4;
+}
+const ridged = (x, y, s) => 1 - Math.min(1, Math.abs(gnoise(x, y, s)) * 1.25);
 
-        // ============================================================================
-        // PARTICLE CLASS
-        // ============================================================================
+/** A country: smooth hills and basins, craggy ridges on the high ground, and a sculpt layer the visitor can push. */
+function createLand({seed = 1, aspect = 1.6, res = 512} = {}) {
+  const rnd = seeded("land" + seed);
+  const wide = Math.max(1, Math.min(2, aspect)), tall = Math.max(1, Math.min(2, 1 / aspect));
+  const bumps = [], mounts = [];
+  const add = (list, x, y, amp, sa, sb, th) => { const c = Math.cos(th), s = Math.sin(th); list.push({x, y, amp, c, s, ia: 1 / (2 * sa * sa), ib: 1 / (2 * sb * sb), reach2: 16 * Math.max(sa, sb) ** 2}); };
+  const sum = (list, x, y) => {
+    let h = 0;
+    for (let k = 0; k < list.length; k++) {
+      const b = list[k], dx = x - b.x, dy = y - b.y;
+      if (dx * dx + dy * dy > b.reach2) continue;
+      const u = b.c * dx + b.s * dy, v = -b.s * dx + b.c * dy;
+      h += b.amp * Math.exp(-(u * u * b.ia + v * v * b.ib));
+    }
+    return h;
+  };
+  // Mountains: a few broad masses that the ridges grow on.
+  const area = wide * tall, masses = Math.round(3 + 2 * rnd() + 1.5 * area);
+  for (let i = 0; i < masses; i++) {
+    const sa = .1 + .12 * rnd();
+    add(mounts, wide * (-.05 + 1.1 * rnd()), tall * (-.05 + 1.1 * rnd()), .6 + .6 * rnd(), sa, sa * (.45 + .5 * rnd()), Math.PI * rnd());
+  }
+  const at = () => [wide * (.06 + .88 * rnd()), tall * (.07 + .63 * rnd())];   // hollows stay out of the bottom third, where the page's words float
+  const lowSpot = (far) => {   // of a handful of places, the one with the least mountain under it
+    let best = null, bm = Infinity;
+    for (let i = 0; i < 14; i++) {
+      const p = at(), m = sum(mounts, p[0], p[1]);
+      if (m < bm && (!far || Math.hypot(p[0] - far[0], p[1] - far[1]) > .5)) { bm = m; best = p; }
+    }
+    return best || at();
+  };
+  // The lowest hollow, narrow and deep, and a decoy that is wider and a little shallower.
+  const lowAt = lowSpot(null), depth = .75 + .35 * rnd();
+  add(bumps, lowAt[0], lowAt[1], -depth, .05 + .04 * rnd(), .05 + .05 * rnd(), Math.PI * rnd());
+  const decoy = lowSpot(lowAt), shallow = .55 + .4 * rnd();
+  add(bumps, decoy[0], decoy[1], -depth * shallow, .1 + .07 * rnd(), .09 + .07 * rnd(), Math.PI * rnd());
+  for (let i = 0, n = 1 + Math.floor(2 * rnd()); i < n; i++) { const [x, y] = at(); add(bumps, x, y, -(.2 + .25 * rnd()), .06 + .05 * rnd(), .06 + .05 * rnd(), Math.PI * rnd()); }
+  const ns = Math.floor(rnd() * 1e6), rot = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
+  const rc = rot.map(Math.cos), rs = rot.map(Math.sin);   // the three turns, worked out once
+  const SPIN = new Float64Array(2), spin = (x, y, k) => { SPIN[0] = rc[k] * x - rs[k] * y; SPIN[1] = rs[k] * x + rc[k] * y; return SPIN; };
+  const ridge = (x, y) => {   // craggy ridges with soft hollows between them, finer detail only on the ridges
+    const wx = x + .26 * gnoise(x * 1.7 + 3, y * 1.7, ns + 1), wy = y + .26 * gnoise(x * 1.7, y * 1.7 + 9, ns + 2);
+    let p = spin(wx * 2.4, wy * 2.4, 0); const r1 = ridged(p[0], p[1], ns);
+    p = spin(wx * 5.3, wy * 5.3, 1); const r2 = ridged(p[0], p[1], ns + 7);
+    p = spin(wx * 11.6, wy * 11.6, 2); const r3 = ridged(p[0], p[1], ns + 13);
+    p = spin(wx * 25, wy * 25, 0); const r4 = ridged(p[0], p[1], ns + 29);
+    return .6 * r1 + .26 * r2 * (.3 + .7 * r1) + .1 * r3 * r1 + .04 * r4 * r1;
+  };
 
-        class Particle {
-            constructor(bounds) {
-                // Initialize position randomly
-                this.x = Math.random() * (bounds.max - bounds.min) + bounds.min;
-                this.y = Math.random() * (bounds.max - bounds.min) + bounds.min;
+  let lo = 0, inv = 1;
+  const rawAt = (x, y) => {
+    const m = sum(mounts, x, y);
+    return m * (.2 + .8 * ridge(x, y)) + sum(bumps, x, y);
+  };
 
-                // Initialize velocity randomly (small)
-                const velRange = (bounds.max - bounds.min) * 0.1;
-                this.vx = (Math.random() - 0.5) * velRange;
-                this.vy = (Math.random() - 0.5) * velRange;
+  const cell = Math.max(wide, tall) / res, nx = Math.ceil(wide / cell), ny = Math.ceil(tall / cell);
+  const sw = Math.ceil(wide / SCULPT_STEP) + 2, sh = Math.ceil(tall / SCULPT_STEP) + 2, sculpt = new Float32Array(sw * sh);
+  const sculptAt = (x, y) => {
+    const fx = Math.min(sw - 1.001, Math.max(0, x / SCULPT_STEP)), fy = Math.min(sh - 1.001, Math.max(0, y / SCULPT_STEP));
+    const ix = fx | 0, iy = fy | 0, u = fx - ix, v = fy - iy, o = iy * sw + ix;
+    return sculpt[o] * (1 - u) * (1 - v) + sculpt[o + 1] * u * (1 - v) + sculpt[o + sw] * (1 - u) * v + sculpt[o + sw + 1] * u * v;
+  };
+  const land = {wide, tall, seed, cell, nx, ny, sculpt, sw, sh, data: new Float32Array(nx * ny * 4), base: new Float32Array(nx * ny), dirty: null, bumps};
+  const shape = v => { const t = Math.max(0, v); return Math.pow(t, 1.45); };   // a monotone bend: more lowland, fewer high tops
+  land.height = (x, y) => shape((rawAt(x, y) - lo) * inv) + sculptAt(x, y);
+  land.metres = (x, y) => toMetres(land.height(x, y));
 
-                // Personal best
-                this.pBestX = this.x;
-                this.pBestY = this.y;
-                this.pBestFitness = Infinity;
+  // Bake: texel centre heights, then slope and curvature for the shader.
+  const {base, data} = land;
+  const bakeBase = () => {
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) base[j * nx + i] = rawAt((i + .5) * cell, (j + .5) * cell);
+    let mn = Infinity, mx = -Infinity;
+    for (let t = 0; t < base.length; t++) { if (base[t] < mn) mn = base[t]; if (base[t] > mx) mx = base[t]; }
+    lo = mn - .02 * (mx - mn); inv = 1 / ((mx - mn) * 1.02);
+  };
+  const refresh = (x0, y0, x1, y1) => {   // inclusive texel rectangle
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(nx - 1, x1); y1 = Math.min(ny - 1, y1);
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) data[(j * nx + i) * 4] = shape((base[j * nx + i] - lo) * inv) + sculptAt((i + .5) * cell, (j + .5) * cell);
+    const hh = (i, j) => data[(Math.min(ny - 1, Math.max(0, j)) * nx + Math.min(nx - 1, Math.max(0, i))) * 4];
+    for (let j = Math.max(0, y0 - 1); j <= Math.min(ny - 1, y1 + 1); j++) for (let i = Math.max(0, x0 - 1); i <= Math.min(nx - 1, x1 + 1); i++) {
+      const o = (j * nx + i) * 4, c = data[o];
+      data[o + 1] = (hh(i + 1, j) - hh(i - 1, j)) / (2 * cell);
+      data[o + 2] = (hh(i, j + 1) - hh(i, j - 1)) / (2 * cell);
+      data[o + 3] = (hh(i + 1, j) + hh(i - 1, j) + hh(i, j + 1) + hh(i, j - 1) - 4 * c) / (cell * cell);
+    }
+    const d = land.dirty;
+    land.dirty = d ? [Math.min(d[0], x0), Math.min(d[1], y0), Math.max(d[2], x1), Math.max(d[3], y1)] : [x0, y0, x1, y1];
+  };
+  bakeBase(); refresh(0, 0, nx - 1, ny - 1); land.dirty = [0, 0, nx - 1, ny - 1];
 
-                // Trail for visualization
-                this.trail = [];
-                this.maxTrailLength = 20;
-            }
+  /** Push the ground at (x, y) by `amount` (negative digs) with a soft round brush. */
+  land.push = (x, y, amount, radius = BRUSH) => {
+    const r = radius * 3, i0 = Math.max(0, Math.floor((x - r) / SCULPT_STEP)), i1 = Math.min(sw - 1, Math.ceil((x + r) / SCULPT_STEP));
+    const j0 = Math.max(0, Math.floor((y - r) / SCULPT_STEP)), j1 = Math.min(sh - 1, Math.ceil((y + r) / SCULPT_STEP));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = i * SCULPT_STEP - x, dy = j * SCULPT_STEP - y, o = j * sw + i;
+      sculpt[o] = Math.max(-SCULPT_DOWN, Math.min(SCULPT_UP, sculpt[o] + amount * Math.exp(-(dx * dx + dy * dy) / (2 * radius * radius))));
+    }
+    refresh(Math.floor((x - r) / cell) - 1, Math.floor((y - r) / cell) - 1, Math.ceil((x + r) / cell) + 1, Math.ceil((y + r) / cell) + 1);
+  };
+  land.clearSculpt = () => { sculpt.fill(0); refresh(0, 0, nx - 1, ny - 1); };
 
-            evaluate(fn) {
-                const fitness = fn(this.x, this.y);
-
-                // Update personal best
-                if (fitness < this.pBestFitness) {
-                    this.pBestX = this.x;
-                    this.pBestY = this.y;
-                    this.pBestFitness = fitness;
-                }
-
-                return fitness;
-            }
-
-            update(gBestX, gBestY, w, c1, c2, maxVel, bounds) {
-                // PSO velocity update equation
-                const r1 = Math.random();
-                const r2 = Math.random();
-
-                // Inertia component
-                this.vx = w * this.vx;
-                this.vy = w * this.vy;
-
-                // Cognitive component (personal best)
-                this.vx += c1 * r1 * (this.pBestX - this.x);
-                this.vy += c1 * r1 * (this.pBestY - this.y);
-
-                // Social component (global best)
-                this.vx += c2 * r2 * (gBestX - this.x);
-                this.vy += c2 * r2 * (gBestY - this.y);
-
-                // Clamp velocity
-                const velRange = (bounds.max - bounds.min) * maxVel;
-                this.vx = Math.max(-velRange, Math.min(velRange, this.vx));
-                this.vy = Math.max(-velRange, Math.min(velRange, this.vy));
-
-                // Update position
-                this.x += this.vx;
-                this.y += this.vy;
-
-                // Boundary handling (reflect)
-                if (this.x < bounds.min) {
-                    this.x = bounds.min;
-                    this.vx = -this.vx * 0.5;
-                }
-                if (this.x > bounds.max) {
-                    this.x = bounds.max;
-                    this.vx = -this.vx * 0.5;
-                }
-                if (this.y < bounds.min) {
-                    this.y = bounds.min;
-                    this.vy = -this.vy * 0.5;
-                }
-                if (this.y > bounds.max) {
-                    this.y = bounds.max;
-                    this.vy = -this.vy * 0.5;
-                }
-
-                // Update trail
-                this.trail.push({ x: this.x, y: this.y });
-                if (this.trail.length > this.maxTrailLength) {
-                    this.trail.shift();
-                }
-            }
+  /** The lowest ground: every low spot on the grid, polished by a small downhill search. */
+  land.lowest = () => {
+    const best = {x: 0, y: 0, h: Infinity};
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const o = (j * nx + i) * 4, c = data[o];
+      if (c > best.h + .06) continue;
+      let low = true;
+      for (let dj = -1; dj <= 1 && low; dj++) for (let di = -1; di <= 1; di++) {
+        if ((di || dj) && i + di >= 0 && i + di < nx && j + dj >= 0 && j + dj < ny && data[((j + dj) * nx + i + di) * 4] < c) { low = false; break; }
+      }
+      if (!low) continue;
+      let x = (i + .5) * cell, y = (j + .5) * cell, h = land.height(x, y), step = cell;
+      while (step > 1e-5) {
+        let moved = false;
+        for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) {
+          const px = Math.min(wide, Math.max(0, x + ax * step)), py = Math.min(tall, Math.max(0, y + ay * step)), ph = land.height(px, py);
+          if (ph < h) { x = px; y = py; h = ph; moved = true; }
         }
+        if (!moved) step /= 2;
+      }
+      if (h < best.h) { best.x = x; best.y = y; best.h = h; }
+    }
+    best.m = toMetres(best.h);
+    return best;
+  };
+  land.lake = () => land.lowest().h + LAKE_RISE;
+  return land;
+}
 
-        // ============================================================================
-        // GLOBAL STATE
-        // ============================================================================
+/** Particle swarm: Kennedy and Eberhart 1995, global best, with the Shi and Eberhart 1998 inertia weight. */
+function nextVelocity(v, x, own, best, r1, r2, p = PSO) {
+  const nv = p.w * v + p.c1 * r1 * (own - x) + p.c2 * r2 * (best - x);
+  return Math.max(-p.vmax, Math.min(p.vmax, nv));
+}
 
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
+/** A swarm that learns the ground only by calling `sound(x, y)` once per searcher per step. */
+function createSwarm(land, {seed = 1, n = SWARM_N, params = PSO} = {}) {
+  const rnd = seeded("swarm" + seed);
+  const x = new Float32Array(n), y = new Float32Array(n), vx = new Float32Array(n), vy = new Float32Array(n);
+  const ox = new Float32Array(n), oy = new Float32Array(n), ovx = new Float32Array(n), ovy = new Float32Array(n);
+  const px = new Float32Array(n), py = new Float32Array(n), pf = new Float32Array(n);
+  const s = {n, x, y, vx, vy, ox, oy, ovx, ovy, px, py, pf, gx: 0, gy: 0, gf: Infinity, iter: 0, soundings: 0, done: false, improved: false, spread: 1};
+  const track = [], trail = [new Float32Array(2 * n)];       // trail[k] holds every searcher's place after step k
+  s.track = track; s.trail = trail;
+  const sound = (xx, yy) => { s.soundings++; return land.height(xx, yy); };
+  s.sound = sound;
+  for (let i = 0; i < n; i++) {
+    x[i] = land.wide * rnd(); y[i] = land.tall * rnd();
+    vx[i] = params.vmax * (rnd() - .5); vy[i] = params.vmax * (rnd() - .5);
+    ox[i] = x[i]; oy[i] = y[i]; ovx[i] = vx[i]; ovy[i] = vy[i];
+    px[i] = x[i]; py[i] = y[i]; pf[i] = sound(x[i], y[i]);
+    if (pf[i] < s.gf) { s.gf = pf[i]; s.gx = x[i]; s.gy = y[i]; }
+    trail[0][2 * i] = x[i]; trail[0][2 * i + 1] = y[i];
+  }
+  track.push([s.gx, s.gy, s.gf, 0]);
+  const dist = new Float32Array(n);
+  // How far the 24th nearest of 30 searchers is from the best place: a few loners in another valley do not keep the swarm from settling.
+  const measure = () => { for (let i = 0; i < n; i++) dist[i] = Math.hypot(x[i] - s.gx, y[i] - s.gy); const sorted = dist.slice().sort(); return sorted[Math.floor(n * .8) - 1]; };
+  s.spread = measure();
+  s.step = () => {
+    if (s.done) return;
+    const bx = s.gx, by = s.gy;
+    for (let i = 0; i < n; i++) {
+      ox[i] = x[i]; oy[i] = y[i]; ovx[i] = vx[i]; ovy[i] = vy[i];
+      vx[i] = nextVelocity(vx[i], x[i], px[i], bx, rnd(), rnd(), params);
+      vy[i] = nextVelocity(vy[i], y[i], py[i], by, rnd(), rnd(), params);
+      x[i] += vx[i]; y[i] += vy[i];
+      if (x[i] < 0) { x[i] = 0; vx[i] = 0; } else if (x[i] > land.wide) { x[i] = land.wide; vx[i] = 0; }
+      if (y[i] < 0) { y[i] = 0; vy[i] = 0; } else if (y[i] > land.tall) { y[i] = land.tall; vy[i] = 0; }
+    }
+    s.improved = false;
+    const row = new Float32Array(2 * n);
+    for (let i = 0; i < n; i++) {   // every searcher sounds its own ground; only then is the best called out
+      const f = sound(x[i], y[i]);
+      if (f < pf[i]) { pf[i] = f; px[i] = x[i]; py[i] = y[i]; }
+      row[2 * i] = x[i]; row[2 * i + 1] = y[i];
+    }
+    for (let i = 0; i < n; i++) if (pf[i] < s.gf) { s.gf = pf[i]; s.gx = px[i]; s.gy = py[i]; s.improved = true; }
+    trail.push(row);
+    s.iter++;
+    if (s.improved) track.push([s.gx, s.gy, s.gf, s.iter]);
+    s.spread = measure();
+    if (s.iter >= MAX_ITER || (s.iter >= MIN_ITER && s.spread < params.settle)) s.done = true;
+  };
+  return s;
+}
 
-        const config = {
-            particleCount: 30,
-            inertia: 0.7,
-            cognitive: 1.5,
-            social: 1.5,
-            maxVel: 0.2,
-            currentFunction: 'rastrigin'
-        };
+/** One country, one visitor, one swarm. Phases: probe (lanterns), search, reveal. */
+function createGame({seed = 1, aspect = 1.6, res = 512} = {}) {
+  const land = createLand({seed, aspect, res});
+  const game = {land, seed, phase: "probe", lanterns: [], swarm: null, runs: 0, verdict: null};
+  game.sound = (x, y) => {
+    if (game.phase !== "probe" || game.lanterns.length >= LANTERNS || x < 0 || y < 0 || x > land.wide || y > land.tall) return null;
+    const h = land.height(x, y), l = {x, y, h, m: toMetres(h)};
+    game.lanterns.push(l);
+    return l;
+  };
+  /** The searchers as they wait before the first step: the same places `launch` starts from. */
+  game.preview = () => createSwarm(land, {seed: seed + ":1"});
+  game.launch = () => {
+    game.runs++; game.phase = "search"; game.verdict = null;
+    game.swarm = createSwarm(land, {seed: seed + ":" + game.runs});
+  };
+  game.step = () => {
+    if (game.phase !== "search") return;
+    game.swarm.step();
+    if (game.swarm.done) game.finish();
+  };
+  game.finish = () => {
+    const s = game.swarm, low = land.lowest(), swarm = {x: s.gx, y: s.gy, h: s.gf, m: toMetres(s.gf)};
+    const yours = game.lanterns.reduce((a, l) => (!a || l.h < a.h ? l : a), null);
+    game.phase = "reveal";
+    game.verdict = {swarm, lowest: low, yours, soundings: s.soundings, yourSoundings: game.lanterns.length, iterations: s.iter,
+      fooled: swarm.m - low.m >= FOOL_M && Math.hypot(swarm.x - low.x, swarm.y - low.y) > .06, seconds: s.iter * ITER_SECONDS};
+  };
+  game.restart = () => { land.clearSculpt(); game.phase = "probe"; game.lanterns = []; game.swarm = null; game.verdict = null; game.runs = 0; };
+  game.sculpt = (x, y, amount) => { if (game.phase === "reveal") land.push(x, y, amount); };
+  return game;
+}
 
-        let particles = [];
-        let gBestX = 0;
-        let gBestY = 0;
-        let gBestFitness = Infinity;
-        let iterations = 0;
-        let isPaused = false;
-        let fitnessLandscape = null;
+// MODEL END
 
-        // ============================================================================
-        // INITIALIZATION
-        // ============================================================================
+const $ = id => document.getElementById(id);
+const ink = $("ink"), glc = $("land"), world = $("world"), ctx = ink.getContext("2d");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const query = new URLSearchParams(location.search);
+const SPEED = Math.max(.2, Math.min(8, +query.get("speed") || 1));   // for screenshots only
+const AMBER = "255,176,84";
 
-        function resizeCanvas() {
-            const narrow = window.matchMedia('(max-width: 760px)').matches;
-            const w = narrow ? document.documentElement.clientWidth : window.innerWidth - 360;
-            const h = narrow ? Math.round(Math.min(w * 1.15, 620)) : window.innerHeight;
-            if (narrow && canvas.width === w && canvas.height === h) return;
-            canvas.width = w;
-            canvas.height = h;
-            generateFitnessLandscape();
+// ---------- WebGL: the land, the light and the fog, in one pass ----------
+const VERT = `#version 300 es
+void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+const FRAG = `#version 300 es
+precision highp float;
+precision highp int;
+uniform sampler2D uH;      // height, slope x, slope y, curvature
+uniform sampler2D uM;      // r: lantern holes, g: burnt by the swarm, b: warm light
+uniform vec2 uRes, uOff, uDim, uTexN, uMapN, uLiftAt;
+uniform float uS, uCell, uMapCell, uT, uDay, uLift, uLake, uDpr, uPulse;
+uniform int uQ;
+out vec4 o;
+
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p, int n) {
+  float a = .5, s = 0., t = 0.;
+  for (int i = 0; i < 5; i++) { if (i >= n) break; s += a * noise(p); t += a; p = p * 2.03 + vec2(17.1, 9.3); a *= .5; }
+  return s / t;
+}
+float rd(vec2 p) { return 1. - abs(2. * noise(p) - 1.); }
+float crag(vec2 p) { return rd(p * 16.) * .5 + rd(p * 37. + 7.) * .3 + rd(p * 83. + 3.) * .2; }
+vec4 tex(ivec2 i) { return texelFetch(uH, clamp(i, ivec2(0), ivec2(uTexN) - 1), 0); }
+vec4 samp(vec2 w) {
+  vec2 t = w / uCell - .5, f = fract(t); ivec2 i = ivec2(floor(t));
+  return mix(mix(tex(i), tex(i + ivec2(1, 0)), f.x), mix(tex(i + ivec2(0, 1)), tex(i + ivec2(1, 1)), f.x), f.y);
+}
+
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 uv0 = px / uRes;
+  vec2 w = (px - uOff) / uS;
+  vec2 wc = clamp(w, vec2(0), uDim);
+  float outside = length(w - wc);
+  vec4 T = samp(wc);
+  float h = T.x;
+  vec3 m = texture(uM, wc / (uMapN * uMapCell)).rgb;
+
+  // Shape: a little hand-made wobble on the lines, a little grain on the crags.
+  float wob = (noise(w * 26.) - .5) * .0032 + (noise(w * 7. + 4.) - .5) * .006;
+  float hc = h + wob;
+  float high = smoothstep(.45, .9, h);
+  float c0 = crag(w), e = .0035;
+  vec2 gd = vec2(crag(w + vec2(e, 0.)) - c0, crag(w + vec2(0., e)) - c0) / e;
+  vec2 g = T.yz;
+  float slope = length(T.yz);
+  vec3 n = normalize(vec3(-g * .9, 1.));
+  float cur = clamp(T.w * .0016, -1., 1.);
+
+  // Light: moon from the upper left, then a low sun from the right.
+  vec3 L = normalize(mix(vec3(-.55, -.62, .6), vec3(.9, .34, .24), uDay));
+  float diff = smoothstep(.08, .95, dot(n, L) * .5 + .5);
+  vec3 sunc = mix(vec3(.50, .60, 1.1), vec3(1.2, .80, .52), uDay);
+  vec3 amb = mix(vec3(.20, .24, .46), vec3(.30, .29, .52), uDay);
+
+  // Ground: meadow, forest, heath, rock, snow.
+  vec3 meadow = mix(vec3(.15, .32, .36), vec3(.55, .74, .38), uDay);
+  vec3 forest = mix(vec3(.10, .22, .34), vec3(.30, .52, .36), uDay);
+  vec3 heath = mix(vec3(.24, .23, .42), vec3(.78, .66, .46), uDay);
+  vec3 rock = mix(vec3(.26, .25, .42), vec3(.44, .44, .56), uDay);
+  vec3 snow = mix(vec3(.55, .60, .86), vec3(1., .92, .90), uDay);
+  vec3 alb = mix(meadow, forest, smoothstep(.04, .2, h));
+  alb = mix(alb, heath, smoothstep(.22, .5, h + .05 * (noise(w * 9.) - .5)));
+  alb *= .88 + .24 * noise(w * 5. + 3.);
+  // A patchwork of fields on the gentle low ground.
+  vec2 fq = mat2(.9, -.42, .42, .9) * w * vec2(15., 12.); float fh = hash(floor(fq)), flat_ = (1. - smoothstep(.25, .6, slope)) * (1. - smoothstep(.1, .24, h)) * smoothstep(.03, .06, h);
+  alb = mix(alb, alb * mix(vec3(.82, .95, .9), vec3(1.2, 1.1, .8), fh), flat_ * .8 * smoothstep(.25, .45, fract(fq.x * 1.) + fh * .3));
+  alb = mix(alb, rock * (.85 + .3 * noise(w * 30.)), smoothstep(.9, 1.8, slope + (h - .4) * .5));
+  float snowline = .78 + .07 * (noise(w * 14.) - .5);
+  alb = mix(alb, snow, smoothstep(snowline, snowline + .06, h) * (1. - smoothstep(1.6, 3., slope)));
+  float shade = diff * (1. - .25 * max(cur, 0.)) + .10 * max(-cur, 0.);
+  vec3 col = alb * (amb + sunc * shade);
+
+  // The lake and its shore.
+  float lake = 1. - smoothstep(uLake - .0012, uLake + .0012, hc);
+  float beach = (1. - smoothstep(uLake + .001, uLake + .014, hc)) * (1. - lake);
+  col = mix(col, mix(vec3(.30, .28, .30), vec3(.80, .66, .52), uDay) * (amb + sunc * .7 * shade), beach * .55);
+  float depth = clamp((uLake - h) / .02, 0., 1.);
+  vec2 rp = w * 160. + vec2(uT * .35, -uT * .25);
+  float rip = noise(rp) * noise(rp * .6 + 5.);
+  vec3 sky = mix(vec3(.12, .16, .42), vec3(1., .66, .46), uDay);
+  vec3 wcol = mix(mix(vec3(.05, .30, .36), vec3(.01, .06, .17), depth), mix(vec3(.10, .50, .58), vec3(.03, .24, .42), depth), uDay);
+  wcol += sky * (.14 + .16 * rip);
+  wcol += mix(vec3(.5, .6, 1.), vec3(1., .85, .6), uDay) * pow(max(rip * 2.2 - .9, 0.), 2.) * (.25 + .45 * uDay);
+  wcol += vec3(1., .66, .3) * m.b * (.6 + 1.2 * rip) * (1. - uDay);
+  col = mix(col, wcol, lake);
+  col += mix(vec3(.5, .6, 1.), vec3(1., .78, .6), uDay) * .35 * smoothstep(.0035, 0., abs(hc - uLake - .0008)) * (1. - uDay * .4);
+
+  // Lantern light on the ground.
+  col += (alb * .6 + .09) * vec3(1., .66, .30) * m.b * (2.4 + 1.2 * diff) * (1. - uDay);
+
+  // Contour lines, drawn thin and a little uneven, every fifth one heavier.
+  float lv = hc * 40.;
+  float aa = max(fwidth(lv), 1e-4);
+  float lw = (.55 + .45 * noise(w * 38.)) * uDpr;
+  float d1 = abs(fract(lv - .5) - .5) / aa;
+  float l1 = (1. - smoothstep(lw * .5, lw * .5 + 1., d1));
+  float lv5 = lv / 5., aa5 = max(fwidth(lv5), 1e-4);
+  float d5 = abs(fract(lv5 - .5) - .5) / aa5;
+  float l5 = (1. - smoothstep(lw * .75, lw * .75 + 1.1, d5));
+  float lines = max(l1 * .6 * (1. - smoothstep(.05, .12, aa)), l5 * .85 * (1. - smoothstep(.1, .22, aa5))) * (1. - lake * .8);
+  vec3 inkc = mix(vec3(1., .74, .44), vec3(.30, .14, .30), uDay);
+  col = mix(col, inkc, lines * mix(.5, .5, uDay));
+
+  // Farm lights, in the gentle low ground.
+  vec2 fc = w / .05, id = floor(fc), fr = fract(fc);
+  float hh = hash(id);
+  vec2 jp = vec2(.28 + .44 * hash(id + 7.1), .28 + .44 * hash(id + 3.3));
+  vec4 Tc = samp(clamp((id + jp) * .05, vec2(0), uDim));
+  float ok = step(.62, hh) * step(.05, Tc.x) * step(Tc.x, .42) * step(length(Tc.yz), .8) * step(uLake + .02, Tc.x) * step(0., w.x) * step(w.x, uDim.x) * step(0., w.y) * step(w.y, uDim.y);
+  float dd = length(fr - jp) * .05 * uS / uDpr;
+  float farm = ok * (exp(-dd * dd / 1.5) + .3 * exp(-dd * dd / 30.)) * (.78 + .22 * sin(uT * 1.7 + hh * 60.)) * (1. - uDay);
+
+  // Fog: thick, slow and lit from one side, with the high peaks standing out of it.
+  int oct = uQ >= 3 ? 2 : (uQ >= 2 ? 3 : (uQ >= 1 ? 4 : 5));
+  vec2 dr = vec2(uT * .012, uT * .005);
+  float f1 = fbm(w * 1.4 + dr, oct);
+  vec2 p2 = w * 3.3 - vec2(uT * .017, -uT * .009) + f1 * .9;
+  float f2 = fbm(p2, oct);
+  float f2b = uQ >= 3 ? f2 : fbm(p2 + vec2(.035, .05) * vec2(-1., -1.), 3);
+  float f3 = uQ >= 3 ? f2 : noise(w * 8. + vec2(uT * .03, uT * .01) + f2 * 2.);
+  float op = clamp(.975 + .3 * (f1 - .5), 0., 1.);
+  op *= 1. - smoothstep(.62, .96, h + .09 * (f2 - .5));
+  float holeL = smoothstep(.08, .8, m.r + (f2 - .5) * .6 * smoothstep(0., .5, m.r));
+  float holeS = smoothstep(.1, .9, m.g + (f2 - .5) * .7 * smoothstep(0., .5, m.g)) * .8;
+  op *= (1. - holeL) * (1. - holeS);
+  float far = length(w - uLiftAt) / length(uDim);
+  float wave = clamp((uLift * 1.55 - far * .85) * 2.6 + (f2 - .5) * .9, 0., 1.);
+  op *= 1. - smoothstep(0., 1., wave);
+  op = mix(op, 1., smoothstep(.0, .12, outside) * (1. - wave * .5));
+  float bump = (f2b - f2) * 9.;
+  vec3 fogLo = mix(vec3(.07, .08, .26), vec3(.70, .44, .52), uDay);
+  vec3 fogHi = mix(vec3(.40, .42, .78), vec3(1., .80, .64), uDay);
+  vec3 fogV = mix(vec3(.30, .14, .50), vec3(.90, .56, .62), uDay);
+  vec3 fog = mix(fogLo, fogHi, smoothstep(.2, .9, f2 * .55 + f1 * .45 + bump * .35));
+  fog = mix(fog, fogV, .4 * smoothstep(.35, .8, f3) * (1. - smoothstep(.5, .7, f1)));
+  float ember = smoothstep(.45, 1., uv0.x) * (1. - uDay);
+  fog += vec3(1., .42, .22) * ember * (.10 + .07 * f2);
+  fog += vec3(1., .52, .16) * m.b * .5 + vec3(1., .62, .24) * pow(m.b, 2.) * .3;
+  col += vec3(1., .6, .28) * m.g * .22 * (1. - uDay);
+  vec3 res = mix(col, fog, op);
+  res += vec3(1., .72, .36) * farm * (1. - .62 * op);
+  float dl = length(w - uLiftAt);
+  res += vec3(.55, .85, .9) * exp(-dl * dl / .0030) * uDay * (1. - op) * .16 * smoothstep(0., 1., uLift * 3.);
+
+  // A quiet vignette, and a little noise so the dark blues do not band.
+  vec2 uv = uv0;
+  res *= 1. - .42 * pow(length((uv - .5) * vec2(1., .9)) * 1.25, 2.4);
+  res += (hash(px + uT) - .5) / 140.;
+  res += vec3(1., .55, .30) * uDay * (1. - uDay) * 0. + vec3(1., .62, .36) * smoothstep(.5, 1.1, uv.x) * uDay * .10;
+  res = res / (1. + res * .12);
+  o = vec4(pow(max(res, 0.), vec3(.9)), 1.);
+}
+`;
+const U = {};
+let gl = null, progOK = false, landTex = null, mapTex = null;
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function initGL() {
+  gl = glc.getContext("webgl2", {antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance"});
+  if (!gl) return false;
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  gl.useProgram(p);
+  for (const k of ["uH", "uM", "uRes", "uOff", "uDim", "uTexN", "uMapN", "uLiftAt", "uS", "uCell", "uMapCell", "uT", "uDay", "uLift", "uLake", "uDpr", "uPulse", "uQ"]) U[k] = gl.getUniformLocation(p, k);
+  landTex = gl.createTexture(); mapTex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, landTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mapTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.uniform1i(U.uH, 0); gl.uniform1i(U.uM, 1);
+  progOK = true;
+  return true;
+}
+function uploadLand(all) {
+  if (!gl || !landTex) return;
+  const land = game.land, d = land.dirty;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, landTex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  if (all || !d) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, land.nx, land.ny, 0, gl.RGBA, gl.FLOAT, land.data); }
+  else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, d[1], land.nx, d[3] - d[1] + 1, gl.RGBA, gl.FLOAT, land.data.subarray(d[1] * land.nx * 4, (d[3] + 1) * land.nx * 4));
+  land.dirty = null;
+}
+
+// ---------- state ----------
+let game = null, seedNow = 0, mode = "probe", paused = false, fogT = 0, ui = 0, day = 0, lift = 0, liftAt = {x: .5, y: .5};
+let acc = 0, timer = 0, speed = 1, pending = null, edited = false, showpiece = false, tool = -1, sculptAt = 0, lastPush = null, holdT = 0, resend = 0, lakeAt = 0, bestShown = Infinity;
+let lakeStale = false;
+let lantern = [];                      // {x, y, m, h, born}
+let idle = null;                       // the swarm waiting, for display only
+let cursor = {x: .8, y: .5, on: false, hover: false}, pointer = {down: false, id: -1};
+const view = {w: 1, h: 1, dpr: 1, S: 1, ox: 0, oy: 0};
+const QUAL = [{scale: 1, trail: 24}, {scale: .82, trail: 18}, {scale: .64, trail: 12}, {scale: .5, trail: 8}];
+let q = 0, ema = 16.7, qHold = 0, qClock = 0, qUpAt = 0, lastNow = 0, raf = 0;
+
+// the clear map: r = holes the lanterns burn, g = what the swarm has burnt, b = warm light this frame
+const MAPN = 224;
+let map = null, mapW = 0, mapH = 0, mapCell = 1;
+function initMap() {
+  const land = game.land; mapCell = Math.max(land.wide, land.tall) / MAPN; mapW = Math.ceil(land.wide / mapCell); mapH = Math.ceil(land.tall / mapCell);
+  map = new Uint8Array(mapW * mapH * 4);
+  if (gl) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mapTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, mapW, mapH, 0, gl.RGBA, gl.UNSIGNED_BYTE, map); }
+}
+function stamp(ch, x, y, r, v, add) {
+  const i0 = Math.max(0, Math.floor((x - r) / mapCell)), i1 = Math.min(mapW - 1, Math.ceil((x + r) / mapCell));
+  const j0 = Math.max(0, Math.floor((y - r) / mapCell)), j1 = Math.min(mapH - 1, Math.ceil((y + r) / mapCell)), r2 = r * r;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const dx = (i + .5) * mapCell - x, dy = (j + .5) * mapCell - y, d2 = (dx * dx + dy * dy) / r2;
+    if (d2 >= 1) continue;
+    const f = (1 - d2) * (1 - d2) * v * 255, o = (j * mapW + i) * 4 + ch;
+    map[o] = add ? Math.min(255, map[o] + f) : Math.max(map[o], f);
+  }
+}
+
+// ---------- layout ----------
+function layout() {
+  const r = world.getBoundingClientRect(); view.w = Math.max(1, r.width); view.h = Math.max(1, r.height);
+  view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!game) return;
+  const land = game.land;
+  view.S = Math.min(view.w / land.wide, view.h / land.tall);
+  view.ox = (view.w - view.S * land.wide) / 2; view.oy = (view.h - view.S * land.tall) / 2;
+  ink.width = Math.round(view.w * view.dpr); ink.height = Math.round(view.h * view.dpr);
+  sizeGL();
+}
+function sizeGL() {
+  let sc = view.dpr * QUAL[q].scale;
+  const px = view.w * view.h * sc * sc;
+  if (px > 2.4e6) sc *= Math.sqrt(2.4e6 / px);       // never more than about 2.4 million shaded pixels
+  glc.width = Math.max(2, Math.round(view.w * sc)); glc.height = Math.max(2, Math.round(view.h * sc)); view.gs = sc;
+}
+const toX = x => view.ox + x * view.S, toY = y => view.oy + y * view.S;
+const fromX = px => (px - view.ox) / view.S, fromY = py => (py - view.oy) / view.S;
+
+// ---------- sound: off until asked for ----------
+const audio = (() => {
+  let ac = null, master = null, on = false, windGain = null;
+  const steps = [0, 2, 4, 7, 9];
+  const pitch = h => { const k = Math.round(Math.max(0, Math.min(1, h)) * 10); return 98 * Math.pow(2, (Math.floor(k / 5) * 12 + steps[k % 5]) / 12); };
+  function tone(f, peak, attack, hold, type, at) {
+    const t = ac.currentTime + (at || 0), o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
+    o.type = type || "sine"; o.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = 1400;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + attack + hold);
+    o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t + attack + hold + .05);
+  }
+  return {
+    get on() { return on; },
+    toggle() {
+      if (!ac) {
+        const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
+        ac = new C(); master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination);
+        const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let a = 0;
+        for (let i = 0; i < n; i++) { a = a * .97 + (Math.random() - .5) * .3; d[i] = a; }
+        const s = ac.createBufferSource(), bp = ac.createBiquadFilter(); s.buffer = b; s.loop = true; bp.type = "bandpass"; bp.frequency.value = 360; bp.Q.value = .4;
+        windGain = ac.createGain(); windGain.gain.value = 0; s.connect(bp); bp.connect(windGain); windGain.connect(master); s.start();
+      }
+      on = !on;
+      if (on) ac.resume(); windGain.gain.setTargetAtTime(on ? .05 : 0, ac.currentTime, .4);
+      if (!on) setTimeout(() => { if (!on) ac.suspend(); }, 1200);
+      return on;
+    },
+    hide(h) { if (ac && on) { if (h) ac.suspend(); else ac.resume(); } },
+    lantern(h) { if (!on) return; const f = pitch(h); tone(f, .22, .02, 1.7); tone(f * 2, .04, .02, .9, "triangle"); },
+    best(h) { if (!on) return; tone(pitch(h) * 2, .05, .03, .7); },
+    sunrise(fooled) { if (!on) return; [196, fooled ? 233.1 : 246.9, 293.7, 392].forEach((f, i) => tone(f, .07, 2.2, 5, "sine", i * .25)); }
+  };
+})();
+
+// ---------- the game ----------
+function aspectNow() { return Math.max(.5, Math.min(2, view.w / view.h)); }
+function freshGame(seed) {
+  seedNow = seed; game = createGame({seed, aspect: aspectNow(), res: 384});
+  idle = game.preview(); initMap(); uploadLand(true); layout();
+  lantern = []; mode = "probe"; lift = 0; day = 0; acc = 0; edited = false; showpiece = false; bestShown = Infinity; speed = 1; tool = -1;
+  fogT = 30 + (seed % 97); pending = null; lastPush = null; trailN = 0;
+  const lo = game.land.lowest(); liftAt = lo; game.low = lo; lakeAt = 0;
+  hud();
+}
+function newCountry() {
+  const seed = Math.floor(Math.random() * 900000) + 1;
+  if (lift > .02 && mode !== "closing") { mode = "closing"; pending = seed; hud(); } else if (mode !== "closing") freshGame(seed);
+}
+function startAgain() {
+  if (lift > .02 && mode !== "closing") { mode = "closing"; pending = seedNow; hud(); } else if (mode !== "closing") freshGame(seedNow);
+}
+function sounding(x, y) {
+  const l = game.sound(x, y); if (!l) return false;
+  lantern.push({x: l.x, y: l.y, m: l.m, h: l.h, born: ui});
+  audio.lantern(l.h);
+  if (game.lanterns.length >= LANTERNS) { mode = "wait"; timer = 2.2; }
+  say(`Lantern ${game.lanterns.length}: ${l.m} metres.`);
+  hud();
+  return true;
+}
+function launch() {
+  if (mode !== "probe" && mode !== "wait" && mode !== "reveal" && mode !== "resend") return;
+  game.launch();
+  speed = game.runs > 1 ? 1.5 : 1; mode = "search"; acc = 0; bestShown = Infinity; trailN = 0; trailClock = 0;
+  const s = game.swarm; for (let i = 0; i < s.n; i++) pushTrail(i, s.x[i], s.y[i]);
+  say(game.runs > 1 ? "The swarm is out again." : "The swarm is searching.");
+  hud();
+}
+function finishSearch() {
+  const v = game.verdict; mode = "settle"; timer = 1.1;
+  game.low = v.lowest; liftAt = v.lowest;
+  audio.sunrise(v.fooled);
+  hud();
+}
+function updateLake() { const lo = game.land.lowest(); game.low = lo; liftAt = lo; }
+
+// ---------- words ----------
+const nf = n => n.toLocaleString("en-GB");
+const noun = (n, w) => `${nf(n)} ${w}${n === 1 ? "" : "s"}`;
+function say(t) { $("live").textContent = t; }
+function verdictText() {
+  const v = game.verdict; if (!v) return {};
+  const mine = v.yours;
+  const sub = [];
+  let line;
+  if (v.fooled) line = "The swarm was fooled. The lowest valley was over here.";
+  else line = `The swarm found the lowest valley, ${v.lowest.m} m.`;
+  if (mine && mine.m < v.swarm.m) sub.push("Your lowest lantern was lower than the swarm's.");
+  else if (v.fooled) sub.push(`It settled ${v.swarm.m - v.lowest.m} m too high.`);
+  else sub.push("Not a fair race: the swarm sounds the ground far more often.");
+  if (v.fooled) sub.push(`This happens in about 1 country in ${FOOLED_ONE_IN}.`);
+  return {line, sub: sub.join(" "), yn: mine ? noun(v.yourSoundings, "sounding") : "No lanterns", yl: mine ? `You, lowest ${mine.m} m` : "You", sn: noun(v.soundings, "sounding"), sl: `Swarm, lowest ${v.swarm.m} m`};
+}
+function hud() {
+  const card = $("card"), L = game.lanterns.length, left = LANTERNS - L, s = $("stats");
+  const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  const show = (id, on) => { $(id).hidden = !on; };
+  const pips = $("pips");
+  if (!pips.children.length) for (let i = 0; i < LANTERNS; i++) { const p = document.createElement("span"); p.className = "pip"; pips.append(p); }
+  Array.from(pips.children).forEach((p, i) => p.classList.toggle("used", i < L));
+  show("pips", mode === "probe" || mode === "wait");
+  card.classList.toggle("slim", false);
+  let slim = false;
+  if (mode === "probe" || mode === "closing" && !game.verdict) {
+    set("line", L === 0 ? "Find the lowest valley. You have 8 lanterns." : `Find the lowest valley. You have ${left} ${left === 1 ? "lantern" : "lanterns"} left.`);
+    set("sub", L === 0 ? "Tap the fog to sound the depth there." : "The number is the height of the ground. Lower is better.");
+    show("stats", false); show("go", L > 0); show("dig", false); show("rise", false);
+  } else if (mode === "wait") {
+    set("line", "That was your eighth lantern. Now the swarm goes out."); set("sub", "30 searchers. Each knows only the ground under its own feet.");
+    show("stats", false); show("go", true); show("dig", false); show("rise", false);
+  } else if (mode === "settle" || mode === "lift") {
+    set("line", "The swarm has settled."); set("sub", "Now the fog lifts.");
+    show("stats", true); show("go", false); show("dig", false); show("rise", false); liveStats();
+  } else if (mode === "search") {
+    set("line", game.runs > 1 ? "The swarm is out again." : "The swarm is searching.");
+    set("sub", game.runs > 1 ? "It does not know what you changed, only what it finds." : "Each light knows only its own ground, its own best place and the best place called out.");
+    show("stats", true); show("go", false); show("dig", false); show("rise", false); liveStats();
+  } else {
+    const t = verdictText();
+    set("line", t.line || ""); set("sub", t.sub || "");
+    set("yn", t.yn || ""); set("yl", t.yl || ""); set("sn", t.sn || ""); set("sl", t.sl || "");
+    show("stats", true); show("go", false); show("dig", mode === "reveal"); show("rise", mode === "reveal");
+    slim = mode === "reveal" && edited;
+    if (mode === "reveal" && !edited) $("sub").textContent += " Drag on the land to dig it or raise it.";
+  }
+  show("go", $("go").hidden === false);
+  card.classList.toggle("slim", slim);
+  $("dig").setAttribute("aria-pressed", String(tool < 0)); $("rise").setAttribute("aria-pressed", String(tool > 0));
+  if (mode === "reveal" && lastSaid !== game.runs + (game.verdict && game.verdict.fooled ? "f" : "o")) { lastSaid = game.runs + (game.verdict && game.verdict.fooled ? "f" : "o"); say($("line").textContent + " " + $("sub").textContent); }
+}
+let lastSaid = "";
+function liveStats() {
+  const v = game.swarm, mine = game.lanterns.reduce((a, l) => (!a || l.m < a ? l.m : a), 0);
+  const shown = mode === "search" ? Math.max(0, v.soundings - Math.round(v.n * (1 - Math.min(1, acc / ITER_SECONDS)))) : v.soundings;
+  const nn = noun(shown, "sounding"), you = game.lanterns.length ? `You, lowest ${mine} m` : "You";
+  const yours = game.lanterns.length ? noun(game.lanterns.length, "sounding") : "No lanterns";
+  if ($("yn").textContent !== yours) $("yn").textContent = yours;
+  if ($("yl").textContent !== you) $("yl").textContent = you;
+  if ($("sn").textContent !== nn) $("sn").textContent = nn;
+  const best = `Swarm, lowest ${toMetres(v.gf)} m`;
+  if ($("sl").textContent !== best) $("sl").textContent = best;
+}
+function setPaused(p) {
+  paused = p; $("pause").setAttribute("aria-label", p ? "Play" : "Pause"); $("iplay").hidden = !p; $("ipause").style.display = p ? "none" : "";
+}
+
+// ---------- trails ----------
+const TRMAX = 26;
+let trailX = new Float32Array(SWARM_N * TRMAX), trailY = new Float32Array(SWARM_N * TRMAX), trailN = 0, trailHead = 0, trailClock = 0;
+function pushTrail(i, x, y) { const k = trailHead % TRMAX; trailX[i * TRMAX + k] = x; trailY[i * TRMAX + k] = y; if (i === SWARM_N - 1) { trailHead++; trailN = Math.min(TRMAX, trailN + 1); } }
+const sxp = new Float32Array(SWARM_N), syp = new Float32Array(SWARM_N);
+function swarmAt(f) {   // Hermite curves through the steps, so searchers glide and keep their momentum
+  const s = game.swarm, f2 = f * f, f3 = f2 * f, h00 = 2 * f3 - 3 * f2 + 1, h10 = f3 - 2 * f2 + f, h01 = -2 * f3 + 3 * f2, h11 = f3 - f2;
+  for (let i = 0; i < s.n; i++) {
+    sxp[i] = h00 * s.ox[i] + h10 * s.ovx[i] + h01 * s.x[i] + h11 * s.vx[i];
+    syp[i] = h00 * s.oy[i] + h10 * s.ovy[i] + h01 * s.y[i] + h11 * s.vy[i];
+    sxp[i] = Math.max(0, Math.min(game.land.wide, sxp[i])); syp[i] = Math.max(0, Math.min(game.land.tall, syp[i]));
+  }
+}
+
+// ---------- the loop ----------
+function update(dt) {
+  ui += dt;
+  const sdt = paused ? 0 : dt;
+  if (!reduced || !paused) fogT += reduced ? 0 : sdt;
+  const land = game.land;
+  if (mode === "wait") { timer -= sdt; if (timer <= 0) launch(); }
+  else if (mode === "search") {
+    acc += sdt * speed * SPEED;
+    while (acc >= ITER_SECONDS) {
+      acc -= ITER_SECONDS;
+      if (game.swarm.done) { finishSearch(); break; }
+      const before = game.swarm.gf;
+      game.step();
+      if (game.swarm.gf < before) audio.best(game.swarm.gf);
+      if (game.swarm.done && game.phase === "reveal") { /* the last step still has to be played out */ }
+    }
+    if (mode === "search") {
+      swarmAt(Math.min(1, acc / ITER_SECONDS));
+      trailClock += sdt * speed * SPEED;
+      if (trailClock >= .065) { trailClock = 0; for (let i = 0; i < SWARM_N; i++) pushTrail(i, sxp[i], syp[i]); }
+      if (!lift || lift < 1) day = Math.min(.3, day + sdt * .006);
+      liveStats();
+    }
+  } else if (mode === "settle") {
+    swarmAt(1); timer -= sdt; if (timer <= 0) mode = "lift";
+  } else if (mode === "lift") {
+    swarmAt(1); lift = Math.min(1, lift + sdt / 7); day = Math.min(1, day + sdt / 6.5);
+    if (lift >= 1) { mode = "reveal"; hud(); }
+  } else if (mode === "closing") {
+    lift = Math.max(0, lift - dt / .9); day = Math.max(0, day - dt / .9);
+    if (lift <= 0) { const s = pending; pending = null; freshGame(s); }
+  } else if (mode === "resend") {
+    resend -= dt; if (resend <= 0 && !pointer.down) launch();
+  }
+  if (mode === "probe" || mode === "wait") day = Math.min(.12, game.lanterns.length * .012);
+  if (mode === "reveal" || mode === "resend") { swarmAt(1); }
+  if (mode === "probe" || mode === "wait" || mode === "closing") {
+    for (let i = 0; i < idle.n; i++) { sxp[i] = idle.x[i] + .004 * Math.sin(fogT * .9 + i * 2.3); syp[i] = idle.y[i] + .004 * Math.cos(fogT * .7 + i * 1.7); }
+  }
+  // holding a brush down keeps digging
+  if (pointer.down && (mode === "reveal" || mode === "resend" || (mode === "search" && lift >= 1)) && lastPush) {
+    holdT += dt; if (holdT > .09) { holdT = 0; brush(lastPush.x, lastPush.y, .024); }
+  }
+  if (lakeStale && ui - lakeAt > .15) { lakeAt = ui; lakeStale = false; updateLake(); }
+  fillMap(dt);
+}
+function fillMap(dt) {
+  const s = game.swarm, active = (mode === "search" || mode === "settle" || mode === "lift" || mode === "reveal" || mode === "resend") && s;
+  for (let o = 2; o < map.length; o += 4) map[o] = 0;                 // light is made fresh every frame
+  if (lift < 1) for (let o = 1; o < map.length; o += 4) if (map[o]) map[o] = Math.max(0, map[o] - dt * 9);   // the swarm's burn heals in about 30 s
+  for (const l of lantern) {
+    const k = Math.min(1, (ui - l.born) / .6), e = 1 - Math.pow(1 - k, 3), fl = .92 + .08 * Math.sin(ui * 7 + l.x * 40);
+    if (lift < 1) stamp(0, l.x, l.y, .11 * e, 1);
+    stamp(2, l.x, l.y, .17 * (.4 + .6 * e), fl * e * .95, true);
+  }
+  if (!active && idle) for (let i = 0; i < idle.n; i++) stamp(2, sxp[i], syp[i], .035, .12, true);
+  if (active) for (let i = 0; i < SWARM_N; i++) {
+    if (lift < 1) stamp(1, sxp[i], syp[i], .04, 1);
+    stamp(2, sxp[i], syp[i], .085, .5, true);
+  }
+  if (mode === "probe" && game.lanterns.length === 0 && cursor.hover) { /* the hover ring is drawn on the ink layer */ }
+}
+function brush(x, y, amount) {
+  const a = tool * amount;
+  game.land.push(x, y, a);
+  edited = true; lastPush = {x, y}; sculptAt = ui; lakeStale = true;
+  if (!$("card").classList.contains("slim")) hud();
+}
+
+function adapt(dt) {
+  ema += (dt * 1000 - ema) * .06; qClock += dt;
+  if (qClock < 1.2) return; qClock = 0;
+  if (ema > 22 && q < 3) { q++; qHold = 30; sizeGL(); }
+  else if (ema < 18.5 && q > 0 && qHold <= 0) { q--; qHold = 12; sizeGL(); }
+  qHold -= 1.2;
+}
+function draw() {
+  if (!gl || !progOK) return;
+  const land = game.land;
+  if (land.dirty) uploadLand(false);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mapTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, mapW, mapH, gl.RGBA, gl.UNSIGNED_BYTE, map);
+  gl.viewport(0, 0, glc.width, glc.height);
+  const g = view.gs / 1, lk = game.low ? game.low.h + LAKE_RISE : -1;
+  gl.uniform2f(U.uRes, glc.width, glc.height); gl.uniform2f(U.uOff, view.ox * g, view.oy * g); gl.uniform1f(U.uS, view.S * g);
+  gl.uniform2f(U.uDim, land.wide, land.tall); gl.uniform2f(U.uTexN, land.nx, land.ny); gl.uniform2f(U.uMapN, mapW, mapH);
+  gl.uniform2f(U.uLiftAt, liftAt.x, liftAt.y);
+  gl.uniform1f(U.uCell, land.cell); gl.uniform1f(U.uMapCell, mapCell); gl.uniform1f(U.uT, fogT); gl.uniform1f(U.uDay, ease(day)); gl.uniform1f(U.uLift, lift);
+  gl.uniform1f(U.uLake, lk); gl.uniform1f(U.uDpr, g); gl.uniform1f(U.uPulse, 0); gl.uniform1i(U.uQ, q);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  drawInk();
+}
+const ease = t => t * t * (3 - 2 * t);
+
+// ---------- the ink layer: lanterns, searchers, paths, words ----------
+const sprites = {};
+function sprite(name, rgb, size) {
+  const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"), r = size / 2, gr = x.createRadialGradient(r, r, 0, r, r, r);
+  gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.18, `rgba(${rgb},.55)`); gr.addColorStop(.5, `rgba(${rgb},.14)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  x.fillStyle = gr; x.fillRect(0, 0, size, size); sprites[name] = c;
+}
+function rr(x, y, w, h, r) {
+  if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function glow(name, x, y, r, a) { ctx.globalAlpha = a; ctx.drawImage(sprites[name], x - r, y - r, 2 * r, 2 * r); }
+function pill(text, x, y, o) {
+  ctx.font = `600 ${o.size || 13}px "National Park", system-ui, sans-serif`;
+  const w = ctx.measureText(text).width + 16, h = (o.size || 13) + 9;
+  x = Math.max(6 + w / 2, Math.min(view.w - 6 - w / 2, x)); y = Math.max(6, Math.min(view.h - h - 6, y));
+  ctx.fillStyle = o.bg || "rgba(10,12,40,.86)"; ctx.strokeStyle = o.edge || "rgba(255,255,255,.22)"; ctx.lineWidth = 1;
+  ctx.beginPath(); rr(x - w / 2, y, w, h, h / 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = o.fg || "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x, y + h / 2 + .5);
+}
+function paper(x, y, s, a) {     // a small paper lantern
+  ctx.globalAlpha = a; ctx.fillStyle = "#2a1424"; ctx.fillRect(x - s * .34, y - s * .62, s * .68, s * .12); ctx.fillRect(x - s * .24, y + s * .46, s * .48, s * .1);
+  const g = ctx.createLinearGradient(0, y - s * .5, 0, y + s * .5); g.addColorStop(0, "#fff3c4"); g.addColorStop(.55, "#ffc060"); g.addColorStop(1, "#ff8d3a");
+  ctx.fillStyle = g; ctx.beginPath(); rr(x - s * .42, y - s * .5, s * .84, s, s * .32); ctx.fill();
+  ctx.strokeStyle = "rgba(120,50,20,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y - s * .5); ctx.lineTo(x, y + s * .5); ctx.stroke();
+}
+function drawInk() {
+  const W = view.w, H = view.h; ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const dawn = ease(day), revealed = lift > .6;
+  const s = game.swarm, swarmOn = s && (mode === "search" || mode === "settle" || mode === "lift" || mode === "reveal" || mode === "resend");
+  // The swarm's path, once the fog has lifted.
+  if (swarmOn && lift > .3 && (mode === "lift" || (mode === "reveal" && !edited))) drawPaths(Math.min(1, (lift - .3) / .7));
+  // Lanterns of the visitor.
+  ctx.globalCompositeOperation = "lighter";
+  for (const l of lantern) {
+    const k = Math.min(1, (ui - l.born) / .55), e = 1 - Math.pow(1 - k, 3) * Math.cos(k * 9) , fl = .9 + .1 * Math.sin(ui * 6 + l.x * 50);
+    glow("warm", toX(l.x), toY(l.y), (34 + 10 * (1 - k)) * e * (1 - dawn * .5), (.95 - dawn * .5) * fl);
+  }
+  // Searchers and their trails.
+  if (swarmOn || (idle && (mode === "probe" || mode === "wait" || mode === "closing"))) {
+    const n = SWARM_N, tl = QUAL[q].trail, waiting = !swarmOn, a0 = waiting ? .5 : 1;
+    if (!waiting) {
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < Math.min(tl, trailN); k++) {
+          const idx = ((trailHead - 1 - k) % TRMAX + TRMAX) % TRMAX, f = 1 - k / tl;
+          glow("trail", toX(trailX[i * TRMAX + idx]), toY(trailY[i * TRMAX + idx]), 3 + 6 * f, .42 * f * f * (1 - dawn * .5));
         }
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const x = toX(sxp[i]), y = toY(syp[i]);
+      if (waiting) { glow("warm", x, y, 9 + 2 * Math.sin(fogT * 1.3 + i), a0 * .4); glow("core", x, y, 2.5, a0 * .5); continue; }
+      glow("warm", x, y, 15, .5 * (1 - dawn * .7)); glow("core", x, y, 4.5, .95 * (1 - dawn * .5));
+    }
+  }
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+  for (const l of lantern) {
+    const k = Math.min(1, (ui - l.born) / .4);
+    paper(toX(l.x), toY(l.y), 13 * Math.min(1, .5 + k), k);
+  }
+  ctx.globalAlpha = 1;
+  const best = game.lanterns.reduce((a, l) => (!a || l.m < a.m ? l : a), null);
+  for (const l of lantern) {
+    const k = Math.min(1, (ui - l.born - .2) / .35); if (k <= 0) continue;
+    ctx.globalAlpha = k; pill(`${l.m} m`, toX(l.x), toY(l.y) + 14, l === lantern[lantern.length - 1] || (best && l.m === best.m && mode !== "probe") ? {bg: "rgba(255,180,94,.96)", fg: "#1b1030", edge: "rgba(255,255,255,.4)"} : {});
+  }
+  ctx.globalAlpha = 1;
+  // Marks at sunrise.
+  if (mode === "reveal" || mode === "resend" || (mode === "lift" && lift > .6) || (mode === "search" && lift >= 1)) drawMarks(mode === "lift" ? (lift - .6) / .4 : 1);
+  // Invitation, hover and keyboard cursor.
+  if (mode === "probe" && game.lanterns.length === 0 && !cursor.hover && !cursor.on) {
+    const t = (ui % 2.4) / 2.4, x = toX(game.land.wide * .5), y = toY(game.land.tall * .4);
+    ctx.strokeStyle = `rgba(${AMBER},${.7 * (1 - t)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 14 + 40 * t, 0, 7); ctx.stroke();
+    ctx.fillStyle = `rgba(${AMBER},.9)`; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+  }
+  if (cursor.on || (cursor.hover && !pointer.down)) {
+    const x = toX(cursor.x), y = toY(cursor.y), r = (mode === "reveal" || mode === "resend" ? BRUSH * 1.7 : .105) * view.S;
+    ctx.strokeStyle = cursor.on ? "rgba(255,224,138,.95)" : "rgba(255,255,255,.55)"; ctx.lineWidth = cursor.on ? 2.5 : 1.5; ctx.setLineDash(cursor.on ? [] : [4, 5]);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    if (cursor.on) { ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x + 6, y); ctx.moveTo(x, y - 6); ctx.lineTo(x, y + 6); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+}
+function drawPaths(k) {   // each searcher's route as a soft curve, and the best place's route in bold
+  const s = game.swarm, n = s.trail.length, upto = Math.max(2, Math.floor(n * k)), low = game.low;
+  ctx.save();
+  if (low) { const lx = toX(low.x), ly = toY(low.y), lr = .075 * view.S; ctx.beginPath(); ctx.rect(0, 0, view.w, view.h); ctx.moveTo(lx + lr, ly); ctx.arc(lx, ly, lr, 0, 7, true); ctx.clip("evenodd"); }   // the lake stays clear
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(70,24,70,.16)"; ctx.lineWidth = 1; ctx.globalAlpha = Math.min(1, k * 1.5);
+  ctx.beginPath();
+  for (let i = 0; i < s.n; i++) {
+    let px = toX(s.trail[0][2 * i]), py = toY(s.trail[0][2 * i + 1]); ctx.moveTo(px, py);
+    for (let t = 1; t < upto; t++) {
+      const x = toX(s.trail[t][2 * i]), y = toY(s.trail[t][2 * i + 1]); ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); px = x; py = y;
+    }
+    ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  const tr = s.track;
+  ctx.beginPath(); let started = false;
+  for (let t = 0; t < tr.length; t++) { if (tr[t][3] > upto) break; const x = toX(tr[t][0]), y = toY(tr[t][1]); if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.strokeStyle = "rgba(255,246,222,.95)"; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = "rgba(110,36,66,.9)"; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.globalAlpha = 1; ctx.restore();
+}
+function drawMarks(k) {
+  const v = game.verdict || {}, low = game.low, s = game.swarm;
+  ctx.globalAlpha = Math.max(0, Math.min(1, k));
+  if (low) {
+    const x = toX(low.x), y = toY(low.y), p = (ui % 2.8) / 2.8;
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 10 + 30 * p, 0, 7); ctx.globalAlpha *= 1 - p; ctx.stroke(); ctx.globalAlpha = Math.max(0, Math.min(1, k));
+    pill(`Lowest ${toMetres(low.h)} m`, x, y - 40, {bg: "rgba(10,60,80,.92)", edge: "rgba(160,240,255,.6)"});
+  }
+  if (s && mode !== "search") {
+    const x = toX(s.gx), y = toY(s.gy);
+    ctx.fillStyle = "rgba(255,214,140,.95)"; ctx.strokeStyle = "rgba(90,30,60,.95)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke();
+    if (!low || Math.hypot(low.x - s.gx, low.y - s.gy) > .08) pill(`Swarm ${toMetres(s.gf)} m`, x, y + 14, {bg: "rgba(255,180,94,.96)", fg: "#1b1030"});
+  }
+  ctx.globalAlpha = 1;
+}
 
-        function generateFitnessLandscape() {
-            const resolution = 200;
-            const func = testFunctions[config.currentFunction];
-            const bounds = func.bounds;
+// ---------- input ----------
+function pointAt(e) { const r = ink.getBoundingClientRect(); return {x: fromX(e.clientX - r.left), y: fromY(e.clientY - r.top)}; }
+const inside = p => p.x >= 0 && p.y >= 0 && p.x <= game.land.wide && p.y <= game.land.tall;
+const canSculpt = () => mode === "reveal" || mode === "resend" || (mode === "search" && lift >= 1);
+function act(p) {
+  if (!inside(p)) return;
+  if (mode === "probe") sounding(p.x, p.y);
+  else if (canSculpt()) { beginSculpt(); brush(p.x, p.y, .07); }
+}
+function beginSculpt() { if (mode === "search" || mode === "reveal" || mode === "resend") { mode = "resend"; resend = 1.1; speed = 1.5; hudSculpt(); } }
+function hudSculpt() { $("line").textContent = "Changing the land. The swarm will go out again."; }
+ink.addEventListener("pointerdown", e => {
+  if (e.button > 0) return; cursor.on = false; ink.setPointerCapture(e.pointerId); pointer.down = true; pointer.id = e.pointerId; holdT = 0;
+  const p = pointAt(e); cursor.x = p.x; cursor.y = p.y; if (e.pointerType === "mouse") cursor.hover = true; act(p);
+  if (!canSculpt()) lastPush = null;
+});
+ink.addEventListener("pointermove", e => {
+  const p = pointAt(e); cursor.x = p.x; cursor.y = p.y; if (e.pointerType === "mouse") { cursor.hover = true; cursor.on = false; }
+  if (pointer.down && canSculpt() && inside(p)) {
+    if (!lastPush || Math.hypot(p.x - lastPush.x, p.y - lastPush.y) > .02) { beginSculpt(); resend = 1.1; brush(p.x, p.y, .034); }
+  }
+});
+const up = e => { pointer.down = false; if (mode === "resend") resend = Math.min(resend, .8); };
+ink.addEventListener("pointerup", up); ink.addEventListener("pointercancel", up);
+ink.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") cursor.hover = false; });
+ink.addEventListener("keydown", e => {
+  const stepk = (e.shiftKey ? .08 : .03), W = game.land.wide, Ht = game.land.tall; let used = true;
+  if (e.key === "ArrowLeft") cursor.x = Math.max(0, cursor.x - stepk); else if (e.key === "ArrowRight") cursor.x = Math.min(W, cursor.x + stepk);
+  else if (e.key === "ArrowUp") cursor.y = Math.max(0, cursor.y - stepk); else if (e.key === "ArrowDown") cursor.y = Math.min(Ht, cursor.y + stepk);
+  else if (e.key === "Enter" || e.key === " ") { cursor.on = true; if (!e.repeat || canSculpt()) act({x: cursor.x, y: cursor.y}); pointer.down = false; }
+  else if (e.key === "d" || e.key === "D") { tool = -1; hud(); } else if (e.key === "r" || e.key === "R") { tool = 1; hud(); }
+  else used = false;
+  if (used) { e.preventDefault(); if (e.key.startsWith("Arrow")) { cursor.on = true; cursor.hover = false; } }
+  if (e.key === "Enter" || e.key === " ") { if (canSculpt()) { resend = 1.1; } }
+});
+ink.addEventListener("focus", () => { if (!pointer.down) { cursor.on = true; cursor.hover = false; } });
+ink.addEventListener("blur", () => { cursor.on = false; });
+$("go").addEventListener("click", () => { if (mode === "probe" || mode === "wait") launch(); });
+$("new").addEventListener("click", newCountry);
+$("again").addEventListener("click", startAgain);
+$("how").addEventListener("click", () => $("sheet").showModal());
+$("dig").addEventListener("click", () => { tool = -1; hud(); });
+$("rise").addEventListener("click", () => { tool = 1; hud(); });
+$("pause").addEventListener("click", () => {
+  if (showpiece && paused) { setPaused(false); newCountry(); return; }
+  setPaused(!paused);
+});
+$("snd").addEventListener("click", () => { const on = audio.toggle(); $("snd").setAttribute("aria-pressed", String(!!on)); $("snd").setAttribute("aria-label", on ? "Sound on" : "Sound"); });
 
-            const landscape = ctx.createImageData(resolution, resolution);
-            const data = landscape.data;
+// ---------- start ----------
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  const dt = Math.min(.1, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
+  adapt(dt); update(dt); draw();
+}
+function setup() {
+  sprite("warm", "255,168,72", 96); sprite("core", "255,244,214", 32); sprite("trail", "255,150,60", 48);
+  if (!initGL()) { fail(); return; }
+  const seed = +query.get("seed") || Math.floor(Math.random() * 900000) + 1;
+  layout(); freshGame(seed);
+  new ResizeObserver(() => { layout(); }).observe(world);
+  glc.addEventListener("webglcontextlost", e => { e.preventDefault(); progOK = false; });
+  glc.addEventListener("webglcontextrestored", () => { initGL(); initMap(); uploadLand(true); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; audio.hide(true); }
+    else if (!raf) { lastNow = performance.now(); raf = requestAnimationFrame(frame); audio.hide(false); }
+  });
+  if (reduced) { // a finished picture first: someone has already searched this country
+    game.launch(); while (game.phase === "search") game.step();
+    mode = "reveal"; lift = 1; day = 1; game.low = game.verdict.lowest; liftAt = game.low; showpiece = true; setPaused(true);
+    const sw = game.swarm; swarmAt(1); trailN = 0; hud();
+    $("line").textContent = game.verdict.fooled ? "Here a swarm was fooled by a second valley." : "Here a swarm found the lowest valley.";
+    $("sub").textContent = "Press play to start a country of your own under the fog.";
+  }
+  lastNow = performance.now(); draw(); raf = requestAnimationFrame(frame);
+  document.fonts && document.fonts.ready.then(() => draw());
+}
+function fail() {
+  $("line").textContent = "This page needs WebGL2, and this browser does not offer it.";
+  $("sub").textContent = "A recent Chrome, Edge, Firefox or Safari will run it.";
+  for (const id of ["go", "dig", "rise", "new", "again", "pause", "snd"]) $(id).hidden = true;
+}
+$("sheet-fool").textContent = `The method cannot know about a valley it never visited. On this page, with these settings, it settles more than ${FOOL_M} metres too high in about 1 country in ${FOOLED_ONE_IN}.`;
+setup();
 
-            let minFitness = Infinity;
-            let maxFitness = -Infinity;
-
-            // First pass: find min/max for normalization
-            const fitnessValues = [];
-            for (let py = 0; py < resolution; py++) {
-                fitnessValues[py] = [];
-                for (let px = 0; px < resolution; px++) {
-                    const x = (px / resolution) * (bounds.max - bounds.min) + bounds.min;
-                    const y = (py / resolution) * (bounds.max - bounds.min) + bounds.min;
-                    const fitness = func.fn(x, y);
-                    fitnessValues[py][px] = fitness;
-                    minFitness = Math.min(minFitness, fitness);
-                    maxFitness = Math.max(maxFitness, fitness);
-                }
-            }
-
-            // Second pass: normalize and create heatmap
-            for (let py = 0; py < resolution; py++) {
-                for (let px = 0; px < resolution; px++) {
-                    const fitness = fitnessValues[py][px];
-                    const normalized = (fitness - minFitness) / (maxFitness - minFitness);
-
-                    const idx = (py * resolution + px) * 4;
-
-                    // Blue (low fitness/good) to Red (high fitness/bad)
-                    const hue = (1 - normalized) * 240; // 240 = blue, 0 = red
-                    const rgb = hslToRgb(hue / 360, 0.8, 0.3);
-
-                    data[idx] = rgb[0];
-                    data[idx + 1] = rgb[1];
-                    data[idx + 2] = rgb[2];
-                    data[idx + 3] = 255;
-                }
-            }
-
-            // Keep the heatmap in its own small canvas so it can be scaled onto the same
-            // rectangle that worldToScreen maps particles into.
-            const surface = document.createElement('canvas');
-            surface.width = resolution;
-            surface.height = resolution;
-            surface.getContext('2d').putImageData(landscape, 0, 0);
-            fitnessLandscape = surface;
-        }
-
-        function hslToRgb(h, s, l) {
-            let r, g, b;
-            if (s === 0) {
-                r = g = b = l;
-            } else {
-                const hue2rgb = (p, q, t) => {
-                    if (t < 0) t += 1;
-                    if (t > 1) t -= 1;
-                    if (t < 1/6) return p + (q - p) * 6 * t;
-                    if (t < 1/2) return q;
-                    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
-                    return p;
-                };
-                const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-                const p = 2 * l - q;
-                r = hue2rgb(p, q, h + 1/3);
-                g = hue2rgb(p, q, h);
-                b = hue2rgb(p, q, h - 1/3);
-            }
-            return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
-        }
-
-        function initParticles() {
-            const func = testFunctions[config.currentFunction];
-            particles = [];
-            gBestX = 0;
-            gBestY = 0;
-            gBestFitness = Infinity;
-            iterations = 0;
-
-            for (let i = 0; i < config.particleCount; i++) {
-                const p = new Particle(func.bounds);
-                particles.push(p);
-
-                const fitness = p.evaluate(func.fn);
-                if (fitness < gBestFitness) {
-                    gBestFitness = fitness;
-                    gBestX = p.x;
-                    gBestY = p.y;
-                }
-            }
-        }
-
-        function resetSwarm() {
-            initParticles();
-        }
-
-        function changeFunction() {
-            config.currentFunction = document.getElementById('functionSelect').value;
-            generateFitnessLandscape();
-            initParticles();
-        }
-
-        function togglePause() {
-            isPaused = !isPaused;
-            document.getElementById('pauseBtn').textContent = isPaused ? 'Resume' : 'Pause';
-        }
-
-        // ============================================================================
-        // COORDINATE TRANSFORMATION
-        // ============================================================================
-
-        function worldToScreen(x, y) {
-            const func = testFunctions[config.currentFunction];
-            const bounds = func.bounds;
-            const margin = 20;
-            const usableWidth = canvas.width - 2 * margin;
-            const usableHeight = canvas.height - 2 * margin;
-
-            const screenX = ((x - bounds.min) / (bounds.max - bounds.min)) * usableWidth + margin;
-            const screenY = ((y - bounds.min) / (bounds.max - bounds.min)) * usableHeight + margin;
-
-            return { x: screenX, y: screenY };
-        }
-
-        // ============================================================================
-        // ANIMATION LOOP
-        // ============================================================================
-
-        function animate() {
-            requestAnimationFrame(animate);
-
-            // Clear canvas
-            ctx.fillStyle = '#0a1520';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // Draw fitness landscape
-            if (fitnessLandscape) {
-                const margin = 20;
-                const usableWidth = canvas.width - 2 * margin;
-                const usableHeight = canvas.height - 2 * margin;
-                ctx.drawImage(fitnessLandscape, margin, margin, usableWidth, usableHeight);
-            }
-
-            if (!isPaused) {
-                // Update particles
-                const func = testFunctions[config.currentFunction];
-
-                for (let p of particles) {
-                    p.update(
-                        gBestX, gBestY,
-                        config.inertia,
-                        config.cognitive,
-                        config.social,
-                        config.maxVel,
-                        func.bounds
-                    );
-
-                    const fitness = p.evaluate(func.fn);
-                    if (fitness < gBestFitness) {
-                        gBestFitness = fitness;
-                        gBestX = p.x;
-                        gBestY = p.y;
-                    }
-                }
-
-                iterations++;
-            }
-
-            // Draw personal best positions
-            ctx.fillStyle = 'rgba(255, 167, 38, 0.4)';
-            for (let p of particles) {
-                const pos = worldToScreen(p.pBestX, p.pBestY);
-                ctx.beginPath();
-                ctx.arc(pos.x, pos.y, 4, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // Draw particle trails
-            for (let p of particles) {
-                if (p.trail.length < 2) continue;
-
-                ctx.strokeStyle = 'rgba(79, 195, 247, 0.3)';
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-
-                for (let i = 0; i < p.trail.length; i++) {
-                    const pos = worldToScreen(p.trail[i].x, p.trail[i].y);
-                    if (i === 0) {
-                        ctx.moveTo(pos.x, pos.y);
-                    } else {
-                        ctx.lineTo(pos.x, pos.y);
-                    }
-                }
-                ctx.stroke();
-            }
-
-            // Draw particles
-            for (let p of particles) {
-                const pos = worldToScreen(p.x, p.y);
-
-                ctx.fillStyle = '#4fc3f7';
-                ctx.strokeStyle = '#81d4fa';
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.arc(pos.x, pos.y, 5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-            }
-
-            // Draw global best (highlight!)
-            const gBestPos = worldToScreen(gBestX, gBestY);
-            ctx.fillStyle = '#66ff66';
-            ctx.strokeStyle = '#44dd44';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(gBestPos.x, gBestPos.y, 8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-
-            // Glow effect
-            ctx.shadowBlur = 20;
-            ctx.shadowColor = '#66ff66';
-            ctx.beginPath();
-            ctx.arc(gBestPos.x, gBestPos.y, 8, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-
-            // Update stats
-            const avgFitness = particles.reduce((sum, p) => sum + p.evaluate(testFunctions[config.currentFunction].fn), 0) / particles.length;
-            const optimum = testFunctions[config.currentFunction].optimum;
-            const convergence = Math.max(0, Math.min(100, 100 * (1 - Math.abs(gBestFitness - optimum) / Math.max(1, Math.abs(optimum) + 10))));
-
-            document.getElementById('iterations').textContent = iterations;
-            document.getElementById('globalBest').textContent = gBestFitness.toFixed(6);
-            document.getElementById('avgFitness').textContent = avgFitness.toFixed(6);
-            document.getElementById('activeParticles').textContent = particles.length;
-            document.getElementById('convergencePercent').textContent = convergence.toFixed(1) + '%';
-            document.getElementById('convergenceFill').style.width = convergence + '%';
-        }
-
-        // ============================================================================
-        // UI CONTROLS
-        // ============================================================================
-
-        function setupControls() {
-            // Particle count
-            const particleCountSlider = document.getElementById('particleCount');
-            const particleCountValue = document.getElementById('particleCountValue');
-            particleCountSlider.addEventListener('input', (e) => {
-                config.particleCount = parseInt(e.target.value);
-                particleCountValue.textContent = config.particleCount;
-
-                while (particles.length < config.particleCount) {
-                    const func = testFunctions[config.currentFunction];
-                    const p = new Particle(func.bounds);
-                    particles.push(p);
-                    p.evaluate(func.fn);
-                }
-                while (particles.length > config.particleCount) {
-                    particles.pop();
-                }
-            });
-
-            // Inertia
-            const inertiaSlider = document.getElementById('inertia');
-            const inertiaValue = document.getElementById('inertiaValue');
-            inertiaSlider.addEventListener('input', (e) => {
-                config.inertia = parseFloat(e.target.value);
-                inertiaValue.textContent = config.inertia.toFixed(2);
-            });
-
-            // Cognitive
-            const cognitiveSlider = document.getElementById('cognitive');
-            const cognitiveValue = document.getElementById('cognitiveValue');
-            cognitiveSlider.addEventListener('input', (e) => {
-                config.cognitive = parseFloat(e.target.value);
-                cognitiveValue.textContent = config.cognitive.toFixed(1);
-            });
-
-            // Social
-            const socialSlider = document.getElementById('social');
-            const socialValue = document.getElementById('socialValue');
-            socialSlider.addEventListener('input', (e) => {
-                config.social = parseFloat(e.target.value);
-                socialValue.textContent = config.social.toFixed(1);
-            });
-
-            // Max velocity
-            const maxVelSlider = document.getElementById('maxVel');
-            const maxVelValue = document.getElementById('maxVelValue');
-            maxVelSlider.addEventListener('input', (e) => {
-                config.maxVel = parseFloat(e.target.value);
-                maxVelValue.textContent = config.maxVel.toFixed(2);
-            });
-        }
-
-        // ============================================================================
-        // INITIALIZATION
-        // ============================================================================
-
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-        setupControls();
-        initParticles();
-        requestAnimationFrame(animate);
-    </script>
+</script>
 </body>
 </html>
