@@ -176,7 +176,7 @@ const mix = (a, b, k) => a + (b - a) * k, clamp = (v, lo, hi) => Math.max(lo, Ma
 const SHORE = .38;                                          // how much of the window is water
 const S = {
   bank: null, paused: reduced, lost: false, clock: 0, cssW: 1, cssH: 1, dpr: 1, quality: 0, awake: 0, frames: 0, sound: false, seed: params.get("seed") || "river", rounds: 0,
-  scale: 40, midX: 0, midY: 0, view: 0, follow: -1, dip: 0, glow: 0, lamps: [], lampAt: -9, idle: false, gaps: [], told: "", good: 0, seen: 0, eye: 0, rise: 0, sunk: 0, sinkAt: 0, tree: 0, picked: false, countAt: 0, shown: "", dots: []
+  scale: 40, midX: 0, midY: 0, view: 0, follow: -1, dip: 0, glow: 0, lamps: [], lampAt: -9, lampWall: -9e3, idle: false, gaps: [], told: "", good: 0, seen: 0, eye: 0, rise: 0, sunk: 0, sinkAt: 0, tree: 0, picked: false, countAt: 0, shown: "", dots: []
 };
 
 // ---- drawing -----------------------------------------------------------------------------------------------------------------
@@ -282,10 +282,12 @@ function createRenderer(target) {
   const size = (L, w, h) => { if (L.w === w && L.h === h) return; L.w = w; L.h = h; gl.bindTexture(gl.TEXTURE_2D, L.tex); if (L.kind) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, L.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, L.tex, 0); };
   const near = layer(false, false), far = layer(false, false), light = layer(half, true), stage = layer(false, false), into = L => { gl.bindFramebuffer(gl.FRAMEBUFFER, L ? L.fb : null); gl.viewport(0, 0, L ? L.w : target.width, L ? L.h : target.height); };
   const table = (parts, stride) => { const vao = gl.createVertexArray(), data = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, data); let off = 0; parts.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(i, 1); off += n * 4; }); return {vao, data, n: 0}; };
-  const nearLeaves = table([4, 4, 1], 36), farLeaves = table([4, 4, 1], 36), flies = table([4, 4], 32); let made = "", grown = null; gl.bindBuffer(gl.ARRAY_BUFFER, flies.data); gl.bufferData(gl.ARRAY_BUFFER, 1200 * 32, gl.DYNAMIC_DRAW);
+  const nearLeaves = table([4, 4, 1], 36), farLeaves = table([4, 4, 1], 36), flies = table([4, 4], 32); let made = "", grown = null, wooded = 0; gl.bindBuffer(gl.ARRAY_BUFFER, flies.data); gl.bufferData(gl.ARRAY_BUFFER, 1200 * 32, gl.DYNAMIC_DRAW);
   const place = p => { gl.uniform2f(p.u("mid"), S.midX, S.midY); gl.uniform2f(p.u("span"), S.cssW * (1 / S.scale), S.cssH * (1 / S.scale)); }, use = (p, ...layers) => { gl.useProgram(p.p); place(p); layers.forEach((L, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, L.tex); }); gl.activeTexture(gl.TEXTURE0); };
+  const fill = (T, list) => { T.n = Math.round(list.length * (1 / 9)); gl.bindBuffer(gl.ARRAY_BUFFER, T.data); gl.bufferData(gl.ARRAY_BUFFER, list, gl.STATIC_DRAW); };
   function paint() {
-    if (grown !== S.bank.trees) { grown = S.bank.trees; made = ""; const fill = (T, list) => { T.n = Math.round(list.length * (1 / 9)); gl.bindBuffer(gl.ARRAY_BUFFER, T.data); gl.bufferData(gl.ARRAY_BUFFER, list, gl.STATIC_DRAW); }; fill(nearLeaves, strokes(grown, "leaves", .21, 1)); fill(farLeaves, strokes(woods(Math.max(S.bank.half, S.cssW * .5 * (1 / shoreScale()))), "far", .20, .55)); }
+    if (grown !== S.bank.trees) { grown = S.bank.trees; made = ""; fill(nearLeaves, strokes(grown, "leaves", .21, 1)); wooded = 0; }
+    const need = Math.max(S.bank.half, S.cssW * .5 * (1 / shoreScale())); if (need > wooded) { wooded = need; made = ""; fill(farLeaves, strokes(woods(need), "far", .20, .55)); }
     const w = Math.min(2048, target.width), h = Math.round(target.height * w * (1 / target.width)), key = [w, h, S.midX, S.midY, S.scale].join(); if (key === made) return; made = key;
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(.5, .5, .2, 0);
     for (const [L, T, by] of [[near, nearLeaves, 1], [far, farLeaves, .5]]) { size(L, Math.round(w * by), Math.round(h * by)); into(L); gl.clear(gl.COLOR_BUFFER_BIT); use(stroke); gl.bindVertexArray(T.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, T.n); }
@@ -359,7 +361,7 @@ function notice(dt) {
   else if (S.told === "all" && S.clock > S.seen + 4.5) { S.told = "seen"; setHint("It was there all along.", "", 8000); say("There is a crocodile in the water. It was there all along.", true); }
   else if (S.told === "tap" && B.share > .55) { S.told = "half"; setHint("More than half are with you.", "Keep the beat."); say("More than half are with you. Keep the beat.", true); }
   else if ((S.told === "tap" || S.told === "half") && !S.idle && S.clock - S.lampAt > 6) { S.idle = true; setHint("Tap the trees.", "About once a second."); }
-  else if (S.told === "seen" && B.together < .6) { S.told = "tap"; S.seen = 0; setHint("They are losing the beat.", "Show it to them again.", 7000); say("They are losing the beat. Show it to them again.", true); }
+  else if (S.told === "seen" && B.together < .6) { S.told = "tap"; S.seen = 0; S.idle = true; setHint("They are losing the beat.", "Show it to them again.", 7000); say("They are losing the beat. Show it to them again.", true); }
 }
 
 // ---- what you can do ---------------------------------------------------------------------------------------------------------
@@ -368,7 +370,7 @@ function stuck() { if (S.lost || travel) return true; if (S.paused) { setHint("T
 const ripple = (x, y) => { S.lamps.push({x, y, wet: true, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); };
 /** Shows the lamp once, at a place in the trees. Never more than five times in three seconds: with the flashes that keeps the window below three a second. */
 function shine(x, y) {
-  if (stuck() || S.clock - S.lampAt < .6) return; const gap = S.clock - S.lampAt; S.lampAt = S.clock; S.idle = false; S.lamps.push({x, y, wet: false, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); if (S.follow >= 0) S.dots.push({c: S.bank.clock[S.follow], at: S.clock, lamp: true}); const near = S.bank.lamp(x, y); sound.lamp(); wake(); if (S.follow >= 0) return;
+  if (stuck() || S.clock - S.lampAt < .6 || performance.now() - S.lampWall < 600) return; S.lampWall = performance.now(); const gap = S.clock - S.lampAt; S.lampAt = S.clock; S.idle = false; S.lamps.push({x, y, wet: false, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); if (S.follow >= 0) S.dots.push({c: S.bank.clock[S.follow], at: S.clock, lamp: true}); const near = S.bank.lamp(x, y); sound.lamp(); wake(); if (S.follow >= 0) return;
   S.gaps = gap < 3 ? [...S.gaps.slice(-2), gap] : []; const pace = S.gaps.length > 2 ? S.gaps.reduce((s, q) => s + q, 0) * (1 / 3) : 0;
   if (near < 5 && S.told !== "all" && S.told !== "seen") { setHint("Too far from them.", "Tap a tree."); say("Too far from them. Tap a tree."); }
   else if (S.told === "") { S.told = "tap"; setHint("They answered.", "Again, about once a second."); say("They answered. Again, about once a second."); }
@@ -386,11 +388,11 @@ canvas.addEventListener("keydown", e => {
   if (k === "enter") { if (once) shineNext(); } else if ((k === "arrowleft" || k === "arrowright") && S.follow < 0) { S.picked = true; S.tree = (S.tree + (k === "arrowleft" ? n - 1 : 1)) % n; say(`Tree ${S.tree + 1} of ${n}.`); } else if (k === "f") { if (once) followOne(); } else if (k === " ") { if (once) setPaused(!S.paused); } else used = false;
   if (used) e.preventDefault();
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && S.follow >= 0 && !sheet.open) { e.preventDefault(); followOne(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.follow >= 0 && !sheet.open) { e.preventDefault(); leaveOne(false); } });
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
 function setPaused(p) { S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p); wake(); }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
-$("again").addEventListener("click", () => { if (S.lost) return; if (S.follow >= 0 || travel) leaveOne(true); S.rounds++; begin(); say("Started again. Each firefly keeps its own beat."); });
+$("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; if (S.follow >= 0 || travel) { S.follow = -1; S.dots = []; followBtn.textContent = "Follow one"; dipTo(begin); } else begin(); say("Started again. Each firefly keeps its own beat."); });
 const sheet = $("sheet"); $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 const soundBtn = $("sound");
 soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
