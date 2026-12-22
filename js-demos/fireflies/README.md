@@ -14,16 +14,16 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL 2 
   cribellata* of New Guinea, which flashes about once a second, a light sets the clock back to its start (Buck and
   others, 1981). Here it moves the clock only part of the way, and it can hurry it too. The page says so.
 - **What the page says** about the beat it has measured in the clocks on the screen: how many are on one beat, that more
-  than half are, that all are, that they are losing it.
+  than half are, that they keep one, that they are losing it.
 - **The surprise** is drawn, not modelled.
 - **Controls:** tap a tree, or "Shine". "Follow one" goes close to a single firefly and draws its clock, with a
   dot for each flash it sees. Keyboard: Enter shines the lamp, left and right choose the tree, F follows one, Escape
   goes back, Space pauses. Sound is off until you turn it on.
 - **Flashing light:** each firefly flashes about once a second and the lamp works at most once in 0.6 seconds. Measured
-  in Chrome over ten seconds at 390 and 1280 pixels, with all on one beat and the lamp as fast as it goes, no part of the
-  window made more than 2.5 flashes in a second (a flash being a rise and fall of a tenth in relative luminance, as in
+  in Chrome over ten seconds at 390 and 1280 pixels, no part of the window made more than 1.5 flashes in a
+  second with all on one beat, or 2.5 with the lamp as fast as it goes (a flash being a rise and fall of a tenth in relative luminance, as in
   WCAG 2.3.1, whose limit is three). It has not been through a dedicated photosensitivity tool.
-- **Reduced motion:** the page opens paused, flashes are dimmer and fade more slowly, and views change at once.
+- **Reduced motion:** the page opens paused, flashes are dimmer and fade more slowly, and the view changes without a fade.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own and check what the page
 states.

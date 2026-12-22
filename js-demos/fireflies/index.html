@@ -135,7 +135,7 @@ function createBank({half = 12, count = 700, seed = "river"} = {}) {
   }
   // They sit still, so who watches whom is worked out once: each picks up to MOST lights from those within sight.
   for (let i = 0; i < count; i++) watchers.push([]);
-  const links = new Uint8Array(count);
+  const links = new Uint8Array(count), reach = Math.min(FIREFLY.lamp, half * .36);
   for (let i = 0; i < count; i++) {
     const near = []; for (let j = 0; j < count; j++) if (j !== i && (x[i] - x[j]) ** 2 + (y[i] - y[j]) ** 2 < FIREFLY.sees * FIREFLY.sees) near.push(j);
     for (let k = 0; k < FIREFLY.most && near.length; k++) { const at = Math.floor(rand() * near.length); watchers[near[at]].push(i); near[at] = near[near.length - 1]; near.pop(); links[i]++; }
@@ -145,7 +145,7 @@ function createBank({half = 12, count = 700, seed = "river"} = {}) {
   const bank = {
     n: count, half, trees, x, y, tree, clock, beat, since, links, start, watch, lit, time: 0, together: 0, share: 0, phase: 0,
     /** A lamp shown once. Near it clocks jump most of the way to a flash, far off only a little. Gives how many were moved most of the way. */
-    lamp(px, py) { let k = 0; for (let i = 0; i < count; i++) { const d = ((x[i] - px) ** 2 + (y[i] - py) ** 2) * (1 / (FIREFLY.lamp * FIREFLY.lamp)), s = FIREFLY.faint + (.92 - FIREFLY.faint) * Math.exp(-d); if (s > .5) k++; nudge(i, -turn(clock[i]) * s); } return k; },
+    lamp(px, py) { let k = 0; for (let i = 0; i < count; i++) { const d = ((x[i] - px) ** 2 + (y[i] - py) ** 2) * (1 / (reach * reach)), s = FIREFLY.faint + (.92 - FIREFLY.faint) * Math.exp(-d); if (s > .5) k++; nudge(i, -turn(clock[i]) * s); } return k; },
     scatter() { for (let i = 0; i < count; i++) { clock[i] = rand(); since[i] = clock[i] * beat[i]; } bank.measure(); },
     step() {
       bank.time += STEP; lit.length = 0;
@@ -176,7 +176,7 @@ const mix = (a, b, k) => a + (b - a) * k, clamp = (v, lo, hi) => Math.max(lo, Ma
 const SHORE = .38;                                          // how much of the window is water
 const S = {
   bank: null, paused: reduced, lost: false, clock: 0, cssW: 1, cssH: 1, dpr: 1, quality: 0, awake: 0, frames: 0, sound: false, seed: params.get("seed") || "river", rounds: 0,
-  scale: 40, midX: 0, midY: 0, view: 0, follow: -1, dip: 0, glow: 0, lamps: [], lampAt: 0, gaps: [], told: "", good: 0, seen: 0, eye: 0, rise: 0, sunk: 0, sinkAt: 0, tree: 0, picked: false, countAt: 0, shown: "", dots: []
+  scale: 40, midX: 0, midY: 0, view: 0, follow: -1, dip: 0, glow: 0, lamps: [], lampAt: -9, idle: false, gaps: [], told: "", good: 0, seen: 0, eye: 0, rise: 0, sunk: 0, sinkAt: 0, tree: 0, picked: false, countAt: 0, shown: "", dots: []
 };
 
 // ---- drawing -----------------------------------------------------------------------------------------------------------------
@@ -285,7 +285,7 @@ function createRenderer(target) {
   const nearLeaves = table([4, 4, 1], 36), farLeaves = table([4, 4, 1], 36), flies = table([4, 4], 32); let made = "", grown = null; gl.bindBuffer(gl.ARRAY_BUFFER, flies.data); gl.bufferData(gl.ARRAY_BUFFER, 1200 * 32, gl.DYNAMIC_DRAW);
   const place = p => { gl.uniform2f(p.u("mid"), S.midX, S.midY); gl.uniform2f(p.u("span"), S.cssW * (1 / S.scale), S.cssH * (1 / S.scale)); }, use = (p, ...layers) => { gl.useProgram(p.p); place(p); layers.forEach((L, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, L.tex); }); gl.activeTexture(gl.TEXTURE0); };
   function paint() {
-    if (grown !== S.bank.trees) { grown = S.bank.trees; made = ""; const fill = (T, list) => { T.n = Math.round(list.length * (1 / 9)); gl.bindBuffer(gl.ARRAY_BUFFER, T.data); gl.bufferData(gl.ARRAY_BUFFER, list, gl.STATIC_DRAW); }; fill(nearLeaves, strokes(grown, "leaves", .21, 1)); fill(farLeaves, strokes(woods(S.bank.half), "far", .20, .55)); }
+    if (grown !== S.bank.trees) { grown = S.bank.trees; made = ""; const fill = (T, list) => { T.n = Math.round(list.length * (1 / 9)); gl.bindBuffer(gl.ARRAY_BUFFER, T.data); gl.bufferData(gl.ARRAY_BUFFER, list, gl.STATIC_DRAW); }; fill(nearLeaves, strokes(grown, "leaves", .21, 1)); fill(farLeaves, strokes(woods(Math.max(S.bank.half, S.cssW * .5 * (1 / shoreScale()))), "far", .20, .55)); }
     const w = Math.min(2048, target.width), h = Math.round(target.height * w * (1 / target.width)), key = [w, h, S.midX, S.midY, S.scale].join(); if (key === made) return; made = key;
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(.5, .5, .2, 0);
     for (const [L, T, by] of [[near, nearLeaves, 1], [far, farLeaves, .5]]) { size(L, Math.round(w * by), Math.round(h * by)); into(L); gl.clear(gl.COLOR_BUFFER_BIT); use(stroke); gl.bindVertexArray(T.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, T.n); }
@@ -306,7 +306,7 @@ function createRenderer(target) {
 /** Trees behind the bank. They carry no fireflies. */
 function woods(half) { const r = seeded("woods"), list = []; for (let x = -half * 1.3; x < half * 1.3; x += 1.0 + r() * .8) { const tall = 2.2 + r() * 2.6, clumps = []; for (let k = 0; k < 7; k++) clumps.push({x: x + (r() - .5) * 2, y: .3 + tall * r(), r: .6 + r() * .5}); list.push({x, tall, wide: .8, clumps}); } return list; }
 let R = null; const drawable = () => { try { R = params.get("webgl") === "0" ? null : createRenderer(canvas); } catch (err) { console.warn(String(err)); R = null; } };
-const wide = () => S.cssW > S.cssH, shoreScale = () => S.cssW * (.5 / S.bank.half);
+const wide = () => S.cssW > S.cssH, shoreScale = () => Math.min(S.cssW * (.5 / S.bank.half), S.cssH * (1 - SHORE) * (1 / 9.2));
 /** Where the crocodile lies. The window decides how long it looks and how far down it is. */
 function beast() { const k = 1 / shoreScale(), long = wide() ? Math.min(S.cssW * .40, 560) : S.cssW * .80; return {x: S.cssW * (wide() ? .16 : .02) * k, y: -S.cssH * SHORE * (wide() ? .30 : .27) * k, long: long * k}; }
 const ringData = new Float32Array(16); function rings() { ringData.fill(0); S.lamps.slice(-4).forEach((l, i) => { const t = S.clock - l.at, k = i * 4; if (!l.wet || t > 3) return; ringData[k] = l.x; ringData[k + 1] = l.y; ringData[k + 2] = t * 2.2; ringData[k + 3] = (1 - t * (1 / 3)) * .9; }); return ringData; }
@@ -333,9 +333,9 @@ function adapt(ms) {
 }
 function sharpen() { S.dpr = dprFor(); if (R) R.resize(S.cssW, S.cssH, S.dpr); }
 function frame(now) {
-  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
+  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .25); last = now; S.frames++; if (!S.paused) adapt(ms);
   if (travel) moveView(dt); if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !travel) return;
-  if (!S.paused) { acc += dt; let n = 0; while (acc >= STEP && n < 7) { S.bank.step(); acc -= STEP; n++; S.clock += STEP; watchOne(); sound.hear(); } if (acc >= STEP) acc = 0; notice(n * STEP); }
+  if (!S.paused) { acc += dt; let n = 0; while (acc >= STEP && n < 16) { S.bank.step(); acc -= STEP; n++; S.clock += STEP; watchOne(); sound.hear(); } if (acc >= STEP) acc = 0; notice(n * STEP); }
   draw();
 }
 function play() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
@@ -355,9 +355,10 @@ function notice(dt) {
   const B = S.bank; if ((S.countAt -= dt) <= 0) { S.countAt = .5; tally(); }
   S.good = B.together > .9 ? S.good + dt : 0; S.rise = ease(S.rise, S.seen && !S.sinkAt ? 1 : 0, dt * .4); S.eye = ease(S.eye, S.rise > .8 ? 1 : 0, dt * 1.6); S.sunk = ease(S.sunk, S.sinkAt ? 1 : 0, dt * .45); if (S.sinkAt && S.clock > S.sinkAt + 14) S.sinkAt = 0;
   if (S.follow >= 0 || travel) return;
-  if (S.good > 2.2 && S.told !== "all" && S.told !== "seen") { S.told = "all"; setHint("All on one beat.", "Now there is light enough to see by."); say("All on one beat. Now there is light enough to see by.", true); S.seen = S.clock; sound.all(); }
+  if (S.good > 2.2 && S.told !== "all" && S.told !== "seen") { S.told = "all"; setHint("They keep one beat.", "Now there is light enough to see by."); say("They keep one beat. Now there is light enough to see by.", true); S.seen = S.clock; sound.all(); }
   else if (S.told === "all" && S.clock > S.seen + 4.5) { S.told = "seen"; setHint("It was there all along.", "", 8000); say("There is a crocodile in the water. It was there all along.", true); }
   else if (S.told === "tap" && B.share > .55) { S.told = "half"; setHint("More than half are with you.", "Keep the beat."); say("More than half are with you. Keep the beat.", true); }
+  else if ((S.told === "tap" || S.told === "half") && !S.idle && S.clock - S.lampAt > 6) { S.idle = true; setHint("Tap the trees.", "About once a second."); }
   else if (S.told === "seen" && B.together < .6) { S.told = "tap"; S.seen = 0; setHint("They are losing the beat.", "Show it to them again.", 7000); say("They are losing the beat. Show it to them again.", true); }
 }
 
@@ -367,7 +368,7 @@ function stuck() { if (S.lost || travel) return true; if (S.paused) { setHint("T
 const ripple = (x, y) => { S.lamps.push({x, y, wet: true, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); };
 /** Shows the lamp once, at a place in the trees. Never more than five times in three seconds: with the flashes that keeps the window below three a second. */
 function shine(x, y) {
-  if (stuck() || S.clock - S.lampAt < .6) return; const gap = S.clock - S.lampAt; S.lampAt = S.clock; S.lamps.push({x, y, wet: false, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); if (S.follow >= 0) S.dots.push({c: S.bank.clock[S.follow], at: S.clock, lamp: true}); const near = S.bank.lamp(x, y); sound.lamp(); wake(); if (S.follow >= 0) return;
+  if (stuck() || S.clock - S.lampAt < .6) return; const gap = S.clock - S.lampAt; S.lampAt = S.clock; S.idle = false; S.lamps.push({x, y, wet: false, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); if (S.follow >= 0) S.dots.push({c: S.bank.clock[S.follow], at: S.clock, lamp: true}); const near = S.bank.lamp(x, y); sound.lamp(); wake(); if (S.follow >= 0) return;
   S.gaps = gap < 3 ? [...S.gaps.slice(-2), gap] : []; const pace = S.gaps.length > 2 ? S.gaps.reduce((s, q) => s + q, 0) * (1 / 3) : 0;
   if (near < 5 && S.told !== "all" && S.told !== "seen") { setHint("Too far from them.", "Tap a tree."); say("Too far from them. Tap a tree."); }
   else if (S.told === "") { S.told = "tap"; setHint("They answered.", "Again, about once a second."); say("They answered. Again, about once a second."); }
@@ -375,20 +376,21 @@ function shine(x, y) {
 }
 canvas.addEventListener("pointerdown", e => {
   if (!e.isPrimary || e.button > 0 || travel) return; const [x, y] = toBank(e.offsetX, e.offsetY), b = beast();
-  if (S.follow < 0 && S.eye > .5 && !S.sinkAt && Math.abs(x - b.x) < b.long * .5 && Math.abs(y - b.y - b.long * .02) < Math.max(b.long * .07, 24 * (1 / S.scale))) { if (stuck()) return; S.sinkAt = S.clock; ripple(b.x - b.long * .2, b.y); sound.sink(); setHint("It has gone under.", "", 4000); say("The crocodile has gone under."); return; }
+  if (S.follow < 0 && S.eye > .5 && !S.sinkAt && Math.abs(x - b.x) < b.long * .5 && Math.abs(y - b.y - b.long * .02) < Math.max(b.long * .07, 24 * (1 / S.scale))) { if (stuck()) return; S.sinkAt = S.clock; S.told = "seen"; ripple(b.x - b.long * .2, b.y); sound.sink(); setHint("It has gone under.", "", 4000); say("The crocodile has gone under."); return; }
   if (y < 0 && !S.paused && !S.lost) ripple(x, y); shine(x, Math.max(.6, Math.abs(y)));
 });
 function shineNext() { if (S.follow >= 0) { shine(S.midX + .4, S.midY); return; } const n = S.bank.trees.length; if (!S.picked) S.tree = (S.tree + (n > 3 && n % 2 ? 2 : 1)) % n; const t = S.bank.trees[S.tree]; shine(t.x, t.tall * .62); }
 $("lamp").addEventListener("click", () => { S.picked = false; shineNext(); });
 canvas.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey || S.lost) return; const k = e.key.toLowerCase(), once = !e.repeat, n = S.bank.trees.length; let used = true;
-  if (k === "enter") { if (once) shineNext(); } else if ((k === "arrowleft" || k === "arrowright") && S.follow < 0) { S.picked = true; S.tree = (S.tree + (k === "arrowleft" ? n - 1 : 1)) % n; say(`Tree ${S.tree + 1} of ${n}.`); } else if (k === "f") { if (once) followOne(); } else if (k === "escape" && S.follow >= 0) followOne(); else if (k === " ") { if (once) setPaused(!S.paused); } else used = false;
+  if (k === "enter") { if (once) shineNext(); } else if ((k === "arrowleft" || k === "arrowright") && S.follow < 0) { S.picked = true; S.tree = (S.tree + (k === "arrowleft" ? n - 1 : 1)) % n; say(`Tree ${S.tree + 1} of ${n}.`); } else if (k === "f") { if (once) followOne(); } else if (k === " ") { if (once) setPaused(!S.paused); } else used = false;
   if (used) e.preventDefault();
 });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.follow >= 0 && !sheet.open) { e.preventDefault(); followOne(); } });
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
 function setPaused(p) { S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p); wake(); }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
-$("again").addEventListener("click", () => { if (S.lost) return; if (S.follow >= 0) leaveOne(true); S.rounds++; begin(); say("Started again. Each firefly keeps its own beat."); });
+$("again").addEventListener("click", () => { if (S.lost) return; if (S.follow >= 0 || travel) leaveOne(true); S.rounds++; begin(); say("Started again. Each firefly keeps its own beat."); });
 const sheet = $("sheet"); $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 const soundBtn = $("sound");
 soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
@@ -396,14 +398,14 @@ soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttr
 // ---- one firefly: a closer view, with its clock drawn round it -------------------------------------------------------------------
 const ring = $("ring"), pen = ring.getContext("2d"), followBtn = $("follow"); let travel = "", goingTo = null;
 /** The view changes in the dark: the picture dips, moves, and comes back. */
-function moveView(dt) { S.dip = ease(S.dip, travel === "out" ? 1 : 0, reduced ? 1 : dt * 3.4); if (travel === "out" && S.dip >= 1) { const go = goingTo; goingTo = null; if (go) go(); travel = "in"; } else if (travel === "in" && S.dip <= 0) travel = ""; }
-function dipTo(go) { goingTo = go; travel = "out"; wake(); }
+function moveView(dt) { S.dip = ease(S.dip, travel === "out" ? 1 : 0, dt * 3.4); if (travel === "out" && S.dip >= 1) { const go = goingTo; goingTo = null; if (go) go(); travel = "in"; } else if (travel === "in" && S.dip <= 0) travel = ""; }
+function dipTo(go) { if (reduced) { go(); wake(); return; } goingTo = go; travel = "out"; wake(); }
 function pickOne() { const B = S.bank; let best = 0, score = -1e9; for (let i = 0; i < B.n; i++) { const t = B.trees[B.tree[i]], q = B.links[i] - Math.abs(t.x) * .8 - Math.abs(B.y[i] - t.tall * .7) * 2 - Math.abs(B.x[i] - t.x) * 2 + (i * .618 % 1) * 3; if (q > score) { score = q; best = i; } } return best; }
 function followOne() {
   if (S.lost || travel) return; if (S.follow >= 0) { leaveOne(false); return; }
   S.follow = pickOne(); S.dots = []; followBtn.textContent = "Back"; hint.classList.add("quiet"); dipTo(() => { aim(); setHint("It flashes at the top.", "Each dot is a flash it saw."); }); say("One firefly, close up. It flashes when its clock comes round to the top. Each flash it sees moves its clock a little toward it. Escape goes back.");
 }
-function leaveOne(now) { S.follow = -1; S.dots = []; followBtn.textContent = "Follow one"; if (now) { travel = S.dip > 0 ? "in" : ""; goingTo = null; aim(); return; } dipTo(() => { aim(); if (S.told === "") setHint("Tap a tree. They answer."); else if (S.bank.together > .9) setHint("They keep one beat.", "", 5000); else setHint("Tap the trees.", "About once a second."); }); say("Back to the river."); }
+function leaveOne(now) { S.follow = -1; S.dots = []; followBtn.textContent = "Follow one"; if (now) { goingTo = null; if (reduced) travel = ""; else { S.dip = 1; travel = "in"; } aim(); return; } dipTo(() => { aim(); if (S.told === "") setHint("Tap a tree. They answer."); else if (S.bank.together > .9) setHint("They keep one beat.", "", 5000); else setHint("Tap the trees.", "About once a second."); }); say("Back to the river."); }
 followBtn.addEventListener("click", followOne);
 function watchOne() { if (S.follow < 0) return; const B = S.bank; for (const i of B.lit) for (let k = B.start[i]; k < B.start[i + 1]; k++) if (B.watch[k] === S.follow) S.dots.push({c: B.clock[S.follow], at: S.clock, lamp: false}); while (S.dots.length && S.clock - S.dots[0].at > 3) S.dots.shift(); }
 function dial() {
@@ -436,10 +438,10 @@ const sound = (() => {
 const halfFor = () => clamp(S.cssW * (1 / (S.cssH * (1 - SHORE))) * 5.1, 5.2, 16);
 /** Points the view at the river, or close to the followed firefly. */
 function aim() { const B = S.bank; if (S.follow >= 0) { S.scale = clamp(S.cssW * .2, 120, 300); S.midX = B.x[S.follow]; S.midY = B.y[S.follow] - S.cssH * .08 * (1 / S.scale); } else { S.scale = shoreScale(); S.midX = 0; S.midY = S.cssH * (.5 - SHORE) * (1 / S.scale); } wake(); }
-function begin() { const half = halfFor(); S.bank = createBank({half, count: Math.round(half * 66), seed: S.seed + S.rounds}); S.lamps = []; S.lampAt = S.clock - 9; S.gaps = []; S.told = ""; S.good = 0; S.seen = 0; S.eye = 0; S.rise = 0; S.sunk = 0; S.sinkAt = 0; S.tree = 0; S.picked = false; S.countAt = 0; acc = 0; sound.clear(); aim(); tally(); setHint("Tap a tree. They answer."); }
+function begin() { const half = halfFor(); S.bank = createBank({half, count: Math.round(half * 66), seed: S.seed + S.rounds}); S.idle = false; S.gaps = []; S.told = ""; S.good = 0; S.seen = 0; S.eye = 0; S.rise = 0; S.sunk = 0; S.sinkAt = 0; S.tree = 0; S.picked = false; S.countAt = 0; acc = 0; sound.clear(); aim(); tally(); setHint("Tap a tree. They answer."); }
 function resize() {
   const r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; S.cssW = r.width; S.cssH = r.height; sharpen(); if (!S.bank) return;
-  const want = halfFor(); if (want > S.bank.half * 1.35 || want < S.bank.half * .74) { if (S.follow >= 0) leaveOne(true); S.rounds++; begin(); say("The window changed shape, so this is a new stretch of river."); } else if (travel !== "out") aim(); if (!S.lost) draw();
+  const want = halfFor(); if (want > S.bank.half * 1.35 || want < S.bank.half * .74) { if (S.follow >= 0 || travel) leaveOne(true); S.rounds++; begin(); say("The window changed shape, so this is a new stretch of river."); } else if (travel !== "out") aim(); if (!S.lost) draw();
 }
 function onShow(yes) { $("nogl").hidden = yes; canvas.hidden = !yes; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = !yes; if (!yes) ring.hidden = true; }
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; stop(); sound.suspend(); canvas.style.opacity = "0"; ring.hidden = true; if (S.bank) { setHint("The picture went away.", "It comes back when your device returns it."); say("The picture went away. It comes back when your device returns it."); } });
