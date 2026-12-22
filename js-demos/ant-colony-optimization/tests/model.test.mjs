@@ -194,7 +194,16 @@ test("a tap on bare ground puts down a crumb, a crumb is eaten, and none lands i
   assert.equal(c.strokeAt(36, 30), c.strokes[0].id); assert.equal(c.strokeAt(10, 5), -1);
 });
 
+test("a change of floor leaves no wrong trips behind: those under way are not compared with the new floor", () => {
+  const c = createColony({seed: "turn", w: 135, h: 84, count: 570, layout: layout(135, 84, "market")}); run(c, 80);
+  c.resample(68, 30); const t0 = c.time; run(c, 25);
+  const late = c.trips(25, t0); assert.ok(late.length > 20, `${late.length} trips`);
+  // A trip that cannot be measured used to be written down as exactly 1, the shortest way: 297 of them in this run.
+  assert.equal(late.filter(v => v === 1).length, 0, "trips begun on the old floor were counted as the shortest way");
+});
+
 test("the numbers the page states are the numbers the model has", () => {
+  assert.ok(!/\$\("(bars|tri|waves|mute)"\)\.hidden/.test(html), "an SVG path has no hidden property: the icon would never change");
   assert.ok(html.includes("MODEL START") && html.includes("MODEL END"));
   const sheet = html.slice(html.indexOf('<dialog'), html.indexOf("</dialog>")); assert.ok(sheet.length > 500);
   const words = sheet.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;

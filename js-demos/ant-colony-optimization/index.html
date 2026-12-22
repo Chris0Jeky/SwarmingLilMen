@@ -417,8 +417,8 @@ function createColony(o = {}) {
       if (nav) {
         if ((nx - nest.x) ** 2 + (ny - nest.y) ** 2 < nr2) {
           if (lad) {
-            const shortest = colony.shortest(fromX[i], fromY[i]) - nest.r, at = colony.delivered++ % LOG;
-            tripAt[at] = time; tripLen[at] = walked[i]; tripBy[at] = shortest > 1 ? walked[i] / shortest : 1;
+            const shortest = fromX[i] < 0 ? 0 : colony.shortest(fromX[i], fromY[i]) - nest.r, at = colony.delivered++ % LOG;
+            tripAt[at] = time; tripLen[at] = walked[i]; tripBy[at] = fromX[i] < 0 ? 0 : shortest > 1 ? walked[i] / shortest : 1;
           }
           laden[i] = 0; back[i] = 0; clock[i] = 0; mark[i] = A.mark; walked[i] = 0; kind[i] = 0;
           setOut(i);
@@ -473,7 +473,7 @@ function createColony(o = {}) {
   /** The trips made in the last `seconds`, as the way walked over the shortest way there was when each was made. */
   colony.trips = (seconds = 40, since = -1e9) => {
     const out = [];
-    for (let k = 0; k < Math.min(LOG, colony.delivered); k++) if (tripAt[k] > time - seconds && tripAt[k] >= since) out.push(tripBy[k]);
+    for (let k = 0; k < Math.min(LOG, colony.delivered); k++) if (tripAt[k] > time - seconds && tripAt[k] >= since && tripBy[k] > 0) out.push(tripBy[k]);   // 0: the floor changed shape on the way, so it cannot be compared
     return out.sort((a, b) => a - b);
   };
   colony.detour = (seconds = 40, since = -1e9) => { const t = colony.trips(seconds, since); return t.length ? {n: t.length, median: t[t.length >> 1]} : {n: 0, median: 1}; };
@@ -498,7 +498,7 @@ function createColony(o = {}) {
     for (const s of stones) { s.x *= sx; s.y *= sy; s.r *= Math.min(sx, sy); }
     for (const s of strokes) for (let k = 0; k < s.pts.length; k += 2) { s.pts[k] *= sx; s.pts[k + 1] *= sy; }
     for (let i = 0; i < most; i++) { x[i] = lastX[i] = Math.min(w - 2, x[i] * sx); y[i] = lastY[i] = Math.min(h - 2, y[i] * sy); }
-    rebuildWalls(); evict();
+    fromX.fill(-1); rebuildWalls(); evict();
   };
   const L = o.layout;
   if (L) { nest.x = L.nest.x; nest.y = L.nest.y; for (const f of L.foods) colony.fruit(f.kind, f.x, f.y, f.amount, f.endless); for (const s of L.stones) stones.push({...s}); }
@@ -1253,13 +1253,13 @@ $("sound").addEventListener("click", () => {
   if (on && !sound) { say("Sound is not available in this browser."); return; }
   if (sound) sound.on(on);
   b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Sound on. Turn sound off" : "Sound off. Turn sound on");
-  $("waves").hidden = !on; $("mute").hidden = on;
+  $("waves").toggleAttribute("hidden", !on); $("mute").toggleAttribute("hidden", on);   // SVG has no hidden property
 });
 
 // ---- the three buttons, the sheet, and the rest
 function setRunning(on) {
   running = on; owed = 0; lastNow = performance.now();
-  const b = $("pause"); b.setAttribute("aria-label", on ? "Pause" : "Play"); $("bars").hidden = !on; $("tri").hidden = on;
+  const b = $("pause"); b.setAttribute("aria-label", on ? "Pause" : "Play"); $("bars").toggleAttribute("hidden", !on); $("tri").toggleAttribute("hidden", on);
   if (sound) { if (on) sound.resume(); else sound.suspend(); }
   if (on && colony && !drewOnce && !pen) setNote("Draw across the trail.");
   if (!on) dirty = true;
