@@ -930,14 +930,15 @@ function makeGrass(lay) {
 
 function fit(force) {
   const w = window.innerWidth, h = window.innerHeight;
-  if (!force && Math.abs(w - W) < 2 && Math.abs(h - H) < 2) return;
+  const same = Math.abs(w - W) < 2 && Math.abs(h - H) < 2;
+  if (!force && same) return;
+  if (!same) { if (pen) endStroke(); down = null; }            // a line being drawn ends here: the ground under the finger is about to move
   W = w; H = h;
   ratio = Math.min(2, window.devicePixelRatio || 1) * quality;
   canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
   if (!colony) return;
   const size = worldFor(W, H);
   if (Math.abs(size.w / colony.w - 1) > .14 || Math.abs(size.h / colony.h - 1) > .14) {
-    if (pen) endStroke(); down = null;                         // a line being drawn ends here: its last point is about to move
     cursor.x *= size.w / colony.w; cursor.y *= size.h / colony.h;
     colony.resample(size.w, size.h); wantAnts = antsFor(size.w, size.h); colony.setActive(Math.min(colony.active, wantAnts)); rocks = rocks.filter(q => q.stroke === 0 || colony.strokes.some(s => s.id === q.stroke)); syncRocks(); makeGrass({foods: colony.foods, later: [], lamp: colony.stones[0]}); scentFor = [0, 0]; }
   // The world fills the window edge to edge: it is scaled to cover, and the little that overhangs is cropped.
@@ -1026,7 +1027,7 @@ canvas.addEventListener("pointerup", release); canvas.addEventListener("pointerc
 let whereTimer = 0;
 function where() {
   const px = cursor.x, py = cursor.y, f = colony.foods.find(q => q.amount > 0 && Math.hypot(px - q.x, py - q.y) < radiusOf(q.amount) + 1);
-  if (colony.strokeAt(px, py, 1.6) >= 0) return "On a wall.";
+  if (!pen && colony.strokeAt(px, py, 1.6) >= 0) return "On a wall.";
   if (Math.hypot(px - colony.nest.x, py - colony.nest.y) < 3) return "On the nest.";
   if (f) return `On a ${f.kind}.`;
   let best = null, near = 1e9;
@@ -1070,13 +1071,14 @@ function setNote(text, quietAfter = 0, action = null) {
 function watchAgain() { if (phase !== "none") { phase = "none"; note.classList.add("quiet"); for (const b of note.querySelectorAll("button")) b.remove(); } }
 function letFade() {
   if (!colony) return;
-  colony.fade(); phase = "fading"; giveUpAt = colony.time + FADE + 75; setNote("The scent is fading. Watch for the short way.", 0); say("The scent is fading.");
+  colony.fade(); phase = "fading"; toldFaded = false; giveUpAt = colony.time + FADE + 75; setNote("The scent is fading. Watch for the short way.", 0); say("The scent is fading.");
 }
-let giveUpAt = 0;
+let giveUpAt = 0, toldFaded = false;
 /** Once a second: has the colony kept the long way after a wall came up? The numbers come from the ants' own trips. */
 function watch() {
   const now = colony.time; if (now < checkAt) return; checkAt = now + 1;
   const r = colony.afterLift();
+  if (phase === "fading" && !colony.fading && !toldFaded) { toldFaded = true; setNote("The scent has faded. Watch for the short way."); }
   if (phase === "fading" && now > giveUpAt) watchAgain();       // they never settled on the short way: look afresh
   if (!r) { if (phase === "locked") { phase = "none"; } return; }
   if (r.long && phase === "none") { phase = "locked"; setNote("The short way is open again, but most ants keep to the long way round.", 0, "Let the scent fade"); say("The short way is open again, but most ants keep to the long way round. A button lets the scent fade."); }
