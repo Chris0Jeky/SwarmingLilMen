@@ -1,822 +1,466 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Self-Propelled Particles (Vicsek Model) - SwarmingLilMen Demo</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            color: #e0e0e0;
-            overflow: hidden;
-            height: 100vh;
-            display: flex;
-        }
-
-        #canvas {
-            background: #0a0e14;
-            cursor: crosshair;
-            flex: 1;
-        }
-
-        .controls {
-            width: 340px;
-            background: rgba(20, 25, 35, 0.95);
-            padding: 20px;
-            overflow-y: auto;
-            box-shadow: -5px 0 20px rgba(0, 0, 0, 0.5);
-            border-left: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        h1 {
-            font-size: 18px;
-            margin-bottom: 5px;
-            color: #ff6b6b;
-            text-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
-        }
-
-        .subtitle {
-            font-size: 11px;
-            color: #888;
-            margin-bottom: 15px;
-            line-height: 1.4;
-        }
-
-        .control-group {
-            margin-bottom: 20px;
-            padding: 15px;
-            background: rgba(255, 255, 255, 0.03);
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
-
-        .control-group h3 {
-            font-size: 13px;
-            margin-bottom: 12px;
-            color: #ff9999;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .slider-container {
-            margin-bottom: 15px;
-        }
-
-        .slider-container:last-child {
-            margin-bottom: 0;
-        }
-
-        label {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-            font-size: 12px;
-            color: #bbb;
-        }
-
-        .value {
-            background: rgba(255, 107, 107, 0.2);
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-family: monospace;
-            font-size: 11px;
-            color: #ff6b6b;
-            min-width: 50px;
-            text-align: right;
-        }
-
-        input[type="range"] {
-            width: 100%;
-            height: 4px;
-            border-radius: 2px;
-            background: rgba(255, 255, 255, 0.1);
-            outline: none;
-            -webkit-appearance: none;
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #ff6b6b;
-            cursor: pointer;
-            box-shadow: 0 0 8px rgba(255, 107, 107, 0.6);
-        }
-
-        input[type="range"]::-moz-range-thumb {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #ff6b6b;
-            cursor: pointer;
-            border: none;
-            box-shadow: 0 0 8px rgba(255, 107, 107, 0.6);
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 10px;
-            background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            transition: all 0.3s;
-            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
-        }
-
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(255, 107, 107, 0.5);
-        }
-
-        button:active {
-            transform: translateY(0);
-        }
-
-        .radio-group {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .radio-container {
-            display: flex;
-            align-items: center;
-            cursor: pointer;
-            padding: 6px;
-            border-radius: 4px;
-            transition: background 0.2s;
-        }
-
-        .radio-container:hover {
-            background: rgba(255, 255, 255, 0.05);
-        }
-
-        .radio-container input[type="radio"] {
-            margin-right: 8px;
-            cursor: pointer;
-        }
-
-        .radio-container label {
-            cursor: pointer;
-            margin: 0;
-            font-size: 12px;
-        }
-
-        .stats {
-            font-size: 11px;
-            color: #888;
-            line-height: 1.6;
-        }
-
-        .stats-item {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 5px;
-        }
-
-        .stats-value {
-            color: #ff6b6b;
-            font-family: monospace;
-        }
-
-        .order-indicator {
-            margin-top: 10px;
-            padding: 10px;
-            background: rgba(255, 107, 107, 0.1);
-            border-radius: 6px;
-            border: 1px solid rgba(255, 107, 107, 0.2);
-        }
-
-        .order-bar {
-            width: 100%;
-            height: 20px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 4px;
-            overflow: hidden;
-            margin-top: 6px;
-        }
-
-        .order-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #c92a2a 0%, #ff6b6b 50%, #51cf66 100%);
-            transition: width 0.3s ease;
-        }
-
-        .separator {
-            height: 1px;
-            background: rgba(255, 255, 255, 0.1);
-            margin: 15px 0;
-        }
-
-        .preset-buttons {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-
-        .preset-buttons button {
-            margin-bottom: 0;
-            font-size: 11px;
-            padding: 8px;
-        }
-
-        .info-box {
-            background: rgba(255, 107, 107, 0.05);
-            border: 1px solid rgba(255, 107, 107, 0.2);
-            border-radius: 6px;
-            padding: 12px;
-            font-size: 11px;
-            line-height: 1.5;
-            color: #ccc;
-        }
-
-        .info-box strong {
-            color: #ff6b6b;
-        }
-        @media (max-width: 760px) {
-            body { flex-direction: column; overflow: auto; height: auto; }
-            #canvas { flex: none; display: block; width: 100%; }
-            .controls { width: auto; border-left: 0; box-shadow: none; overflow-y: visible; }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marching locusts: when a crowd picks one way · SwarmingLilMen</title>
+<meta name="description" content="A few locusts wander on the sand, each its own way. Add more until they all set off one way, though none of them leads.">
+<meta name="theme-color" content="#7a4a2c">
+<style>
+@font-face { font-family: "National Park"; src: url(../type/national-park.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url(../type/sofia-sans.woff2) format("woff2"); font-weight: 1 1000; font-display: swap }
+:root { color-scheme: dark;
+  --display: "National Park", system-ui, sans-serif; --body: "Sofia Sans", system-ui, sans-serif;
+  --night: #7a4a2c; --ink: #fff8ec; --muted: #ffeed6; --lamp: #ffb347; --lamp2: #ffd58a; --glass: rgba(52, 26, 16, .80); --edge: rgba(255, 214, 160, .55); --focus: #0b3f6b;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
+body { position: fixed; inset: 0 }
+canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: copy; outline: none; background: var(--night) }
+a, button { -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
+canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
+.veil { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(to bottom, rgba(62, 28, 14, .66), rgba(62, 28, 14, 0) 24%),
+  linear-gradient(to top, rgba(54, 24, 14, .78), rgba(54, 24, 14, 0) 30%) }
+.back, .title, .hint, .tools, .row { position: absolute; z-index: 2 }
+.back { z-index: 5 !important; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 16px); color: var(--muted); font: 500 .95rem var(--body); text-decoration: none; padding: 10px 6px 10px 0; min-height: 44px; display: inline-flex; align-items: center; text-shadow: 0 1px 8px #000 }
+.back:hover { color: #fff } .back::before { content: "\2039"; margin-right: .45em; font-size: 1.3em; line-height: 1 }
+.title { top: calc(var(--safe-t) + 52px); left: calc(var(--safe-l) + 16px); margin: 0; pointer-events: none; font: 700 clamp(2rem, 7.5vw, 3.1rem) / 1 var(--display); letter-spacing: -.02em; text-shadow: 0 2px 22px rgba(0, 0, 0, .85), 0 0 36px rgba(255, 150, 60, .28) }
+.title small { display: block; margin-top: .5rem; font: 450 clamp(.95rem, 3.4vw, 1.1rem) / 1.3 var(--body); letter-spacing: 0; color: var(--muted); text-shadow: 0 1px 10px #000 }
+.tools { top: calc(var(--safe-t) + 10px); right: calc(var(--safe-r) + 12px); display: flex; gap: 8px }
+.round { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); display: grid; place-items: center; padding: 0; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s, border-color .2s }
+.round:hover { background: rgba(92, 46, 24, .90); border-color: var(--lamp) } .round:active { transform: scale(.94) }
+.round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.round[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp2) }
+.hint { left: 0; right: 0; bottom: calc(var(--safe-b) + 84px); text-align: center; padding: 0 20px; pointer-events: none }
+.hint p { margin: 0; font: 650 clamp(1.45rem, 6vw, 2.25rem) / 1.12 var(--display); letter-spacing: -.01em; text-shadow: 0 2px 20px #000, 0 0 3px rgba(0, 0, 0, .9); transition: opacity .9s }
+.hint p + p { margin-top: .4rem; font: 450 clamp(1rem, 3.6vw, 1.2rem) / 1.3 var(--body); color: var(--muted) }
+.hint.quiet p { opacity: .0 }
+.row { left: 0; right: 0; bottom: calc(var(--safe-b) + 14px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 12px }
+.pill { min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); font: 560 1rem var(--body); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s, border-color .2s, box-shadow .4s }
+.pill:hover { border-color: var(--lamp); background: rgba(92, 46, 24, .90) } .pill:active { transform: scale(.97) }
+.pill.main { background: linear-gradient(#ffcf86, #ffab4d); color: #251305; border-color: #ffd9a0; font-weight: 680 }
+.pill.main:hover { background: linear-gradient(#ffe0a8, #ffbb66) }
+.pill[aria-pressed="true"] { border-color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp) }
+.pill.nudge { animation: nudge 2.4s ease-in-out 3 }
+@keyframes nudge { 50% { box-shadow: 0 0 0 7px rgba(255, 179, 90, .3), 0 0 26px rgba(255, 179, 90, .55) } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.gone { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; padding: 28px; text-align: center; background: radial-gradient(ellipse at 50% 40%, #7a4426, #2c160e 70%) }
+.gone h2 { margin: 0 0 .6rem; font: 700 clamp(1.8rem, 6vw, 2.6rem) / 1.1 var(--display) } .gone p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+dialog { width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--edge); border-radius: 18px; background: #3a2015; color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, .7) }
+dialog::backdrop { background: rgba(2, 4, 10, .72) }
+dialog .sheet { padding: 22px 22px 18px; overflow: auto; max-height: calc(100dvh - 42px) }
+dialog h2 { margin: 0 0 .6rem; font: 700 1.6rem / 1.1 var(--display) }
+dialog p { margin: 0 0 .8rem; font-size: 1.02rem; line-height: 1.5 }
+dialog h3 { margin: 1.1rem 0 .3rem; font: 650 1rem var(--display); color: var(--lamp2) }
+dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 }
+dialog .pill { margin-top: .4rem }
+.noscript { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 28px; text-align: center; background: #2c160e }
+.noscript h2 { margin: 0 0 .6rem; font: 700 2rem / 1.1 var(--display) } .noscript p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+@media (min-width: 900px) { .title { left: calc(var(--safe-l) + 28px) } .back { left: calc(var(--safe-l) + 28px) } .tools { right: calc(var(--safe-r) + 24px) } .row { gap: 12px } }
+@media (max-width: 420px) { .pill { padding: 0 14px; font-size: .95rem } .row { gap: 6px } }
+@media (prefers-reduced-motion: reduce) { .pill.nudge { animation: none } .hint p { transition: none } }
+@media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
+.pill[aria-disabled="true"] { opacity: .45; cursor: default }
+:focus-visible { outline-color: #fff; box-shadow: 0 0 0 6px var(--focus) } canvas#world:focus-visible { outline: 3px solid #fff; outline-offset: -3px } .veil { z-index: 0 }
+@media (max-width: 360px) { .row { gap: 5px } .pill { padding: 0 8px; font-size: .88rem } .hint p:first-child { font-size: 1.12rem } }
+@media (max-height: 460px) { .hint { bottom: calc(var(--safe-b) + 66px) } }
+</style>
 </head>
 <body>
-    <canvas id="canvas"></canvas>
+<canvas id="world" tabindex="0" role="application" aria-label="Desert sand seen from above, with a track round a rock and locusts walking on it. Enter adds a locust, minus sends half of them off, Space pauses."></canvas>
+<div class="veil"></div>
+<a class="back" href="../index.html">SwarmingLilMen</a>
+<h1 class="title">Marching locusts<small id="sub">8 locusts</small></h1>
+<div class="tools">
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
+  <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
+</div>
+<div class="hint" id="hint" aria-hidden="true"><p id="hint1">Hold the sand to add locusts.</p><p id="hint2"></p></div>
+<div class="row">
+  <button class="pill main" id="ten" type="button">Add ten</button>
+  <button class="pill" id="thin" type="button">Send half off</button>
+  <button class="pill" id="how" type="button">How it works</button>
+</div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the locusts cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<noscript><div class="noscript"><div><h2>Marching locusts</h2><p>A few locusts wander on the sand, each its own way. You add more, and at some number they all set off one way, though none of them leads. It needs JavaScript to run.</p></div></div></noscript>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
+  <h2 id="sheetTitle">How it works</h2>
+  <p>About three times a second each locust looks at the others within twelve centimetres, takes the average of the ways they are heading, itself included, and turns that way with some error. That is the whole rule. Tamás Vicsek and others wrote it down in 1995.</p>
+  <p>With a few, the errors win. With many, the average does, and the whole band goes round one way. In between they march, lose it, and sometimes end up going the other way. Jerome Buhl and others saw the same three stages in 2006 with young desert locusts in a round arena.</p>
+  <h3>What is simplified</h3>
+  <p>Here a locust errs more when those around it disagree. Yates and others tried such a rule in 2009, after measuring that locusts keep a less steady course when the group is less aligned. That it also errs more when few are near is this page's own addition. Without the two the change comes more slowly. The walls turn locusts along the track, and they keep a little elbow room. The number it takes depends on the size of the track and on how far they look, which were chosen for this page.</p>
+  <p>Crowded locusts do turn from green to yellow and black, but over days or weeks, as they grow and moult. The wings come last: marching locusts are too young to fly, and 250 is only where this page lets them.</p>
+  <h3>Sources</h3>
+  <p class="src">Vicsek, Czirók, Ben-Jacob, Cohen and Shochet, "Novel Type of Phase Transition in a System of Self-Driven Particles", Physical Review Letters 75, 1226 (1995), doi 10.1103/PhysRevLett.75.1226.</p>
+  <p class="src">Buhl and others, "From Disorder to Order in Marching Locusts", Science 312, 1402 (2006), doi 10.1126/science.1125142.</p>
+  <p class="src">Yates and others, "Inherent noise can facilitate coherence in collective swarm motion", PNAS 106, 5464 (2009), doi 10.1073/pnas.0811195106.</p>
+  <button class="pill main" id="closeSheet" type="button">Close</button>
+</div></dialog>
+<script>
+"use strict";
+// MODEL START: locusts on a track round a rock, with no drawing in it, so tests can run it on its own.
+// Centimetres and seconds. The rule is Vicsek's (1995); the track and the question are from Buhl and others (2006).
+const STEP = 1 / 60, MOST = 260;
+function seeded(text) {
+  let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) * 2.3283064365386963e-10; };
+}
+/** The track: everything between INNER and OUTER from a straight spine of half length HALF. */
+const TRACK = {inner: 15, outer: 35, half: 20};
+/** sees: how far a locust looks. noise: how far off it can turn, as a share of a full circle. beat: seconds between looks. */
+const LOCUST = {sees: 12, sure: .12, unsure: .62, doubt: 6, beat: .3, speed: 7, turn: 9, room: 2.3};
 
-    <div class="controls">
-        <h1>Self-Propelled Particles</h1>
-        <div class="subtitle">Vicsek model demonstrating collective motion and phase transitions in active matter</div>
-
-        <div class="control-group">
-            <h3>Presets</h3>
-            <div class="preset-buttons">
-                <button onclick="applyPreset('ordered')">Ordered</button>
-                <button onclick="applyPreset('critical')">Critical</button>
-                <button onclick="applyPreset('disordered')">Disordered</button>
-                <button onclick="applyPreset('bands')">Bands</button>
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Phase Transition</h3>
-            <div class="slider-container">
-                <label>
-                    <span>Noise η (eta)</span>
-                    <span class="value" id="noiseValue">0.20</span>
-                </label>
-                <input type="range" id="noise" min="0" max="1" value="0.20" step="0.01">
-                <div style="font-size: 10px; color: #666; margin-top: 4px;">
-                    Low: Ordered phase • High: Disordered phase
-                </div>
-            </div>
-            <div class="order-indicator">
-                <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 4px;">
-                    <span>Order Parameter φ</span>
-                    <span class="stats-value" id="orderParam">0.00</span>
-                </div>
-                <div class="order-bar">
-                    <div class="order-fill" id="orderFill" style="width: 0%"></div>
-                </div>
-                <div style="font-size: 9px; color: #666; margin-top: 4px; text-align: center;">
-                    0.0 = random • 1.0 = aligned
-                </div>
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Population</h3>
-            <div class="slider-container">
-                <label>
-                    <span>Particle Count</span>
-                    <span class="value" id="countValue">400</span>
-                </label>
-                <input type="range" id="count" min="100" max="2000" value="400" step="50">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Speed</span>
-                    <span class="value" id="speedValue">2.0</span>
-                </label>
-                <input type="range" id="speed" min="0.5" max="5" value="2.0" step="0.1">
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Interaction</h3>
-            <div class="slider-container">
-                <label>
-                    <span>Interaction Radius</span>
-                    <span class="value" id="radiusValue">30</span>
-                </label>
-                <input type="range" id="radius" min="10" max="100" value="30" step="5">
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Visualization</h3>
-            <div class="radio-group">
-                <div class="radio-container">
-                    <input type="radio" id="viz-arrows" name="visualization" value="arrows" checked>
-                    <label for="viz-arrows">Arrows (velocity direction)</label>
-                </div>
-                <div class="radio-container">
-                    <input type="radio" id="viz-dots" name="visualization" value="dots">
-                    <label for="viz-dots">Dots (simple particles)</label>
-                </div>
-                <div class="radio-container">
-                    <input type="radio" id="viz-trails" name="visualization" value="trails">
-                    <label for="viz-trails">Motion trails</label>
-                </div>
-                <div class="radio-container">
-                    <input type="radio" id="viz-heatmap" name="visualization" value="heatmap">
-                    <label for="viz-heatmap">Density heatmap</label>
-                </div>
-            </div>
-        </div>
-
-        <button onclick="resetParticles()">Reset Simulation</button>
-
-        <div class="separator"></div>
-
-        <div class="stats">
-            <div class="stats-item">
-                <span>FPS:</span>
-                <span class="stats-value" id="fps">60</span>
-            </div>
-            <div class="stats-item">
-                <span>Active Particles:</span>
-                <span class="stats-value" id="activeCount">400</span>
-            </div>
-            <div class="stats-item">
-                <span>Avg Neighbors:</span>
-                <span class="stats-value" id="avgNeighbors">0</span>
-            </div>
-        </div>
-
-        <div class="separator"></div>
-
-        <div class="info-box">
-            <strong>About the Vicsek Model:</strong><br>
-            Self-propelled particles move at constant speed and align with neighbors within a radius, plus random noise.
-            At low noise (η < 0.2), particles spontaneously align. At high noise (η > 0.4), motion is random.
-            The phase transition occurs around η ≈ 0.2-0.4 depending on density.
-        </div>
-    </div>
-
-    <script>
-        // ============================================================================
-        // PARTICLE CLASS (Vicsek Model)
-        // ============================================================================
-
-        class Particle {
-            constructor(x, y, angle) {
-                this.x = x;
-                this.y = y;
-                this.angle = angle;
-
-                // Visual properties
-                this.hue = 0; // Will be set based on angle
-            }
-
-            // Vicsek model update: align with neighbors + noise
-            update(particles, speed, radius, noise) {
-                // Find neighbors within radius
-                let sumSin = 0;
-                let sumCos = 0;
-                let neighborCount = 0;
-
-                for (let other of particles) {
-                    if (other === this) continue;
-
-                    const dx = other.x - this.x;
-                    const dy = other.y - this.y;
-
-                    // Handle toroidal wrapping for distance calculation
-                    const wrappedDx = Math.abs(dx) > canvas.width / 2 ?
-                        dx - Math.sign(dx) * canvas.width : dx;
-                    const wrappedDy = Math.abs(dy) > canvas.height / 2 ?
-                        dy - Math.sign(dy) * canvas.height : dy;
-
-                    const distSq = wrappedDx * wrappedDx + wrappedDy * wrappedDy;
-
-                    if (distSq < radius * radius) {
-                        sumSin += Math.sin(other.angle);
-                        sumCos += Math.cos(other.angle);
-                        neighborCount++;
-                    }
-                }
-
-                // Update neighbor count for stats
-                this.neighborCount = neighborCount;
-
-                // Calculate average angle of neighbors (including self)
-                sumSin += Math.sin(this.angle);
-                sumCos += Math.cos(this.angle);
-
-                const avgAngle = Math.atan2(sumSin, sumCos);
-
-                // Add noise (uniformly distributed in [-noise/2, noise/2])
-                const eta = (Math.random() - 0.5) * noise;
-
-                // Update angle
-                this.angle = avgAngle + eta;
-
-                // Move at constant speed
-                this.x += speed * Math.cos(this.angle);
-                this.y += speed * Math.sin(this.angle);
-
-                // Periodic boundary conditions (toroidal world)
-                if (this.x < 0) this.x += canvas.width;
-                if (this.x > canvas.width) this.x -= canvas.width;
-                if (this.y < 0) this.y += canvas.height;
-                if (this.y > canvas.height) this.y -= canvas.height;
-
-                // Update color based on angle
-                this.hue = ((this.angle + Math.PI) / (2 * Math.PI)) * 360;
-            }
-
-            draw(ctx, mode) {
-                if (mode === 'arrows') {
-                    this.drawArrow(ctx);
-                } else if (mode === 'dots') {
-                    this.drawDot(ctx);
-                }
-                // Trails mode is handled by canvas fade effect
-            }
-
-            drawArrow(ctx) {
-                const size = 8;
-                const angle = this.angle;
-
-                ctx.save();
-                ctx.translate(this.x, this.y);
-                ctx.rotate(angle);
-
-                // Arrow body
-                ctx.fillStyle = `hsl(${this.hue}, 80%, 60%)`;
-                ctx.beginPath();
-                ctx.moveTo(size, 0);
-                ctx.lineTo(-size, size / 2.5);
-                ctx.lineTo(-size * 0.5, 0);
-                ctx.lineTo(-size, -size / 2.5);
-                ctx.closePath();
-                ctx.fill();
-
-                // Subtle outline
-                ctx.strokeStyle = `hsl(${this.hue}, 80%, 80%)`;
-                ctx.lineWidth = 0.5;
-                ctx.stroke();
-
-                ctx.restore();
-            }
-
-            drawDot(ctx) {
-                ctx.fillStyle = `hsl(${this.hue}, 80%, 60%)`;
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
-                ctx.fill();
-            }
+function createBand({count = 8, seed = "dune", tall: standing = false} = {}) {
+  let tall = standing;
+  const f = () => new Float32Array(MOST), rand = seeded(seed), x = f(), y = f(), a = f(), goal = f(), wait = f(), walk = f(), crowd = f(), pace = f(), leaving = f(), age = f(), sx = f(), sy = f(), HALF = TRACK.half;
+  const spine = [0, 0, 0];                   // the way out from the spine at a point, and the distance
+  function out(px, py) { const u = tall ? px : px - Math.max(-HALF, Math.min(HALF, px)), v = tall ? py - Math.max(-HALF, Math.min(HALF, py)) : py, d = Math.sqrt(u * u + v * v); if (d < 1e-6) { spine[0] = tall ? 1 : 0; spine[1] = tall ? 0 : 1; spine[2] = 0; return spine; } const k = 1 / d; spine[0] = u * k; spine[1] = v * k; spine[2] = d; return spine; }
+  const band = {
+    n: 0, x, y, a, walk, crowd, leaving, age, pace, goal, wait, time: 0, march: 0, flips: 0, way: 0, get tall() { return tall; },
+    /** Lays the track along the other side of the window, with every locust where it was on it. */
+    turn(on) { if (on === tall) return; tall = on; for (let i = 0; i < band.n; i++) { const q = x[i]; x[i] = y[i]; y[i] = q; a[i] = 1.5707963 - a[i]; goal[i] = 1.5707963 - goal[i]; } band.way = -band.way; band.measure(); },
+    onTrack(px, py, edge = 1.5) { const [, , d] = out(px, py); return d > TRACK.inner + edge && d < TRACK.outer - edge; },
+    /** Puts one locust down, on the track near a point if one is given. Gives its number, or -1. */
+    add(px, py) {
+      if (band.n >= MOST) return -1;
+      if (px === undefined) for (let k = 0; k < 60; k++) { px = (rand() * 2 - 1) * (TRACK.outer + (tall ? 0 : HALF)); py = (rand() * 2 - 1) * (TRACK.outer + (tall ? HALF : 0)); if (band.onTrack(px, py, 3)) break; }
+      const i = band.n++; x[i] = px; y[i] = py; hold(i); a[i] = goal[i] = rand() * 6.2832; wait[i] = rand() * LOCUST.beat; pace[i] = .85 + rand() * .3; walk[i] = rand() * 9; crowd[i] = 0; leaving[i] = 0; age[i] = 0; return i;
+    },
+    /** Sends off about this share of them. They fly, and are gone a moment later. */
+    thin(share) { let k = 0; const want = Math.floor(band.staying() * share); for (let tries = 0; k < want && tries < 9000; tries++) { const i = Math.floor(rand() * band.n); if (!leaving[i]) { leaving[i] = 1e-4; k++; } } return k; },
+    staying() { let k = 0; for (let i = 0; i < band.n; i++) if (!leaving[i]) k++; return k; },
+    step() {
+      const n = band.n, far = LOCUST.sees * LOCUST.sees; band.time += STEP;
+      for (let i = 0; i < n; i++) {
+        age[i] += STEP; if (leaving[i]) { leaving[i] += STEP; continue; }
+        wait[i] -= STEP;
+        if (wait[i] <= 0) {
+          wait[i] += LOCUST.beat; let c = Math.cos(a[i]), s = Math.sin(a[i]), near = 0;
+          for (let j = 0; j < n; j++) { if (j === i || leaving[j]) continue; const ex = x[j] - x[i], ey = y[j] - y[i]; if (ex * ex + ey * ey < far) { c += Math.cos(a[j]); s += Math.sin(a[j]); near++; } }
+          goal[i] = Math.atan2(s, c) + (rand() - .5) * 6.2832 * (LOCUST.unsure + (LOCUST.sure - LOCUST.unsure) * Math.sqrt(c * c + s * s) * (1 / (near + LOCUST.doubt)));      // the mean way of all within sight, itself included, and an error
+          crowd[i] += (Math.min(1, near * (1 / 9)) - crowd[i]) * .05;
         }
+      }
+      // Everyone looks first and turns after, so the order they are kept in only decides who draws which random number.
+      for (let i = 0; i < n; i++) {
+        if (leaving[i]) continue; let gx = Math.cos(goal[i]), gy = Math.sin(goal[i]); const o = out(x[i], y[i]), edge = Math.max(0, 1 - Math.min(o[2] - TRACK.inner, TRACK.outer - o[2]) * .3), wall = o[2] < (TRACK.inner + TRACK.outer) * .5 ? 1 : -1, into = -(gx * o[0] + gy * o[1]) * wall;
+        if (edge > 0 && into > 0) { gx += o[0] * wall * into * edge; gy += o[1] * wall * into * edge; if (gx * gx + gy * gy < .02) { gx = -o[1]; gy = o[0]; } }      // along a wall, never into it
+        let turn = Math.atan2(gy, gx) - a[i]; turn -= Math.round(turn * .15915494) * 6.2831853; a[i] += turn * Math.min(1, LOCUST.turn * STEP);
+      }
+      for (let i = 0; i < n; i++) {
+        if (leaving[i]) continue; let px = 0, py = 0;
+        for (let j = 0; j < n; j++) { if (j === i || leaving[j]) continue; const ex = x[i] - x[j], ey = y[i] - y[j], d = ex * ex + ey * ey; if (d < LOCUST.room * LOCUST.room && d > 1e-6) { const q = Math.sqrt(d), k = (LOCUST.room - q) * (1 / q); px += ex * k; py += ey * k; } }      // elbow room, not Vicsek's
+        sx[i] = px; sy[i] = py;
+      }
+      for (let i = 0; i < n; i++) {
+        if (leaving[i]) continue; const px = sx[i], py = sy[i];
+        const v = LOCUST.speed * pace[i] * STEP; x[i] += Math.cos(a[i]) * v + Math.max(-.1, Math.min(.1, px * .08)); y[i] += Math.sin(a[i]) * v + Math.max(-.1, Math.min(.1, py * .08)); walk[i] += v; hold(i);
+      }
+      let k = 0; for (let i = 0; i < n; i++) { if (leaving[i] > 1.6) continue; if (k !== i) for (const q of [x, y, a, goal, wait, walk, crowd, pace, leaving, age]) q[k] = q[i]; k++; } band.n = k;
+      band.measure();
+    },
+    /** march: +1 when all go round one way, -1 the other way, near 0 when they do not agree. */
+    measure() {
+      let s = 0, k = 0; for (let i = 0; i < band.n; i++) { if (leaving[i]) continue; const o = out(x[i], y[i]); s += Math.cos(a[i]) * -o[1] + Math.sin(a[i]) * o[0]; k++; }
+      band.march = k ? s * (1 / k) : 0; if (Math.abs(band.march) > .6 && Math.sign(band.march) !== band.way) { if (band.way) band.flips++; band.way = Math.sign(band.march); }
+    }
+  };
+  function hold(i) { const o = out(x[i], y[i]), d = Math.max(TRACK.inner + .9, Math.min(TRACK.outer - .9, o[2])) - o[2]; x[i] += o[0] * d; y[i] += o[1] * d; }
+  for (let i = 0; i < count; i++) band.add();
+  band.measure();
+  return band;
+}
+// MODEL END
 
-        // ============================================================================
-        // CONFIGURATION & STATE
-        // ============================================================================
+// ---- the page --------------------------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id), canvas = $("world"), params = new URLSearchParams(location.search);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mix = (a, b, k) => a + (b - a) * k, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const POUR = .15, FEW = 8, WINGS = 250;                                  // how many it opens with, and how many it takes before they fly
+const S = {
+  band: null, paused: reduced, lost: false, clock: 0, cssW: 1, cssH: 1, dpr: 1, quality: 0, awake: 0, frames: 0, sound: false, seed: params.get("seed") || "dune",
+  scale: 8, midX: 0, midY: 0, held: null, pour: 0, keyed: false, steady: 0, told: "", way: 0, fly: 0, shown: -1, rounds: 0
+};
 
-        const config = {
-            particleCount: 400,
-            speed: 2.0,
-            radius: 30,
-            noise: 0.20,
-            visualizationMode: 'arrows'
-        };
+// ---- drawing -----------------------------------------------------------------------------------------------------------------
+const SUN = (() => { const v = [-.70, .50, .62], k = 1 / Math.hypot(v[0], v[1], v[2]); return v.map(q => q * k); })();      // low, from the upper left
+const NOISE = `
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }`;
+const FULL = `#version 300 es
+out vec2 uv; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+const PLACE = `uniform vec2 mid, span; uniform vec4 track; uniform float tall;
+float fromSpine(vec2 p) { return tall > .5 ? length(vec2(p.x, p.y - clamp(p.y, -track.z, track.z))) : length(vec2(p.x - clamp(p.x, -track.z, track.z), p.y)); }`;
+// The ground is made once for each window size: first its height, then its light, with the long shadows worked out from the height.
+const HEIGHT = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; ${PLACE}${NOISE}
+float stone(vec2 p, float size, float keep) { vec2 c = floor(p * size), f = fract(p * size); float h = 0.; for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 g = vec2(i, j), q = c + g; if (hash(q + 3.7) > keep) continue; float r = .14 + .30 * hash(q + 9.1), d = length((f - g - vec2(hash(q), hash(q + 5.3))) * vec2(1., .8 + .5 * hash(q + 2.))); h = max(h, sqrt(max(0., r * r - d * d))); } return h * (1. / size); }
+void main() {
+  vec2 p = mid + (uv - .5) * span; float d = fromSpine(p), wob = (fbm(p * .16 + 4.) - .5) * 7. + (fbm(p * .6) - .5) * 2., in1 = d - track.x + wob * wob * .42, out1 = track.y - d + (wob + .8) * (wob + .8) * .38;
+  float warp = fbm(p * .055 + 2.) * 9., rip = sin(dot(p, vec2(.62, 1.05)) + warp), h = fbm(p * .045) * 5. + (rip * .5 + .5) * (rip * .5 + .5) * .30 * (.35 + fbm(p * .09 + 8.)) + fbm(p * 1.7) * .16;
+  float lump = fbm(p * .17 + 9.), crag = abs(fbm(p * .33 + 30.) - .5) * 2., a = 1. - smoothstep(-1.6, .6, in1), b = 1. - smoothstep(-1.6, .6, out1), rough = 3.6 + 7. * fbm(p * .085 + 21.) + 2.4 * lump - 1.7 * crag * crag + .7 * fbm(p * .9), step1 = floor(rough * .55) * 1.818 + smoothstep(.55, 1., fract(rough * .55)) * 1.818;
+  float back = smoothstep(4., 13., -out1), patchy = smoothstep(.42, .56, fbm(p * .07 + 3.)); rough = mix(rough, step1, .60) + .25 * fbm(p * 2.1);
+  h += a * (rough + 2. * (1. - smoothstep(-9., 0., in1))); h += b * rough * .74 * mix(1., patchy, back);
+  float onSand = (1. - a) * (1. - b), lane = smoothstep(0., 5., in1) * smoothstep(0., 5., out1); h += onSand * (stone(p, .22, mix(.42, .05, lane)) * .9 + stone(p + 40., .75, mix(.34, .10, lane)) * .9);
+  float rock = clamp(a + b * mix(1., patchy, back), 0., 1.), v = clamp(h * .025, 0., .9999) * 255.; o = vec4(floor(v) * .003921569, fract(v), rock, lane);
+}`;
+const LIGHT = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D high; uniform vec3 sun; ${PLACE}${NOISE}
+vec4 raw(vec2 q) { return textureLod(high, q, 0.); } float tall1(vec2 q) { vec4 t = raw(q); return (t.x * 255. + t.y) * .15686275; }
+void main() {
+  vec2 p = mid + (uv - .5) * span, px = 1. / span, e = vec2(.22, 0.); vec4 t = raw(uv); float h = tall1(uv), rock = t.z, lane = t.w;
+  vec3 n = normalize(vec3((tall1(uv - e.xy * px) - tall1(uv + e.xy * px)) * 2.2727, (tall1(uv - e.yx * px) - tall1(uv + e.yx * px)) * 2.2727, 1.));
+  float lit = 1., low = 0., rise = sun.z * (1. / length(sun.xy)); vec2 go = normalize(sun.xy);
+  for (int i = 1; i < 88; i++) { float s = float(i) * .27 + .1 * hash(p); vec2 q = uv + go * s * px; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) break; lit = min(lit, 1. - clamp((tall1(q) - h - s * rise) * (1.5 / (1. + s * .22)), 0., 1.)); }
+  for (int i = 0; i < 8; i++) { float a = float(i) * .7854; low += clamp((tall1(uv + vec2(cos(a), sin(a)) * 2.4 * px) - h) * .16, 0., .5); }
+  float grain = noise(p * 9.) * .5 + noise(p * 21.) * .5, wide = fbm(p * .05 + 6.);
+  vec3 sand = mix(vec3(.80, .56, .33), vec3(.93, .73, .47), wide) * (.90 + .20 * grain); sand = mix(sand, sand * vec3(.90, .84, .80), lane * smoothstep(.40, .68, fbm(p * vec2(.21, .27) + 12.)) * .75);
+  float band = fbm(vec2(h * 1.3 + fbm(p * .2) * 1.5, p.x * .02)); vec3 stone1 = mix(vec3(.55, .27, .17), vec3(.82, .50, .30), smoothstep(.3, .7, band)) * (.80 + .4 * fbm(p * 1.3)) * (.92 + .16 * grain); stone1 = mix(stone1, sand, smoothstep(.55, .9, n.z) * .28);
+  vec3 base = mix(sand, stone1, smoothstep(.2, .75, rock)); float dif = max(0., dot(n, sun)) * lit;
+  vec3 c = base * (vec3(1.62, 1.28, .86) * dif * 1.18 + vec3(.33, .38, .55) * (.55 + .45 * n.z) * (1. - low * .55) + vec3(.24, .13, .06) * (1. - lit) * .75);
+  c = c * (1. / (1. + max(0., max(c.r, max(c.g, c.b)) - .78) * .55));
+  o = vec4(pow(c, vec3(.94)), lit);
+}`;
+const SHOW = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D ground; void main() { o = vec4(textureLod(ground, uv, 0.).rgb, 1.); }`;
+// One locust. where: place and way. state: legs, colour, height, wings. In the shadow pass the same body is laid flat along the sun.
+const BODY = `#version 300 es
+precision highp float; layout(location = 0) in vec4 at; layout(location = 1) in vec4 part; layout(location = 2) in vec4 where; layout(location = 3) in vec4 state; layout(location = 4) in vec2 more;
+uniform vec2 mid, span; uniform vec3 sun; uniform float shade, time; uniform sampler2D ground; out vec3 vp, own; out float kind, col, lit, seed;
+void main() {
+  vec3 q = at.xyz; float k = part.x, along = at.w, up = state.z, wing = state.w; seed = more.y;
+  if (k > .5 && k < 1.5) { float w = state.x * 1.5 + part.y, sw = sin(w) * (1. - wing); q.x += sw * .34 * along; q.z += max(0., cos(w)) * .20 * along * (1. - wing); if (up > .5) { q.x -= along * .5; q.z -= along * .1; } }
+  if (k > 1.5 && k < 2.5) { float beat = sin(time * 34. + seed * 40.), open = wing; q.xy = mix(vec2(q.x * .55 - 1., q.y * .12), q.xy, open); q.z = mix(.62, .62 + abs(at.y) * beat * .62, open); }
+  if (k > 2.5) q.y += sin(time * 2.3 + seed * 30.) * .10 * along;
+  own = q; kind = k; col = state.y; float c = cos(where.z), s = sin(where.z), size = more.x; vec3 p = vec3(where.xy + vec2(q.x * c - q.y * s, q.x * s + q.y * c) * size, q.z * size + up);
+  lit = textureLod(ground, (where.xy - mid) * (1. / span) + .5, 0.).a; vec2 flat1 = p.xy; if (shade > .5) flat1 -= sun.xy * (p.z * (1. / sun.z)); else flat1 = mid + (p.xy - mid) * (1. + p.z * .010);
+  vp = p; gl_Position = vec4((flat1 - mid) * (2. / span), shade > .5 ? 0. : -p.z * .008, 1.);
+}`;
+const COAT = `#version 300 es
+precision highp float; in vec3 vp, own; in float kind, col, lit, seed; out vec4 o; uniform float shade; uniform vec3 sun;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+void main() {
+  if (shade > .5) { o = vec4(.16, .09, .10, .50 * mix(.12, 1., max(lit, step(1.2, vp.z))) * (kind > 1.5 && kind < 2.5 ? .55 : 1.)); return; }
+  vec3 n = normalize(cross(dFdx(vp), dFdy(vp))); if (n.z < 0.) n = -n; float x = own.x, y = abs(own.y);
+  vec3 alone = mix(vec3(.36, .47, .16), vec3(.55, .60, .27), smoothstep(-1.6, 1.8, x)), many = mix(vec3(.93, .58, .13), vec3(.98, .74, .25), seed);
+  float black = max((1. - smoothstep(.10, .16, abs(y - .27))) * step(x, .9), max(step(.72, fract(x * 1.9 + .1)) * step(x, .2) * step(.10, y), (1. - smoothstep(.30, .42, y)) * step(.62, x) * step(x, 1.12) * step(.12, y)));
+  vec3 c = mix(alone, many, col); c = mix(c, mix(alone * .55, vec3(.07, .045, .04), col), black * mix(.35, .92, col));
+  if (kind > .5 && kind < 1.5) c = mix(mix(alone * .85, vec3(.80, .42, .16), col), vec3(.10, .06, .05), step(.60, fract(own.z * 2.1 + y * .9)) * mix(.25, .8, col));
+  float gauze = 0.; if (kind > 1.5 && kind < 2.5) { vec2 w = vec2(own.x - .3, y); float r = length(w), fan = atan(w.x, w.y), vein = smoothstep(.82, 1., cos(fan * 26.)) * smoothstep(.3, .9, r), spot = smoothstep(.45, .85, sin(own.x * 7. + y * 3.) * sin(y * 8.)) * step(-.25, own.x); c = mix(vec3(.97, .80, .50), vec3(.36, .19, .09), max(vein * .55, spot * .75)); gauze = max(vein, spot); }
+  if (kind > 2.5) c = vec3(.20, .11, .07); if (kind < .5 && x > 1.66 && y > .20) c = vec3(.05, .03, .03);
+  float sunlit = max(lit, step(1.2, vp.z)), d = max(0., dot(n, sun)); c *= vec3(1.62, 1.30, .92) * d * sunlit + vec3(.40, .44, .58) * (.6 + .4 * n.z) * mix(1.7, 1., sunlit); c += vec3(1., .85, .6) * pow(max(0., dot(reflect(-sun, n), vec3(0., 0., 1.))), 14.) * .22 * sunlit;
+  o = vec4(c, kind > 1.5 && kind < 2.5 ? .40 + .35 * gauze : 1.);
+}`;
+const PUFF = `#version 300 es
+precision highp float; layout(location = 0) in vec4 at; uniform vec2 mid, span; out vec2 q; out float k; void main() { vec2 c = vec2(gl_VertexID == 1 || gl_VertexID == 2 || gl_VertexID == 4 ? 1. : -1., gl_VertexID > 1 && gl_VertexID != 3 ? 1. : -1.); q = c; k = at.w; gl_Position = vec4((at.xy + c * at.z - mid) * (2. / span), 0., 1.); }`;
+const DUST = `#version 300 es
+precision highp float; in vec2 q; in float k; out vec4 o;${NOISE}
+void main() { float r = 1. - dot(q, q); if (r <= 0.) discard; o = vec4(.98, .80, .55, r * r * k * (.45 + 1.1 * noise(q * 2.6 + k * 60.))); }`;
 
-        const presets = {
-            ordered: {
-                noise: 0.05,
-                radius: 30,
-                speed: 2.0,
-                particleCount: 400
-            },
-            critical: {
-                noise: 0.25,
-                radius: 30,
-                speed: 2.0,
-                particleCount: 400
-            },
-            disordered: {
-                noise: 0.8,
-                radius: 30,
-                speed: 2.0,
-                particleCount: 400
-            },
-            bands: {
-                noise: 0.15,
-                radius: 50,
-                speed: 2.5,
-                particleCount: 800
-            }
-        };
+/** A locust in centimetres, head along x, up is z. Four numbers a corner: the place, and how far down a limb it is. Four more: what it is part of, and the beat of its leg. */
+function locustShape() {
+  const at = [], part = []; let kind = 0, beat = 0; const put = (...p) => { for (const q of p) { at.push(q[0], q[1], q[2], q[3] || 0); part.push(kind, beat, 0, 0); } };
+  // the body: rings along x, each with a middle height, a half width and a half height
+  const rings = [[-2.35, .50, .05, .05], [-1.7, .52, .25, .24], [-.8, .56, .33, .32], [.2, .62, .37, .37], [.75, .66, .40, .40], [1.15, .66, .36, .38], [1.24, .62, .30, .32], [1.62, .60, .30, .36], [1.92, .52, .20, .26], [2.02, .46, .05, .10]], SIDES = 8, ring = [];
+  for (const [x, z, w, h] of rings) { const r = []; for (let i = 0; i < SIDES; i++) { const a = i * 6.2832 * (1 / SIDES) + .3927; r.push([x, Math.sin(a) * w, z + Math.cos(a) * h]); } ring.push(r); }
+  for (let j = 0; j + 1 < ring.length; j++) { const u = ring[j], v = ring[j + 1]; for (let i = 0; i < SIDES; i++) { const k = (i + 1) % SIDES, a = u[i], b = u[k], c = v[i], d = v[k]; put(a, c, b, b, c, d); } }
+  // a limb: a three-sided stick from one point to another
+  const stick = (a, b, wa, wb, ka, kb) => { const t = [[1, 0, 0], [-.5, .87, 0], [-.5, -.2, .9]]; for (let i = 0; i < 3; i++) { const p = t[i], q = t[(i + 1) % 3], on = (e, v, w, k) => [e[0] + v[0] * w, e[1] + v[1] * w, e[2] + v[2] * w, k]; const p0 = on(a, p, wa, ka), q0 = on(a, q, wa, ka), p1 = on(b, p, wb, kb), q1 = on(b, q, wb, kb); put(p0, p1, q0, q0, p1, q1); } };
+  kind = 1;
+  for (const s of [1, -1]) {
+    beat = s > 0 ? 0 : 3.14; stick([1.05, .28 * s, .45], [1.40, .80 * s, .62], .06, .05, 0, .5); stick([1.40, .80 * s, .62], [1.75, 1.12 * s, .02], .045, .03, .5, 1);
+    beat += 3.14; stick([.55, .32 * s, .45], [.50, .95 * s, .66], .06, .05, 0, .5); stick([.50, .95 * s, .66], [.42, 1.38 * s, .02], .045, .03, .5, 1);
+    beat += 3.14; stick([.10, .36 * s, .55], [-1.05, .78 * s, 1.18], .15, .06, 0, .35); stick([-1.05, .78 * s, 1.18], [-1.75, 1.02 * s, .02], .05, .035, .35, .8);
+  }
+  kind = 3; beat = 0; for (const s of [1, -1]) stick([1.92, .12 * s, .70], [2.95, .62 * s, .95], .03, .015, 0, 1);
+  const legs = at.length * .25;
+  kind = 2; for (const s of [1, -1]) { const a = [.75, .12 * s, 0], b = [.35, 2.6 * s, 0], c = [-.35, 2.5 * s, 0], d = [-.25, .12 * s, 0], e = [-.20, 2.1 * s, 0], f = [-1.35, 1.6 * s, 0], g = [-1.75, .25 * s, 0]; put(a, b, c, a, c, d, d, e, f, d, f, g); }
+  return {at: new Float32Array(at), part: new Float32Array(part), n: Math.round(at.length * .25), still: Math.round(legs)};
+}
+function createRenderer(target) {
+  const gl = target.getContext("webgl2", {antialias: true, alpha: false, stencil: true, powerPreference: "high-performance"}); if (!gl) return null;
+  const shader = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+  function program(a, b) {
+    const p = gl.createProgram(), at = new Map(); gl.attachShader(p, shader(gl.VERTEX_SHADER, a)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, b)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || gl.getError());
+    return {p, u(name) { if (!at.has(name)) at.set(name, gl.getUniformLocation(p, name)); return at.get(name); }};
+  }
+  const high = program(FULL, HEIGHT), light = program(FULL, LIGHT), show = program(FULL, SHOW), body = program(BODY, COAT), puff = program(PUFF, DUST), empty = gl.createVertexArray();
+  const picture = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+  const ground = picture(), shape = locustShape(), vao = gl.createVertexArray(), each = gl.createBuffer(), dustVao = gl.createVertexArray(), dustData = gl.createBuffer(); let made = "";
+  const fixed = (vaoIn, data, place) => { gl.bindVertexArray(vaoIn); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(place); gl.vertexAttribPointer(place, 4, gl.FLOAT, false, 0, 0); };
+  fixed(vao, shape.at, 0); fixed(vao, shape.part, 1); gl.bindBuffer(gl.ARRAY_BUFFER, each); gl.bufferData(gl.ARRAY_BUFFER, MOST * 40, gl.DYNAMIC_DRAW);
+  for (const [i, size, off] of [[2, 4, 0], [3, 4, 16], [4, 2, 32]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 40, off); gl.vertexAttribDivisor(i, 1); }
+  gl.bindVertexArray(dustVao); gl.bindBuffer(gl.ARRAY_BUFFER, dustData); gl.bufferData(gl.ARRAY_BUFFER, 4096, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 1);
+  const place = p => { gl.uniform2f(p.u("mid"), S.midX, S.midY); gl.uniform2f(p.u("span"), S.cssW * (1 / S.scale), S.cssH * (1 / S.scale)); };
+  function makeGround() {
+    const w = Math.min(2048, target.width), h = Math.round(target.height * w * (1 / target.width)), key = [w, h, S.midX, S.midY, S.scale, S.band.tall].join(); if (key === made) return; made = key;
+    const fb = gl.createFramebuffer(), rough = picture(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.bindVertexArray(empty); gl.viewport(0, 0, w, h);
+    for (const [prog, tex] of [[high, rough], [light, ground]]) {
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.useProgram(prog.p); place(prog); gl.uniform4f(prog.u("track"), TRACK.inner, TRACK.outer, TRACK.half, 0); gl.uniform1f(prog.u("tall"), S.band.tall ? 1 : 0); if (prog === light) { gl.bindTexture(gl.TEXTURE_2D, rough); gl.uniform3fv(prog.u("sun"), SUN); } gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(rough);
+  }
+  return {
+    resize(w, h, dpr) { const a = Math.max(1, Math.round(w * dpr)), b = Math.max(1, Math.round(h * dpr)); if (target.width !== a || target.height !== b) { target.width = a; target.height = b; } },
+    draw({data, n, dust, dustN, time, flying}) {
+      if (gl.isContextLost()) return; makeGround(); gl.viewport(0, 0, target.width, target.height); gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, ground);
+      gl.useProgram(show.p); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(body.p); place(body); gl.uniform3fv(body.u("sun"), SUN); gl.uniform1f(body.u("time"), time); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, each); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * 10); const corners = flying ? shape.n : shape.still;
+      gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.uniform1f(body.u("shade"), 1); gl.drawArraysInstanced(gl.TRIANGLES, 0, corners, n); gl.disable(gl.STENCIL_TEST);      // each spot is darkened once
+      if (dustN) { gl.useProgram(puff.p); place(puff); gl.bindVertexArray(dustVao); gl.bindBuffer(gl.ARRAY_BUFFER, dustData); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dust, 0, dustN * 4); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, dustN); }
+      gl.useProgram(body.p); gl.bindVertexArray(vao); gl.enable(gl.DEPTH_TEST); gl.uniform1f(body.u("shade"), 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, corners, n);
+    }
+  };
+}
+let R = null; const drawable = () => { try { R = params.get("webgl") === "0" ? null : createRenderer(canvas); } catch (err) { console.warn(String(err)); R = null; } };
 
-        // ============================================================================
-        // CANVAS & RENDERING
-        // ============================================================================
+// ---- what is drawn of each locust ----------------------------------------------------------------------------------------------
+const coat = q => clamp(q * 1.7 - .35, 0, 1), data = new Float32Array(MOST * 10), dust = new Float32Array(90 * 4), puffs = []; let puffWait = 0;
+function draw() {
+  const B = S.band; if (!B || !R || S.lost) return; let n = 0, flying = false;
+  const put = (i, up, wing, size) => { const k = n++ * 10; data[k] = B.x[i]; data[k + 1] = B.y[i]; data[k + 2] = B.a[i]; data[k + 3] = 0; data[k + 4] = B.walk[i]; data[k + 5] = coat(B.crowd[i]); data[k + 6] = up; data[k + 7] = wing; data[k + 8] = size; data[k + 9] = B.pace[i] * 7.3 % 1; };
+  for (let i = 0; i < B.n; i++) {
+    const t = B.leaving[i], drop = Math.max(0, 1 - B.age[i] * 2.6);
+    if (t && !S.fly) { const q = t * (1 / 1.6), far = q * 70; if (reduced) continue; const x = B.x[i], y = B.y[i]; B.x[i] += Math.cos(B.a[i]) * far; B.y[i] += Math.sin(B.a[i]) * far; put(i, 60 * q * (1.25 - q), 0, 1.15); B.x[i] = x; B.y[i] = y; }      // a hop, out of the picture
+    else put(i, reduced ? 0 : drop * drop * 14, 0, 1.15);
+  }
+  if (S.fly > 0) for (const w of swarm) { const t = Math.max(0, S.fly - w.wait); if (n >= MOST) continue; const k = n++ * 10, go = w.speed * t * t * .5, up = Math.min(70, 9 * t * t) + w.high * Math.max(0, 1 - S.fly * 4); flying = true; data[k] = w.x + Math.cos(w.a + w.bend * t) * go; data[k + 1] = w.y + Math.sin(w.a + w.bend * t) * go; data[k + 2] = w.a + w.bend * t; data[k + 3] = 0; data[k + 4] = w.walk; data[k + 5] = w.coat; data[k + 6] = up; data[k + 7] = clamp(t * 3, 0, 1); data[k + 8] = 1.15; data[k + 9] = w.seed; }
+  let m = 0; for (const p of puffs) { if (m >= 90) break; const k = m++ * 4; dust[k] = p.x; dust[k + 1] = p.y; dust[k + 2] = p.size; dust[k + 3] = p.k; }
+  R.draw({data, n, dust, dustN: m, time: S.clock, flying});
+}
+/** Dust behind the march: more feet going one way, more dust. */
+function kick(dt) {
+  const B = S.band, much = clamp((B.n - 40) * .008, 0, 1) * Math.abs(B.march); puffWait -= dt;
+  if (much > .05 && puffWait <= 0 && B.n && !S.fly && !reduced) { puffWait = .09 * (1 / much); const i = Math.floor(Math.random() * B.n); puffs.push({x: B.x[i], y: B.y[i], vx: Math.cos(B.a[i]) * 2 + 1.5, vy: Math.sin(B.a[i]) * 2 - 1, size: 2, t: 0, k: 0, much}); }
+  for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.t += dt; if (p.t > 2.6) { puffs.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.size += dt * 3.2; p.k = Math.sin(Math.min(1, p.t * .3846) * 3.1416) * .30 * p.much; }
+}
 
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        let particles = [];
-        let lastTime = 0;
-        let fps = 60;
-        let orderParameter = 0;
-        let densityGrid = null;
+// ---- the loop ----------------------------------------------------------------------------------------------------------------
+let raf = 0, last = 0, acc = 0, ema = 16.7, floor = 16.7, slow = 0, fast = 0, holdUp = 0, swarm = [];
+const dprFor = () => Math.min(window.devicePixelRatio || 1, 2) * [1, .8, .65, .5][S.quality];
+function adapt(ms) {
+  if (ms > 250) return;                                  // a stall, not a measure
+  ema += (ms - ema) * .08; floor = Math.min(floor + .002, Math.max(6, ms)); const target = Math.max(floor * 1.5, 20);
+  if (ema > target + 2) { if (++slow > 40 && S.quality < 3) { S.quality++; slow = 0; holdUp = 240; sharpen(); } } else slow = 0;
+  if (holdUp > 0) holdUp--; else if (ema < floor * 1.2 + 1.5 && S.quality > 0) { if (++fast > 600) { S.quality--; fast = 0; holdUp = 1200; sharpen(); } } else fast = 0;
+}
+function sharpen() { S.dpr = dprFor(); if (R) R.resize(S.cssW, S.cssH, S.dpr); }
+function frame(now) {
+  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
+  if (S.awake > 0) S.awake--; if (S.paused && !S.awake) return;
+  if (!S.paused) {
+    acc += dt; let n = 0; while (acc >= STEP && n < 6) { pourOn(STEP); S.band.step(); acc -= STEP; n++; } if (acc >= STEP) acc = 0;
+    const gone = n * STEP; S.clock += gone; kick(gone); notice(gone); if (S.fly) { S.fly += gone; if (S.fly > 7) landed(); }
+  }
+  tally(); draw();
+}
+function start() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
+function stop() { cancelAnimationFrame(raf); raf = 0; }
+function wake() { S.awake = 30; }
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); S.held = null; sound.suspend(); } else if (!S.lost && R) { start(); sound.resume(); } });
 
-        function resizeCanvas() {
-            const narrow = window.matchMedia('(max-width: 760px)').matches;
-            const w = narrow ? document.documentElement.clientWidth : window.innerWidth - 340;
-            const h = narrow ? Math.round(Math.min(w * 1.15, 620)) : window.innerHeight;
-            if (narrow && canvas.width === w && canvas.height === h) return;
-            canvas.width = w;
-            canvas.height = h;
+// ---- words -------------------------------------------------------------------------------------------------------------------
+const live = $("live"); let sayAt = 0, later = 0;
+/** Answers to the visitor are always read out. The page's own remarks (`aside`) wait their turn. */
+function say(text, aside = false) { const now = performance.now(); clearTimeout(later); if (aside && now - sayAt < 2500) { later = setTimeout(() => say(text), 2500 - now + sayAt); return; } sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+const PRESS = "Press Play to let them walk."; const hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"), sub = $("sub"); let hintTimer = 0;
+function setHint(a, b = "", keep = 0) { h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
+function tally() { const n = S.fly ? 0 : S.band.staying(); if (n === S.shown) return; S.shown = n; sub.textContent = S.fly ? (reduced ? "Gone" : "On the wing") : n === 1 ? "1 locust" : `${n} locusts`; }
+/** What the page says about the march is measured from the march. */
+function notice(dt) {
+  const B = S.band, n = B.staying(); if (S.fly) return; S.steady += (B.march - S.steady) * Math.min(1, dt * .9); const all = Math.abs(S.steady), way = Math.sign(S.steady);
+  if (n >= 15 && all > .7) {
+    if (S.told !== "march") { const [a, b] = !S.way ? ["They set off one way.", `Nobody chose it. There are ${n} of them.`] : way === S.way ? ["They agree again.", "The same way as before."] : ["Now they go the other way.", "Nobody chose that either."]; S.told = "march"; S.way = way; setHint(a, b, 9000); say(`${a} ${b}`, true); sound.march(); }
+    else if (way !== S.way) { S.way = way; setHint("Now they go the other way.", "Nobody chose that either.", 8000); say("Now they go the other way. Nobody chose that either.", true); sound.march(); }
+  } else if (S.told === "march" && all < .4) { S.told = "loose"; setHint("They no longer agree.", n < 40 ? "Too few to hold a way." : "", 7000); say("They no longer agree on a way.", true); }
+  if (n >= WINGS) takeOff(); else sound.follow(n, all);
+}
 
-            // Reinitialize density grid
-            const gridSize = 20;
-            const cols = Math.ceil(canvas.width / gridSize);
-            const rows = Math.ceil(canvas.height / gridSize);
-            densityGrid = Array(rows).fill(0).map(() => Array(cols).fill(0));
-        }
+// ---- what you can do ---------------------------------------------------------------------------------------------------------
+const toTrack = (px, py) => [S.midX + (px - S.cssW * .5) * (1 / S.scale), S.midY - (py - S.cssH * .5) * (1 / S.scale)];
+function addAt(cx, cy) { if (S.fly || S.band.staying() >= WINGS) return false; const i = S.band.add(cx + (Math.random() - .5) * 5, cy + (Math.random() - .5) * 5); if (i >= 0) sound.land(); return i >= 0; }
+function stuck() { if (S.fly) return true; if (S.paused) { setHint("They are standing still.", PRESS, 4000); say("Paused. " + PRESS); return true; } return S.lost; }
+function pourOn(dt) {
+  if (!S.held) return; S.pour += dt; while (S.pour > POUR && S.held) { S.pour -= POUR; if (!addAt(S.held.x, S.held.y)) S.held = null; else if (S.told === "" && S.band.staying() > 11) { S.told = "more"; setHint("Keep going.", "How many until they agree?", 9000); } }
+}
+canvas.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button > 0 || stuck()) return; canvas.setPointerCapture(e.pointerId); const [x, y] = toTrack(e.offsetX, e.offsetY); S.held = {id: e.pointerId, x, y}; S.pour = POUR; wake(); });
+canvas.addEventListener("pointermove", e => { if (!S.held || S.held.id !== e.pointerId) return; [S.held.x, S.held.y] = toTrack(e.offsetX, e.offsetY); });
+const letGo = e => { if (S.held && S.held.id === e.pointerId) S.held = null; }; for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(k, letGo);
+function addTen() { if (stuck()) return; let k = 0; for (; k < 10; k++) { if (S.band.staying() >= WINGS || S.band.add() < 0) break; } sound.land(); wake(); const n = S.band.staying(); say(`${n} locusts.`); if (S.told === "" && n > 11) { S.told = "more"; setHint("Keep going.", "How many until they agree?", 9000); } }
+function thinOut() { if (stuck() || S.band.staying() >= WINGS) return; S.held = null; const k = S.band.thin(.5); if (!k) { setHint("Only one is left.", "", 4000); say("Only one is left."); return; } wake(); sound.hop(); say(`${k} ${reduced ? "gone" : "hopped away"}, ${S.band.staying()} left.`); if (S.told !== "march") setHint(`${k} ${reduced ? "gone" : "hopped away"}.`, "", 4000); }
+$("ten").addEventListener("click", addTen); $("thin").addEventListener("click", thinOut);
+/** Two hundred and fifty: they fly. */
+function takeOff() {
+  const B = S.band, r = seeded("up" + S.rounds); S.held = null; swarm = []; for (let i = 0; i < B.n; i++) if (!B.leaving[i] && !reduced) swarm.push({x: B.x[i], y: B.y[i], a: B.a[i], bend: (r() - .5) * .5 + .12, speed: 9 + r() * 7, wait: r() * 2.2, seed: B.pace[i] * 7.3 % 1, walk: B.walk[i], high: 14 * Math.max(0, 1 - B.age[i] * 2.6) ** 2, coat: coat(B.crowd[i])});
+  S.fly = reduced ? 3 : STEP; B.n = 0; for (const b of ["ten", "thin"]) $(b).setAttribute("aria-disabled", "true"); setHint(reduced ? "And then they are gone." : "And then they fly.", "", 6500); say(reduced ? "Two hundred and fifty. And then they are gone." : "Two hundred and fifty. And then they fly, all of them."); sound.fly();
+}
+function landed() { S.rounds++; S.fly = 0; swarm = []; begin(); setHint("The sand is quiet again.", "Hold it to add locusts.", 0); say("The sand is quiet again. Eight are left."); }
+canvas.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || S.lost) return; const k = e.key.toLowerCase(), once = !e.repeat; let used = true;
+  if (k === "enter" || k === "+" || k === "=") { if (!stuck() && S.band.staying() < WINGS) { S.band.add(); sound.land(); wake(); if (once) say(`${S.band.staying()} locusts.`); } } else if (k === "-") { if (once) thinOut(); } else if (k === " ") { if (once) setPaused(!S.paused); } else used = false;
+  if (used) e.preventDefault();
+});
+canvas.addEventListener("keyup", e => { if (!S.fly && !S.lost && !S.paused && (e.key === "Enter" || e.key === "+" || e.key === "=")) say(`${S.band.staying()} locusts.`); });
+const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
+function setPaused(p) {
+  S.paused = p; S.held = null; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12");
+  if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p); wake();
+}
+pauseBtn.addEventListener("click", () => setPaused(!S.paused));
+function begin() {
+  S.band = createBand({count: FEW, seed: S.seed + S.rounds, tall: S.cssH > S.cssW}); for (let i = 0; i < FEW; i++) S.band.age[i] = 9; S.told = ""; S.steady = 0; S.way = 0; S.fly = 0; S.shown = -1; S.held = null; swarm = []; puffs.length = 0; acc = 0;
+  for (const b of ["ten", "thin"]) $(b).removeAttribute("aria-disabled"); setHint("Hold the sand to add locusts."); wake();
+}
+$("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; begin(); say("Started again with eight locusts."); });
+const sheet = $("sheet"); $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+const soundBtn = $("sound");
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
 
-        function initParticles() {
-            particles = [];
-            for (let i = 0; i < config.particleCount; i++) {
-                particles.push(new Particle(
-                    Math.random() * canvas.width,
-                    Math.random() * canvas.height,
-                    Math.random() * 2 * Math.PI
-                ));
-            }
-        }
+// ---- sound: warm wind, feet that fall into step, wings at the end ---------------------------------------------------------------
+const sound = (() => {
+  let ctx = null, on = false, master, wind, feet, beat, wings, noise; let landAt = 0;
+  function build() {
+    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); const len = ctx.sampleRate * 3; noise = ctx.createBuffer(1, len, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const path = (type, f, q, g) => { const b = ctx.createBiquadFilter(), a = ctx.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = g; src.connect(b); b.connect(a); a.connect(master); return a; };
+    wind = path("lowpass", 260, .4, .10); feet = path("bandpass", 3200, .8, 0); wings = path("bandpass", 420, 1.1, 0); const lfo = ctx.createOscillator(); beat = ctx.createGain(); lfo.type = "triangle"; lfo.frequency.value = 5; beat.gain.value = 0; lfo.connect(beat); beat.connect(feet.gain); lfo.start(); src.start();
+  }
+  const tone = (f, f2, v, t1) => { const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + t1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + t1); o.connect(g); g.connect(master); o.start(t); o.stop(t + t1 + .05); };
+  const live1 = () => ctx && on;
+  return {
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15); },
+    suspend() { if (live1()) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (live1()) master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); },
+    follow(n, all) { if (!live1() || S.frames % 12) return; const t = ctx.currentTime, much = Math.min(1, n * .006); feet.gain.setTargetAtTime(.012 + .05 * much, t, .4); beat.gain.setTargetAtTime(.05 * much * all, t, .4); wings.gain.setTargetAtTime(0, t, .5); },
+    land() { if (!live1() || ctx.currentTime - landAt < .06) return; landAt = ctx.currentTime; tone(520 + Math.random() * 300, 180, .05, .09); }, hop() { if (live1()) tone(200, 620, .07, .25); },
+    march() { if (live1()) { tone(110, 109, .22, 1.6); tone(165, 164, .12, 1.9); } }, fly() { if (!live1()) return; const t = ctx.currentTime; feet.gain.setTargetAtTime(0, t, .3); beat.gain.setTargetAtTime(0, t, .3); wings.gain.cancelScheduledValues(t); wings.gain.setTargetAtTime(.7, t, .8); wings.gain.setTargetAtTime(0, t + 4, 1); }
+  };
+})();
 
-        function resetParticles() {
-            initParticles();
-        }
-
-        // ============================================================================
-        // ORDER PARAMETER CALCULATION
-        // ============================================================================
-
-        function calculateOrderParameter() {
-            if (particles.length === 0) return 0;
-
-            let sumSin = 0;
-            let sumCos = 0;
-
-            for (let p of particles) {
-                sumSin += Math.sin(p.angle);
-                sumCos += Math.cos(p.angle);
-            }
-
-            const avgSin = sumSin / particles.length;
-            const avgCos = sumCos / particles.length;
-
-            // Order parameter φ = |⟨v⟩| where v is the unit velocity vector
-            return Math.sqrt(avgSin * avgSin + avgCos * avgCos);
-        }
-
-        // ============================================================================
-        // DENSITY HEATMAP
-        // ============================================================================
-
-        function updateDensityGrid() {
-            const gridSize = 20;
-            const cols = densityGrid[0].length;
-            const rows = densityGrid.length;
-
-            // Reset grid
-            for (let i = 0; i < rows; i++) {
-                for (let j = 0; j < cols; j++) {
-                    densityGrid[i][j] = 0;
-                }
-            }
-
-            // Count particles in each cell
-            for (let p of particles) {
-                const col = Math.floor(p.x / gridSize);
-                const row = Math.floor(p.y / gridSize);
-                if (row >= 0 && row < rows && col >= 0 && col < cols) {
-                    densityGrid[row][col]++;
-                }
-            }
-        }
-
-        function drawDensityHeatmap() {
-            const gridSize = 20;
-            const cols = densityGrid[0].length;
-            const rows = densityGrid.length;
-
-            // Find max density for normalization
-            let maxDensity = 1;
-            for (let i = 0; i < rows; i++) {
-                for (let j = 0; j < cols; j++) {
-                    maxDensity = Math.max(maxDensity, densityGrid[i][j]);
-                }
-            }
-
-            // Draw heatmap
-            for (let i = 0; i < rows; i++) {
-                for (let j = 0; j < cols; j++) {
-                    const density = densityGrid[i][j];
-                    if (density > 0) {
-                        const normalized = density / maxDensity;
-                        const alpha = normalized * 0.8;
-                        ctx.fillStyle = `rgba(255, 107, 107, ${alpha})`;
-                        ctx.fillRect(j * gridSize, i * gridSize, gridSize, gridSize);
-                    }
-                }
-            }
-        }
-
-        // ============================================================================
-        // ANIMATION LOOP
-        // ============================================================================
-
-        function animate(currentTime) {
-            requestAnimationFrame(animate);
-
-            // Calculate FPS
-            const deltaTime = currentTime - lastTime;
-            lastTime = currentTime;
-            fps = Math.round(1000 / deltaTime);
-
-            const mode = config.visualizationMode;
-
-            // Clear canvas or apply fade effect
-            if (mode === 'trails') {
-                ctx.fillStyle = 'rgba(10, 14, 20, 0.1)';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-            } else if (mode === 'heatmap') {
-                ctx.fillStyle = '#0a0e14';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                updateDensityGrid();
-                drawDensityHeatmap();
-            } else {
-                ctx.fillStyle = '#0a0e14';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-            }
-
-            // Update particles
-            for (let p of particles) {
-                p.update(particles, config.speed, config.radius, config.noise);
-            }
-
-            // Draw particles (skip in heatmap mode)
-            if (mode !== 'heatmap') {
-                for (let p of particles) {
-                    p.draw(ctx, mode === 'trails' ? 'dots' : mode);
-                }
-            }
-
-            // Calculate order parameter
-            orderParameter = calculateOrderParameter();
-
-            // Calculate average neighbors
-            let totalNeighbors = 0;
-            for (let p of particles) {
-                totalNeighbors += p.neighborCount || 0;
-            }
-            const avgNeighbors = particles.length > 0 ?
-                (totalNeighbors / particles.length).toFixed(1) : 0;
-
-            // Update UI
-            document.getElementById('fps').textContent = fps;
-            document.getElementById('activeCount').textContent = particles.length;
-            document.getElementById('avgNeighbors').textContent = avgNeighbors;
-            document.getElementById('orderParam').textContent = orderParameter.toFixed(3);
-            document.getElementById('orderFill').style.width = (orderParameter * 100) + '%';
-        }
-
-        // ============================================================================
-        // UI CONTROLS
-        // ============================================================================
-
-        function setupControls() {
-            // Particle count
-            const countSlider = document.getElementById('count');
-            const countValue = document.getElementById('countValue');
-            countSlider.addEventListener('input', (e) => {
-                config.particleCount = parseInt(e.target.value);
-                countValue.textContent = config.particleCount;
-
-                // Adjust particle count
-                while (particles.length < config.particleCount) {
-                    particles.push(new Particle(
-                        Math.random() * canvas.width,
-                        Math.random() * canvas.height,
-                        Math.random() * 2 * Math.PI
-                    ));
-                }
-                while (particles.length > config.particleCount) {
-                    particles.pop();
-                }
-            });
-
-            // Speed
-            const speedSlider = document.getElementById('speed');
-            const speedValue = document.getElementById('speedValue');
-            speedSlider.addEventListener('input', (e) => {
-                config.speed = parseFloat(e.target.value);
-                speedValue.textContent = config.speed.toFixed(1);
-            });
-
-            // Radius
-            const radiusSlider = document.getElementById('radius');
-            const radiusValue = document.getElementById('radiusValue');
-            radiusSlider.addEventListener('input', (e) => {
-                config.radius = parseFloat(e.target.value);
-                radiusValue.textContent = config.radius.toFixed(0);
-            });
-
-            // Noise (the key parameter for phase transition!)
-            const noiseSlider = document.getElementById('noise');
-            const noiseValue = document.getElementById('noiseValue');
-            noiseSlider.addEventListener('input', (e) => {
-                config.noise = parseFloat(e.target.value);
-                noiseValue.textContent = config.noise.toFixed(2);
-            });
-
-            // Visualization mode
-            const vizRadios = document.querySelectorAll('input[name="visualization"]');
-            vizRadios.forEach(radio => {
-                radio.addEventListener('change', (e) => {
-                    config.visualizationMode = e.target.value;
-                });
-            });
-        }
-
-        function applyPreset(presetName) {
-            const preset = presets[presetName];
-            if (!preset) return;
-
-            // Update config
-            Object.assign(config, preset);
-
-            // Update UI sliders
-            document.getElementById('noise').value = preset.noise;
-            document.getElementById('noiseValue').textContent = preset.noise.toFixed(2);
-
-            document.getElementById('radius').value = preset.radius;
-            document.getElementById('radiusValue').textContent = preset.radius.toFixed(0);
-
-            document.getElementById('speed').value = preset.speed;
-            document.getElementById('speedValue').textContent = preset.speed.toFixed(1);
-
-            document.getElementById('count').value = preset.particleCount;
-            document.getElementById('countValue').textContent = preset.particleCount;
-
-            // Reset particles
-            resetParticles();
-        }
-
-        // ============================================================================
-        // INITIALIZATION
-        // ============================================================================
-
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-        setupControls();
-        initParticles();
-        requestAnimationFrame(animate);
-
-        // Click to add particles with local alignment
-        canvas.addEventListener('click', (e) => {
-            const rect = canvas.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-
-            // Add 20 particles with random angles
-            for (let i = 0; i < 20; i++) {
-                particles.push(new Particle(
-                    x + (Math.random() - 0.5) * 50,
-                    y + (Math.random() - 0.5) * 50,
-                    Math.random() * 2 * Math.PI
-                ));
-            }
-        });
-    </script>
+// ---- starting ----------------------------------------------------------------------------------------------------------------
+function resize() {
+  const r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; S.cssW = r.width; S.cssH = r.height; const tall = S.cssH > S.cssW, w = TRACK.outer + (tall ? 0 : TRACK.half), h = TRACK.outer + (tall ? TRACK.half : 0), top = tall ? 96 : 14, bottom = tall ? 128 : 62;
+  S.scale = Math.min(S.cssW * (1 / (2 * (w + 1.5))), Math.max(120, S.cssH - top - bottom) * (1 / (2 * (h + 1)))); S.midX = 0; S.midY = (top - bottom) * .5 * (1 / S.scale);
+  if (S.band && S.band.tall !== tall) { S.band.turn(tall); S.steady = -S.steady; S.way = -S.way; for (const p of swarm) { [p.x, p.y] = [p.y, p.x]; p.a = 1.5707963 - p.a; p.bend = -p.bend; } puffs.length = 0; }
+  S.held = null; sharpen(); wake(); if (S.band && !S.lost) draw();
+}
+function onShow(yes) { $("nogl").hidden = yes; canvas.hidden = !yes; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = !yes; }
+function noPicture() { S.held = null; onShow(false); }
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; S.held = null; stop(); sound.suspend(); canvas.style.opacity = "0"; if (S.band) { setHint("The picture went away.", "It comes back when your device returns it."); say("The picture went away. It comes back when your device returns it."); } });
+canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); if (!S.band) setUp(); else { resize(); wake(); setHint("Here they are again.", "", 5000); say("The picture is back."); } if (!document.hidden) { start(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the locusts again.</p></div>"; noPicture(); } });
+function setUp() { resize(); if (reduced) setPaused(true); begin(); tally(); draw(); new ResizeObserver(resize).observe(canvas); }
+function boot() {
+  drawable(); if (!R) { noPicture(); return; }
+  setUp(); start();
+}
+boot();
+</script>
 </body>
 </html>
