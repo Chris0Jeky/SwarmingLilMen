@@ -139,7 +139,7 @@ test("the one cheat, a weak lean towards home on a crumb, matters: without it, m
 test("on the page's own floors, at phone and desktop size, a trail forms, a wall is met by a detour and no ant goes into a wall", () => {
   for (const [w, h, count] of [[135, 84, 570], [41, 89, 320]]) {
     const lay = layout(w, h, "market"), c = createColony({seed: "page", w, h, count: 900, active: count, layout: lay, refill: true});
-    let bad = 0; run(c, 76, k => { bad += inWall(k); });
+    let bad = 0; c.warm(76); assert.equal(c.params.k, ANT.k); assert.equal(c.params.vanish, ANT.vanish); run(c, 4, k => { bad += inWall(k); });
     const rate = c.rate(20), ratio = median(c.trips(30));
     const id = wall(c, lay.nest.x + (lay.foods[0].x - lay.nest.x) * .5, 3, h - 4);
     run(c, 60, k => { bad += inWall(k); });

@@ -8,7 +8,11 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL2 a
   with its strength (the choice function of Deneubourg et al., 1990). Two scents, one for the way to
   fruit and one for the way home, evaporate and spread over a grid. No ant holds a map. The one
   cheat is a weak lean toward home on ants carrying a crumb, as if counting steps; the tests measure
-  what it adds. Ants walk round walls and are never inside one: they follow a wall they meet for a while, turn back from the edge of the floor, and a mark never weakens below half of what it started as.
+  what it adds. Ants walk round walls and are never inside one: they follow a wall they meet for a while,
+  turn back from the edge of the floor, and a mark never weakens below half of what it started as.
+- **Before you arrive:** the colony has already run for 76 seconds with a calmer choice and slower
+  evaporation, which make one straight trail. From the first frame on it uses the settings in `ANT`,
+  which find a way round a wall sooner.
 - **The finding:** after a long detour has settled and the wall is lifted, the ants mostly keep to the
   long way, because its scent is strong and the reopened short way has none. The page measures this
   from the trips ants really make against the shortest open way (which only the page looks at, never
@@ -20,7 +24,7 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL2 a
 - **Reduced motion:** the page opens paused on a colony that has already been walking, with a Play button.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own
-(about five minutes) and check what the page states: a trail forms, food keeps arriving after a wall,
+(about a minute) and check what the page states: a trail forms, food keeps arriving after a wall,
 the short of two gaps wins, the lock-in and the fade, no ant inside a wall, no pile-up, the home lean,
 fruit that shrinks and the same seed repeating exactly.
 
