@@ -649,6 +649,7 @@ function story(dt) {
   if (riding) return;
   if (press > .5 && !nudge) { nudge = 1; say("Tighter. Keep circling.", "", 4); }
   if (press > .85 && nudge < 2) { nudge = 2; birds = [0, 1, 2, 3, 4].map(i => ({wait: .2 + i * .55 + any() * .4, x: 0, y: 14, z: 0, f: [0, -1, 0], v: 15, on: false, done: false})); say("The birds have seen it.", "", 3.5); }
+  if (press < .6 && nudge === 3) nudge = 2;
   if (press > .93 && nudge === 2) { nudge = 3; $("live").textContent = "The ball is tight. Hold it there."; }   // what the full bar says to the eye
   if (ripe) {
     Object.assign(big, {phase: "rise", t: 0, nose: [shoal.cx - 4, shoal.cy - 36, shoal.cz - 3], speed: 9, gape: 0, before: shoal.living, told: false}); say("So has something else.", "", 2.4); thump(false);
@@ -784,7 +785,7 @@ addEventListener("keydown", e => {
   else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) pause(!paused); }
   else if (e.key === "Escape" && riding) setRide(false);
 });
-addEventListener("keyup", e => { point.keys.delete(e.key); point.last = now; });
+addEventListener("keyup", e => { if (point.keys.delete(e.key)) point.last = now; });
 addEventListener("blur", () => { point.keys.clear(); fingers.clear(); point.down = point.on = false; });
 function pointer() { document.body.classList.toggle("steering", !paused && !riding); }
 let lost = false;   // no picture to play until the page has loaded again
@@ -818,7 +819,7 @@ function frame(t) {
 function wake() { if (!asked && !document.hidden) { asked = true; requestAnimationFrame(frame); } }
 document.addEventListener("visibilitychange", () => { last = 0; level(); wake(); });
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; say("The picture was lost.", "Reload the page if it does not come back.", 60); pause(true); }); canvas.addEventListener("webglcontextrestored", () => location.reload());
-new ResizeObserver(() => { resize(); aim(); draw(0); }).observe(canvas);
+new ResizeObserver(() => { resize(); aim(paused ? 60 : 1); draw(0); }).observe(canvas);
 still.addEventListener("change", () => { if (still.matches) { wasPaused = true; pause(true); } });
 
 // The shoal has been swimming for a while before anyone arrives.
