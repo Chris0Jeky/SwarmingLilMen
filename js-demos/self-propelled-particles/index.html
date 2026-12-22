@@ -146,7 +146,7 @@ function createBand({count = 8, seed = "dune", tall: standing = false} = {}) {
           crowd[i] += (Math.min(1, near * (1 / 9)) - crowd[i]) * .05;
         }
       }
-      // Everyone looks first and turns after, so the order they are kept in makes no difference.
+      // Everyone looks first and turns after, so the order they are kept in only decides who draws which random number.
       for (let i = 0; i < n; i++) {
         if (leaving[i]) continue; let gx = Math.cos(goal[i]), gy = Math.sin(goal[i]); const o = out(x[i], y[i]), edge = Math.max(0, 1 - Math.min(o[2] - TRACK.inner, TRACK.outer - o[2]) * .3), wall = o[2] < (TRACK.inner + TRACK.outer) * .5 ? 1 : -1, into = -(gx * o[0] + gy * o[1]) * wall;
         if (edge > 0 && into > 0) { gx += o[0] * wall * into * edge; gy += o[1] * wall * into * edge; if (gx * gx + gy * gy < .02) { gx = -o[1]; gy = o[0]; } }      // along a wall, never into it
@@ -333,7 +333,7 @@ function draw() {
     if (t && !S.fly) { const q = t * (1 / 1.6), far = q * 70; if (reduced) continue; const x = B.x[i], y = B.y[i]; B.x[i] += Math.cos(B.a[i]) * far; B.y[i] += Math.sin(B.a[i]) * far; put(i, 60 * q * (1.25 - q), 0, 1.15); B.x[i] = x; B.y[i] = y; }      // a hop, out of the picture
     else put(i, reduced ? 0 : drop * drop * 14, 0, 1.15);
   }
-  if (S.fly > 0) for (const w of swarm) { const t = Math.max(0, S.fly - w.wait); if (n >= MOST) continue; const k = n++ * 10, go = w.speed * t * t * .5, up = Math.min(70, 9 * t * t); flying = true; data[k] = w.x + Math.cos(w.a + w.bend * t) * go; data[k + 1] = w.y + Math.sin(w.a + w.bend * t) * go; data[k + 2] = w.a + w.bend * t; data[k + 3] = 0; data[k + 4] = w.walk; data[k + 5] = w.coat; data[k + 6] = up; data[k + 7] = clamp(t * 3, 0, 1); data[k + 8] = 1.15; data[k + 9] = w.seed; }
+  if (S.fly > 0) for (const w of swarm) { const t = Math.max(0, S.fly - w.wait); if (n >= MOST) continue; const k = n++ * 10, go = w.speed * t * t * .5, up = Math.min(70, 9 * t * t) + w.high * Math.max(0, 1 - S.fly * 4); flying = true; data[k] = w.x + Math.cos(w.a + w.bend * t) * go; data[k + 1] = w.y + Math.sin(w.a + w.bend * t) * go; data[k + 2] = w.a + w.bend * t; data[k + 3] = 0; data[k + 4] = w.walk; data[k + 5] = w.coat; data[k + 6] = up; data[k + 7] = clamp(t * 3, 0, 1); data[k + 8] = 1.15; data[k + 9] = w.seed; }
   let m = 0; for (const p of puffs) { if (m >= 90) break; const k = m++ * 4; dust[k] = p.x; dust[k + 1] = p.y; dust[k + 2] = p.size; dust[k + 3] = p.k; }
   R.draw({data, n, dust, dustN: m, time: S.clock, flying});
 }
@@ -369,9 +369,9 @@ function wake() { S.awake = 30; }
 document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); S.held = null; sound.suspend(); } else if (!S.lost && R) { start(); sound.resume(); } });
 
 // ---- words -------------------------------------------------------------------------------------------------------------------
-const live = $("live"); let sayAt = 0;
+const live = $("live"); let sayAt = 0, later = 0;
 /** Answers to the visitor are always read out. The page's own remarks (`aside`) wait their turn. */
-function say(text, aside = false) { const now = performance.now(); if (aside && now - sayAt < 2500) return; sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+function say(text, aside = false) { const now = performance.now(); clearTimeout(later); if (aside && now - sayAt < 2500) { later = setTimeout(() => say(text), 2500 - now + sayAt); return; } sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
 const PRESS = "Press Play to let them walk."; const hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"), sub = $("sub"); let hintTimer = 0;
 function setHint(a, b = "", keep = 0) { h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
 function tally() { const n = S.fly ? 0 : S.band.staying(); if (n === S.shown) return; S.shown = n; sub.textContent = S.fly ? (reduced ? "Gone" : "On the wing") : n === 1 ? "1 locust" : `${n} locusts`; }
@@ -396,11 +396,11 @@ canvas.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button > 0 |
 canvas.addEventListener("pointermove", e => { if (!S.held || S.held.id !== e.pointerId) return; [S.held.x, S.held.y] = toTrack(e.offsetX, e.offsetY); });
 const letGo = e => { if (S.held && S.held.id === e.pointerId) S.held = null; }; for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(k, letGo);
 function addTen() { if (stuck()) return; let k = 0; for (; k < 10; k++) { if (S.band.staying() >= WINGS || S.band.add() < 0) break; } sound.land(); wake(); const n = S.band.staying(); say(`${n} locusts.`); if (S.told === "" && n > 11) { S.told = "more"; setHint("Keep going.", "How many until they agree?", 9000); } }
-function thinOut() { if (stuck()) return; S.held = null; const k = S.band.thin(.5); if (!k) { setHint("Only one is left.", "", 4000); say("Only one is left."); return; } wake(); sound.hop(); say(`${k} hopped away. ${S.band.staying()} are left.`); if (S.told !== "march") setHint(`${k} hopped away.`, "", 4000); }
+function thinOut() { if (stuck() || S.band.staying() >= WINGS) return; S.held = null; const k = S.band.thin(.5); if (!k) { setHint("Only one is left.", "", 4000); say("Only one is left."); return; } wake(); sound.hop(); say(`${k} ${reduced ? "gone" : "hopped away"}, ${S.band.staying()} left.`); if (S.told !== "march") setHint(`${k} ${reduced ? "gone" : "hopped away"}.`, "", 4000); }
 $("ten").addEventListener("click", addTen); $("thin").addEventListener("click", thinOut);
 /** Two hundred and fifty: they fly. */
 function takeOff() {
-  const B = S.band, r = seeded("up" + S.rounds); S.held = null; swarm = []; for (let i = 0; i < B.n; i++) if (!B.leaving[i] && !reduced) swarm.push({x: B.x[i], y: B.y[i], a: B.a[i], bend: (r() - .5) * .5 + .12, speed: 9 + r() * 7, wait: r() * 2.2, seed: B.pace[i] * 7.3 % 1, walk: B.walk[i], coat: coat(B.crowd[i])});
+  const B = S.band, r = seeded("up" + S.rounds); S.held = null; swarm = []; for (let i = 0; i < B.n; i++) if (!B.leaving[i] && !reduced) swarm.push({x: B.x[i], y: B.y[i], a: B.a[i], bend: (r() - .5) * .5 + .12, speed: 9 + r() * 7, wait: r() * 2.2, seed: B.pace[i] * 7.3 % 1, walk: B.walk[i], high: 14 * Math.max(0, 1 - B.age[i] * 2.6) ** 2, coat: coat(B.crowd[i])});
   S.fly = reduced ? 3 : STEP; B.n = 0; for (const b of ["ten", "thin"]) $(b).setAttribute("aria-disabled", "true"); setHint(reduced ? "And then they are gone." : "And then they fly.", "", 6500); say(reduced ? "Two hundred and fifty. And then they are gone." : "Two hundred and fifty. And then they fly, all of them."); sound.fly();
 }
 function landed() { S.rounds++; S.fly = 0; swarm = []; begin(); setHint("The sand is quiet again.", "Hold it to add locusts.", 0); say("The sand is quiet again. Eight are left."); }
@@ -436,7 +436,7 @@ const sound = (() => {
   const tone = (f, f2, v, t1) => { const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + t1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + t1); o.connect(g); g.connect(master); o.start(t); o.stop(t + t1 + .05); };
   const live1 = () => ctx && on;
   return {
-    enable(v) { on = v; if (v) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15); },
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15); },
     suspend() { if (live1()) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (live1()) master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); },
     follow(n, all) { if (!live1() || S.frames % 12) return; const t = ctx.currentTime, much = Math.min(1, n * .006); feet.gain.setTargetAtTime(.012 + .05 * much, t, .4); beat.gain.setTargetAtTime(.05 * much * all, t, .4); wings.gain.setTargetAtTime(0, t, .5); },
     land() { if (!live1() || ctx.currentTime - landAt < .06) return; landAt = ctx.currentTime; tone(520 + Math.random() * 300, 180, .05, .09); }, hop() { if (live1()) tone(200, 620, .07, .25); },
@@ -453,8 +453,8 @@ function resize() {
 }
 function onShow(yes) { $("nogl").hidden = yes; canvas.hidden = !yes; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = !yes; }
 function noPicture() { S.held = null; onShow(false); }
-canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; S.held = null; stop(); sound.suspend(); });
-canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { onShow(true); if (!S.band) setUp(); else { resize(); wake(); } if (!document.hidden) { start(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the locusts again.</p></div>"; noPicture(); } });
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; S.held = null; stop(); sound.suspend(); canvas.style.opacity = "0"; if (S.band) { setHint("The picture went away.", "It comes back when your device returns it."); say("The picture went away. It comes back when your device returns it."); } });
+canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); if (!S.band) setUp(); else { resize(); wake(); setHint("Here they are again.", "", 5000); say("The picture is back."); } if (!document.hidden) { start(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the locusts again.</p></div>"; noPicture(); } });
 function setUp() { resize(); if (reduced) setPaused(true); begin(); tally(); draw(); new ResizeObserver(resize).observe(canvas); }
 function boot() {
   drawable(); if (!R) { noPicture(); return; }
