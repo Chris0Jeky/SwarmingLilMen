@@ -1,856 +1,1290 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ant Colony Optimization - SwarmingLilMen Demo</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #2d1b00 0%, #1a1510 100%);
-            color: #e0e0e0;
-            overflow: hidden;
-            height: 100vh;
-            display: flex;
-        }
-
-        #canvas {
-            background: #1a1510;
-            cursor: crosshair;
-            flex: 1;
-        }
-
-        .controls {
-            width: 340px;
-            background: rgba(30, 20, 10, 0.95);
-            padding: 20px;
-            overflow-y: auto;
-            box-shadow: -5px 0 20px rgba(0, 0, 0, 0.5);
-            border-left: 1px solid rgba(255, 150, 50, 0.2);
-        }
-
-        h1 {
-            font-size: 18px;
-            margin-bottom: 5px;
-            color: #ff9f43;
-            text-shadow: 0 0 10px rgba(255, 159, 67, 0.5);
-        }
-
-        .subtitle {
-            font-size: 11px;
-            color: #888;
-            margin-bottom: 15px;
-            line-height: 1.4;
-        }
-
-        .control-group {
-            margin-bottom: 20px;
-            padding: 15px;
-            background: rgba(255, 150, 50, 0.05);
-            border-radius: 8px;
-            border: 1px solid rgba(255, 150, 50, 0.1);
-        }
-
-        .control-group h3 {
-            font-size: 13px;
-            margin-bottom: 12px;
-            color: #ffb366;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .slider-container {
-            margin-bottom: 15px;
-        }
-
-        .slider-container:last-child {
-            margin-bottom: 0;
-        }
-
-        label {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-            font-size: 12px;
-            color: #bbb;
-        }
-
-        .value {
-            background: rgba(255, 159, 67, 0.2);
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-family: monospace;
-            font-size: 11px;
-            color: #ff9f43;
-            min-width: 50px;
-            text-align: right;
-        }
-
-        input[type="range"] {
-            width: 100%;
-            height: 4px;
-            border-radius: 2px;
-            background: rgba(255, 255, 255, 0.1);
-            outline: none;
-            -webkit-appearance: none;
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #ff9f43;
-            cursor: pointer;
-            box-shadow: 0 0 8px rgba(255, 159, 67, 0.6);
-        }
-
-        input[type="range"]::-moz-range-thumb {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #ff9f43;
-            cursor: pointer;
-            border: none;
-            box-shadow: 0 0 8px rgba(255, 159, 67, 0.6);
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 10px;
-            background: linear-gradient(135deg, #ff9f43 0%, #ee5a24 100%);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            transition: all 0.3s;
-            box-shadow: 0 4px 12px rgba(255, 159, 67, 0.3);
-        }
-
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(255, 159, 67, 0.5);
-        }
-
-        button:active {
-            transform: translateY(0);
-        }
-
-        button.secondary {
-            background: linear-gradient(135deg, #666 0%, #444 100%);
-            box-shadow: 0 4px 12px rgba(100, 100, 100, 0.3);
-        }
-
-        .mode-buttons {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 10px;
-        }
-
-        .mode-buttons button {
-            padding: 8px;
-            font-size: 11px;
-            margin-bottom: 0;
-        }
-
-        .mode-buttons button.active {
-            background: linear-gradient(135deg, #ee5a24 0%, #c23616 100%);
-            box-shadow: 0 0 12px rgba(238, 90, 36, 0.6);
-        }
-
-        .stats {
-            font-size: 11px;
-            color: #888;
-            line-height: 1.6;
-        }
-
-        .stats-item {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 5px;
-        }
-
-        .stats-value {
-            color: #ff9f43;
-            font-family: monospace;
-        }
-
-        .separator {
-            height: 1px;
-            background: rgba(255, 150, 50, 0.2);
-            margin: 15px 0;
-        }
-
-        .info-box {
-            background: rgba(255, 159, 67, 0.05);
-            border: 1px solid rgba(255, 159, 67, 0.2);
-            border-radius: 6px;
-            padding: 12px;
-            font-size: 11px;
-            line-height: 1.5;
-            color: #ccc;
-        }
-
-        .info-box strong {
-            color: #ff9f43;
-        }
-
-        .instruction-box {
-            background: rgba(100, 200, 100, 0.1);
-            border: 1px solid rgba(100, 200, 100, 0.3);
-            border-radius: 6px;
-            padding: 10px;
-            font-size: 11px;
-            line-height: 1.5;
-            margin-bottom: 15px;
-        }
-
-        .instruction-box strong {
-            color: #66ff66;
-        }
-
-        .legend {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 8px;
-            align-items: center;
-            font-size: 11px;
-            margin-top: 10px;
-        }
-
-        .legend-color {
-            width: 20px;
-            height: 20px;
-            border-radius: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-        }
-        @media (max-width: 760px) {
-            body { flex-direction: column; overflow: auto; height: auto; }
-            #canvas { flex: none; display: block; width: 100%; }
-            .controls { width: auto; border-left: 0; box-shadow: none; overflow-y: visible; }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night market: ants find the short way by scent · SwarmingLilMen</title>
+<meta name="description" content="An ant colony at a night market. Draw a wall across their trail and watch the colony find another way by scent.">
+<meta name="theme-color" content="#0b0705">
+<style>
+@font-face { font-family: "National Park"; src: url("../type/national-park.woff2") format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url("../type/sofia-sans.woff2") format("woff2"); font-weight: 1 1000; font-display: swap }
+:root { color-scheme: dark; --umber: #0b0705; --straw: #f6e6bf; --straw-dim: #d9c398; --ember: #f08a35; --moon: #9db8f0; --focus: #ffd98a;
+  --scrim: rgba(14, 9, 6, .74); --line: rgba(255, 214, 150, .3);
+  --display: "National Park", "Trebuchet MS", system-ui, sans-serif; --body: "Sofia Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --edge: max(1rem, env(safe-area-inset-left)); }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; height: 100%; background: var(--umber); color: var(--straw); font: 1.0625rem/1.5 var(--body); overflow: hidden; overscroll-behavior: none }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline-offset: -4px }
+.ui { position: fixed; inset: 0; pointer-events: none; padding: max(.6rem, env(safe-area-inset-top)) max(.9rem, env(safe-area-inset-right)) max(.7rem, env(safe-area-inset-bottom)) max(.9rem, env(safe-area-inset-left)); display: flex; flex-direction: column; justify-content: space-between }
+.ui > * { pointer-events: auto }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; pointer-events: none }
+.top > * { pointer-events: auto }
+.back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .85rem 0 .1rem; color: var(--straw); font-weight: 650; text-decoration: none; text-shadow: 0 1px 8px #000, 0 0 2px #000 }
+.back::before { content: "\2039"; font-size: 1.7rem; line-height: 1; margin-right: .4rem; transform: translateY(-.08rem) }
+.back:hover { text-decoration: underline }
+.heading { margin: 0; pointer-events: none }
+.heading h1 { margin: -.15rem 0 0; font: 700 clamp(1.8rem, 5.2vw, 3.4rem)/1 var(--display); letter-spacing: -.02em; color: var(--straw); text-shadow: 0 2px 18px rgba(0, 0, 0, .9), 0 0 3px rgba(0, 0, 0, .8) }
+.heading p { margin: .35rem 0 0; font-size: 1rem; color: var(--straw-dim); text-shadow: 0 1px 10px #000, 0 0 2px #000; max-width: 22rem }
+.round { display: flex; gap: .55rem; margin-top: .1rem }
+.round button { width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--scrim); color: var(--straw); display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px) }
+.round button:hover { background: rgba(60, 36, 20, .85) }
+.round button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.round button[aria-pressed="true"] { border-color: var(--ember); color: #ffd7a0 }
+.foot { display: flex; flex-direction: column; align-items: center; gap: .45rem; pointer-events: none }
+.foot > * { pointer-events: auto }
+#note { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .5rem .9rem; max-width: min(36rem, 100%); min-height: 44px; margin: 0; padding: .55rem 1.1rem; border-radius: 999px; background: var(--scrim); border: 1px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); text-align: center; font-size: 1.1rem; font-weight: 560; line-height: 1.3; transition: opacity .6s }
+#note.quiet { opacity: 0; pointer-events: none }
+#note button { font: inherit; font-weight: 700; min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--ember); color: #1a0c04; cursor: pointer; margin: -.2rem -.55rem -.2rem 0 }
+#note button:hover { background: #ffa456 }
+.how { min-height: 44px; padding: 0 1rem; border: 0; background: transparent; color: var(--straw-dim); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; text-shadow: 0 1px 8px #000, 0 0 3px #000 }
+.how:hover { color: var(--straw) }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+dialog { width: min(38rem, calc(100% - 1.6rem)); max-height: calc(100% - 2rem); padding: 1.4rem 1.5rem 1.2rem; border: 1px solid var(--line); border-radius: 20px; background: #1a110b; color: #f1e3c3; box-shadow: 0 20px 80px rgba(0, 0, 0, .8) }
+dialog::backdrop { background: rgba(5, 3, 2, .72) }
+dialog h2 { margin: 0 0 .5rem; font: 700 1.7rem/1.1 var(--display); color: var(--straw) }
+dialog p { margin: 0 0 .75rem; font-size: 1rem }
+dialog .src { font-size: .9rem; color: #cdb98d }
+dialog button.close { min-height: 44px; padding: 0 1.3rem; border: 0; border-radius: 999px; background: var(--ember); color: #1a0c04; font: inherit; font-weight: 700; cursor: pointer }
+.words { position: fixed; inset: 0; display: none; place-content: center; padding: 2rem; text-align: center; gap: 1rem; background: #0b0705 }
+.words h1 { font: 700 2.6rem/1 var(--display); margin: 0; color: var(--straw) }
+.words p { max-width: 32rem; margin: 0 auto }
+.nogl .words { display: grid }
+@media (scripting: none) { canvas, .ui { display: none } .words { display: grid } }
+@media (max-width: 30rem) { .heading p { display: none } #note { border-radius: 24px } }
+@media (forced-colors: active) { #note, .round button { border: 1px solid CanvasText } }
+</style>
 </head>
 <body>
-    <canvas id="canvas"></canvas>
-
-    <div class="controls">
-        <h1>Ant Colony Optimization</h1>
-        <div class="subtitle">Stigmergy-based pathfinding and emergent route optimization (Dorigo 1992)</div>
-
-        <div class="instruction-box">
-            <strong>Instructions:</strong><br>
-            • Click to place food sources<br>
-            • Drag to draw walls/obstacles<br>
-            • Watch ants find optimal paths!
-        </div>
-
-        <div class="control-group">
-            <h3>Mode</h3>
-            <div class="mode-buttons">
-                <button class="mode-btn active" data-mode="food" onclick="setMode('food')">Place Food</button>
-                <button class="mode-btn" data-mode="wall" onclick="setMode('wall')">Draw Walls</button>
-                <button class="mode-btn" data-mode="erase" onclick="setMode('erase')">Erase</button>
-                <button class="mode-btn" data-mode="watch" onclick="setMode('watch')">Watch</button>
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Colony</h3>
-            <div class="slider-container">
-                <label>
-                    <span>Ant Count</span>
-                    <span class="value" id="antCountValue">50</span>
-                </label>
-                <input type="range" id="antCount" min="10" max="200" value="50" step="10">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Ant Speed</span>
-                    <span class="value" id="antSpeedValue">2</span>
-                </label>
-                <input type="range" id="antSpeed" min="1" max="5" value="2" step="0.5">
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Pheromone</h3>
-            <div class="slider-container">
-                <label>
-                    <span>Deposit Amount</span>
-                    <span class="value" id="depositValue">10</span>
-                </label>
-                <input type="range" id="deposit" min="1" max="50" value="10" step="1">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Evaporation Rate</span>
-                    <span class="value" id="evaporationValue">0.02</span>
-                </label>
-                <input type="range" id="evaporation" min="0.001" max="0.1" value="0.02" step="0.001">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Exploration (α)</span>
-                    <span class="value" id="alphaValue">1.0</span>
-                </label>
-                <input type="range" id="alpha" min="0" max="3" value="1.0" step="0.1">
-            </div>
-        </div>
-
-        <button onclick="clearPheromones()">Clear Pheromones</button>
-        <button onclick="clearWalls()">Clear Walls</button>
-        <button onclick="clearFood()">Clear Food</button>
-        <button class="secondary" onclick="resetSimulation()">Reset All</button>
-
-        <div class="separator"></div>
-
-        <div class="stats">
-            <div class="stats-item">
-                <span>Active Ants:</span>
-                <span class="stats-value" id="activeAnts">0</span>
-            </div>
-            <div class="stats-item">
-                <span>Ants Carrying Food:</span>
-                <span class="stats-value" id="carryingFood">0</span>
-            </div>
-            <div class="stats-item">
-                <span>Food Collected:</span>
-                <span class="stats-value" id="foodCollected">0</span>
-            </div>
-            <div class="stats-item">
-                <span>Max Pheromone:</span>
-                <span class="stats-value" id="maxPheromone">0</span>
-            </div>
-        </div>
-
-        <div class="legend">
-            <div class="legend-color" style="background: #ff9f43;"></div>
-            <div>Nest (home colony)</div>
-            <div class="legend-color" style="background: #66ff66;"></div>
-            <div>Food source</div>
-            <div class="legend-color" style="background: #333;"></div>
-            <div>Wall (obstacle)</div>
-            <div class="legend-color" style="background: linear-gradient(90deg, transparent, #4a9eff);"></div>
-            <div>Pheromone trail</div>
-        </div>
-
-        <div class="separator"></div>
-
-        <div class="info-box">
-            <strong>How ACO Works:</strong><br>
-            Ants deposit pheromone when returning with food. Other ants probabilistically follow stronger trails.
-            Shorter paths get reinforced faster, creating positive feedback that converges to near-optimal routes.
-            This is <em>stigmergy</em> - indirect coordination through environmental modification.
-        </div>
+<canvas id="stage" tabindex="0" role="application" aria-label="A desert floor at night, seen from above. Ants carry fruit to a nest along a glowing trail. Draw a wall across the trail with a finger or the pointer; with the keyboard, move the ring with the arrow keys, press Enter to start and stop drawing, and Space to tap."></canvas>
+<div class="ui">
+  <div class="top">
+    <div>
+      <a class="back" href="../index.html">SwarmingLilMen</a>
+      <div class="heading"><h1>Night market</h1><p>An ant colony, finding its way by scent.</p></div>
     </div>
+    <div class="round">
+      <button id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" hidden/><path id="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+      <button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="bars" d="M9 6v12M15 6v12"/><path id="tri" d="M8 5.5v13l10-6.5z" hidden/></svg></button>
+      <button id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19.5 4v4.2h-4.2"/></svg></button>
+    </div>
+  </div>
+  <div class="foot">
+    <p id="note">Draw across the trail.</p>
+    <button class="how" id="how" type="button">How it works</button>
+  </div>
+</div>
+<p class="sr" id="live" aria-live="polite"></p>
+<div class="words">
+  <div>
+    <h1>Night market</h1>
+    <p id="words-text">A colony of ants carries fruit home along a trail of scent that glows in the lantern light. You draw a wall across the trail, and the ants find another way. Lift the wall and most of them keep to the long way round, because its scent is strong and the short way has none. This page needs JavaScript and WebGL 2 to run.</p>
+  </div>
+</div>
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <h2 id="sheet-title">How it works</h2>
+  <p>Each ant feels the scent just ahead and turns toward it with a chance that grows with its strength, so a few stray. Seekers follow the scent carriers leave. Carriers follow the scent seekers leave. Scent evaporates.</p>
+  <p>Nobody holds a map. The one cheat: ants heading home lean roughly toward it, as ants that count their steps can. Without that lean, about an eighth as much food arrived after a wall.</p>
+  <p>Lift a wall after a long detour and the short way has no scent, so ants rarely try it. The page measures real trips against the shortest open way before it says so. "Let the scent fade" makes scent evaporate <span id="fade-times">60</span> times faster for <span id="fade-secs">30</span> seconds.</p>
+  <p>Simplified: a flat floor, scent on a grid, ants that pass through each other, rules tuned by eye.</p>
+  <p class="src">Deneubourg et al., Journal of Insect Behavior, 1990. Goss et al., "Self-organized shortcuts in the Argentine ant", Naturwissenschaften, 1989. Dorigo, Maniezzo, Colorni, "Ant System: optimization by a colony of cooperating agents", IEEE Trans. Systems, Man, and Cybernetics B, 1996.</p>
+  <button class="close" id="close" type="button">Close</button>
+</dialog>
+<script>
+"use strict";
+// MODEL START: the colony, with no drawing in it, so tests can run it on its own.
+function seeded(text) {
+  let h = 1779033703 ^ text.length;
+  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
 
-    <script>
-        // ============================================================================
-        // CONFIGURATION
-        // ============================================================================
+const TICK = 1 / 30;
+// How an ant behaves. These numbers were tuned until the colony looked and behaved like one, then
+// tests/model.test.mjs measured what they do. Lengths are in cells (about one tenth of a phone's width
+// over four), times in seconds.
+const ANT = {
+  speed: 6, laden: .85,     // cells a second, and the share of that speed with a crumb
+  reach: 2.4, fan: .62,     // how far ahead and how wide apart an ant's three feelers sit
+  turn: .15, wobble: .04,   // radians of turn per tick, and a little noise on top
+  k: .04, n: 2,             // the choice function (k + scent) to the power n, scent as a share of the most there can be
+  mark: .08, floor: .5,      // a mark never weakens below this share of the first
+  memory: 12,               // seconds over which a mark weakens with the ant's time since home or food (and mark is the scent laid each tick)
+  vanish: .06, fadeBy: 60, // share of scent lost each second, and how many times faster "Let the scent fade" makes it
+  blur: .012,               // share of each cell's scent shared with its four neighbours, ten times a second
+  most: 12,                 // scent a cell can hold
+  patience: 45, search: 30, // seconds an ant carries a crumb without reaching home before it drops it, and seconds it searches before it heads home empty
+  hug: 10,                  // seconds an ant walks along a wall it has run into, give or take half
+  home: .4, homeErr: .6,    // how much a laden ant leans towards home, and how wrong its sense of it can be, in radians
+  lost: 1.1,                // seconds an ant ignores scent after walking into a wall
+  smell: 2.4,               // from how far past its edge an ant sees a fruit it wants, or its nest
+  nestR: 2.2, bite: 1       // nest size, and fruit taken in one trip
+};
+const FRUIT = {fig: 9000, date: 6000, melon: 15000, crumb: 500};
+/** How wide a fruit is, in cells, for what is left of it. It shrinks as it is carried away. */
+const radiusOf = amount => Math.min(4.6, .5 + .035 * Math.sqrt(amount));
+const FADE = 30;   // seconds that "Let the scent fade" lasts
+const CALM = {k: .08, vanish: .035};   // the page warms its colony up with these, which make one straight trail, then goes back to ANT's
+const LONG = 1.4, SHORT = 1.25;   // a trip this many times the shortest way (or less) counts as the long way (the short way)
 
-        const config = {
-            antCount: 50,
-            antSpeed: 2,
-            pheromoneDeposit: 10,
-            evaporationRate: 0.02,
-            alpha: 1.0, // Pheromone importance
-            gridSize: 5,
-            mode: 'food'
-        };
+/** A plausible night market for a w by h floor: where the nest, the fruits and the stones go. `foods` are there from the start, `later` after the first warm-up. */
+function layout(w, h, seed = "market") {
+  const r = seeded(seed + " layout"), tall = h > w * 1.05;
+  const nest = tall ? {x: w * .5, y: h * .8} : {x: w * .15, y: h * .6};
+  const lamp = tall ? {x: w * .8, y: h * .5, r: 1.5, lamp: true} : {x: w * .34, y: h * .27, r: 1.5, lamp: true};
+  // The first fruit is the nearest, so the first trail goes there. The others are about twice as far, so a blocked
+  // trail is met by a detour round the wall and not by a switch to another fruit.
+  const spots = tall
+    ? [["fig", .45, .4], ["melon", .14, .07], ["date", .88, .08]]
+    : [["fig", .5, .5], ["date", .93, .1], ["melon", .9, .93]];
+  const all = spots.map(([kind, fx, fy], n) => ({kind, x: w * fx, y: h * fy, amount: FRUIT[kind] * (n ? .8 : 1.4)})), foods = all.slice(0, 1);
+  const stones = [lamp], keep = [[nest.x, nest.y, 9], [lamp.x, lamp.y, 5], ...all.map(f => [f.x, f.y, 7])];
+  const a = foods[0], lx = a.x - nest.x, ly = a.y - nest.y, ll = lx * lx + ly * ly;
+  for (let tries = 0; tries < 300 && stones.length < Math.round(w * h / 900); tries++) {
+    const s = {x: 4 + r() * (w - 8), y: 4 + r() * (h - 8), r: 1.1 + r() * r() * 2.2};
+    if (keep.some(([kx, ky, kr]) => Math.hypot(s.x - kx, s.y - ky) < kr + s.r)) continue;
+    // Keep the first trail's ground open, so the page opens on a trail and the first wall is the visitor's.
+    const t = Math.max(0, Math.min(1, ((s.x - nest.x) * lx + (s.y - nest.y) * ly) / ll));
+    if (Math.hypot(nest.x + lx * t - s.x, nest.y + ly * t - s.y) < 6 + s.r) continue;
+    if (stones.some(o => Math.hypot(s.x - o.x, s.y - o.y) < s.r + o.r + 3)) continue;
+    stones.push(s);
+  }
+  // The others are put down once the first trail is busy, so no ant has found them yet.
+  return {w, h, nest, lamp, foods, later: all.slice(1), stones};
+}
 
-        // ============================================================================
-        // ANT CLASS
-        // ============================================================================
+/**
+ * A colony on a w by h floor. Nobody in it knows a map: each ant feels the scent a little way ahead,
+ * and chooses where to turn with a chance weighted by it. Outbound ants lay a mark that says "home is this way"
+ * and follow the mark that says "food is this way"; ants with a crumb do the reverse.
+ */
+function createColony(o = {}) {
+  const A = {...ANT, ...o.params}, rand = seeded(String(o.seed ?? "night")), most = o.count || 900;
+  let w = o.w || 128, h = o.h || 80, cells = w * h, active = 0, time = 0, ticks = 0, fadeLeft = 0;
+  let base, wall, near, fieldF, fieldH, spareF, spareH, away, awayOk = false;
+  const x = new Float32Array(most), y = new Float32Array(most), th = new Float32Array(most);
+  const lastX = new Float32Array(most), lastY = new Float32Array(most), lastT = new Float32Array(most);
+  const laden = new Uint8Array(most), clock = new Float32Array(most), lost = new Float32Array(most), walked = new Float32Array(most);
+  const back = new Uint8Array(most), mark = new Float32Array(most), homeErr = new Float32Array(most), side = new Int8Array(most), hug = new Float32Array(most), hugSide = new Int8Array(most), pace = new Float32Array(most), fromX = new Float32Array(most), fromY = new Float32Array(most), kind = new Uint8Array(most);
+  const LOG = 2048, tripAt = new Float32Array(LOG), tripBy = new Float32Array(LOG), tripLen = new Float32Array(LOG);
+  const nest = {x: w * .2, y: h * .5, r: A.nestR};
+  const foods = [], strokes = [], stones = [];
+  let nextId = 1;
+  const colony = {
+    nest, foods, strokes, stones, x, y, th, lastX, lastY, lastT, laden, kind, params: A,
+    delivered: 0, picked: 0, fruitsGone: 0, refill: !!o.refill, lifted: -1e9, drawn: -1e9, changed: 0, lastDrop: 0,
+    get w() { return w; }, get h() { return h; }, get time() { return time; }, get active() { return active; }, get most() { return most; },
+    get fieldF() { return fieldF; }, get fieldH() { return fieldH; }, get wall() { return wall; }, get fading() { return fadeLeft > 0; }, get fadeLeft() { return fadeLeft; }
+  };
+  const alloc = () => {
+    cells = w * h; base = new Uint8Array(cells); wall = new Uint8Array(cells); near = new Uint8Array(cells);
+    fieldF = new Float32Array(cells); fieldH = new Float32Array(cells); spareF = new Float32Array(cells); spareH = new Float32Array(cells);
+    for (let i = 0; i < w; i++) base[i] = base[(h - 1) * w + i] = 1;
+    for (let j = 0; j < h; j++) base[j * w] = base[j * w + w - 1] = 1;
+    awayOk = false;
+  };
+  alloc();
 
-        class Ant {
-            constructor(x, y) {
-                this.x = x;
-                this.y = y;
-                this.angle = Math.random() * Math.PI * 2;
-                this.hasFood = false;
-                this.path = [];
-                this.stuck = 0;
-            }
+  // ---- the ground
+  // Places are kept as 32-bit numbers, so ask about the place as it will be kept: 35.99999999 is kept as 36, the next cell.
+  const blocked = (qx, qy) => { const px = Math.fround(qx), py = Math.fround(qy); return px < 0 || py < 0 || px >= w || py >= h || wall[(py | 0) * w + (px | 0)] === 1; };
+  const foodRadius = f => radiusOf(f.amount);
+  const protectedCell = (cx, cy) => {
+    if (Math.hypot(cx - nest.x, cy - nest.y) < nest.r + 1.7) return true;
+    for (const f of foods) if (f.amount > 0 && Math.hypot(cx - f.x, cy - f.y) < foodRadius(f) + 1.2) return true;
+    return false;
+  };
+  function stampDisc(grid, cx, cy, r, keepClear) {
+    const x0 = Math.max(1, Math.floor(cx - r)), x1 = Math.min(w - 2, Math.ceil(cx + r)), y0 = Math.max(1, Math.floor(cy - r)), y1 = Math.min(h - 2, Math.ceil(cy + r));
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++)
+      if (Math.hypot(i + .5 - cx, j + .5 - cy) <= r && !(keepClear && protectedCell(i + .5, j + .5))) grid[j * w + i] = 1;
+  }
+  function stampSegment(x1, y1, x2, y2, r) {
+    const len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(len / .45));
+    for (let k = 0; k <= n; k++) stampDisc(wall, x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n, r, true);
+  }
+  function rebuildWalls() {
+    wall.set(base);
+    for (const s of stones) stampDisc(wall, s.x, s.y, s.r, false);
+    for (const s of strokes) for (let k = 0; k < s.pts.length - 2; k += 2) stampSegment(s.pts[k], s.pts[k + 1], s.pts[k + 2], s.pts[k + 3], s.r);
+    for (const s of strokes) if (s.pts.length === 2) stampDisc(wall, s.pts[0], s.pts[1], s.r, true);
+    markNear();
+    for (let c = 0; c < cells; c++) if (wall[c] || near[c]) fieldF[c] = fieldH[c] = 0;
+    awayOk = false; colony.changed = time;
+  }
+  /** Cells touching a wall hold no scent: a trail cannot run along a wall, so ants do not queue up beside one. */
+  function markNear() {
+    near.fill(0);
+    for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const c = j * w + i; if (!wall[c] && (wall[c - 1] || wall[c + 1] || wall[c - w] || wall[c + w] || wall[c - w - 1] || wall[c - w + 1] || wall[c + w - 1] || wall[c + w + 1])) near[c] = 1; }
+  }
+  /** Anyone standing where a wall now is steps to the nearest open ground. */
+  function evict() {
+    for (let i = 0; i < active; i++) if (blocked(x[i], y[i])) {
+      let done = false;
+      for (let ring = 1; ring < 14 && !done; ring++) for (let a = 0; a < 16 && !done; a++) {
+        const q = a * .3927 + ring, nx = x[i] + Math.cos(q) * ring, ny = y[i] + Math.sin(q) * ring;
+        if (!blocked(nx, ny)) { x[i] = lastX[i] = nx; y[i] = lastY[i] = ny; lost[i] = A.lost; th[i] = q; done = true; }
+      }
+      if (!done) { x[i] = lastX[i] = nest.x; y[i] = lastY[i] = nest.y; laden[i] = 0; }
+    }
+  }
+  /** Draw a stroke of stones: begin it here, then call `extend` as the finger moves. Returns its id. */
+  colony.begin = (px, py) => {
+    const s = {id: nextId++, pts: [px, py], r: .85};
+    strokes.push(s); colony.drawn = time; stampDisc(wall, px, py, s.r, true); markNear(); awayOk = false; colony.changed = time; evict(); return s.id;
+  };
+  colony.extend = (id, px, py) => {
+    const s = strokes.find(q => q.id === id); if (!s) return false;
+    const n = s.pts.length, qx = s.pts[n - 2], qy = s.pts[n - 1];
+    if (Math.hypot(px - qx, py - qy) < .5) return false;
+    colony.drawn = time;
+    s.pts.push(px, py); stampSegment(qx, qy, px, py, s.r); markNear(); for (let c = 0; c < cells; c++) if ((wall[c] || near[c]) && (fieldF[c] || fieldH[c])) fieldF[c] = fieldH[c] = 0;
+    awayOk = false; colony.changed = time; evict(); return true;
+  };
+  /** The id of the stroke whose stones are within a finger's width of this point, or -1. */
+  colony.strokeAt = (px, py, reach = 2) => {
+    let best = -1, bestD = reach;
+    for (const s of strokes) {
+      if (s.pts.length === 2) { const d = Math.hypot(px - s.pts[0], py - s.pts[1]) - s.r; if (d < bestD) { bestD = d; best = s.id; } }
+      for (let k = 0; k < s.pts.length - 2; k += 2) {
+        const ax = s.pts[k], ay = s.pts[k + 1], bx = s.pts[k + 2], by = s.pts[k + 3], dx = bx - ax, dy = by - ay;
+        const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+        const d = Math.hypot(px - ax - dx * t, py - ay - dy * t) - s.r; if (d < bestD) { bestD = d; best = s.id; }
+      }
+    }
+    return best;
+  };
+  colony.lift = id => {
+    const at = strokes.findIndex(s => s.id === id); if (at < 0) return false;
+    strokes.splice(at, 1); rebuildWalls(); colony.lifted = time; return true;
+  };
+  /** Run for some seconds before anyone looks, with calmer choices, so there is one straight trail to begin with. */
+  colony.warm = seconds => { const {k, vanish} = A; Object.assign(A, CALM); for (let n = 0; n < seconds * 30; n++) colony.step(); A.k = k; A.vanish = vanish; };
+  colony.crumb = (px, py) => {
+    if (blocked(px, py) || foods.filter(f => f.amount > 0).length >= 24) return -1;
+    for (const f of foods) if (f.amount > 0 && Math.hypot(px - f.x, py - f.y) < foodRadius(f) + 1) return -1;
+    if (Math.hypot(px - nest.x, py - nest.y) < nest.r + 1) return -1;
+    for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) if (blocked(px + dx, py + dy)) return -1;
+    foods.push({kind: "crumb", x: px, y: py, amount: FRUIT.crumb, start: FRUIT.crumb, born: time, id: nextId++}); return foods.length - 1;
+  };
+  colony.fruit = (kindName, px, py, amount, endless) => {
+    const f = {kind: kindName, x: px, y: py, amount: amount || FRUIT[kindName], born: time, id: nextId++, endless: !!endless}; f.start = f.amount; foods.push(f); return foods.length - 1;
+  };
+  colony.stone = (px, py, r) => { stones.push({x: px, y: py, r}); rebuildWalls(); evict(); };
+  colony.fade = (seconds = FADE) => { fadeLeft = seconds; };
 
-            update(grid, nestX, nestY, foodSources, walls) {
-                const speed = config.antSpeed;
+  // ---- the shortest way, which only the page and the tests may look at. The ants never do.
+  const heap = [];
+  function pushHeap(d, c) {
+    let i = heap.length; heap.push([d, c]);
+    while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
+  }
+  function popHeap() {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last; let i = 0;
+      for (;;) { let m = i; const l = 2 * i + 1, r = l + 1; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; }
+    }
+    return top;
+  }
+  function measureAway() {
+    away = new Float64Array(cells).fill(Infinity); heap.length = 0;
+    const start = (nest.y | 0) * w + (nest.x | 0); away[start] = 0; pushHeap(0, start);
+    while (heap.length) {
+      const [d, c] = popHeap(); if (d > away[c]) continue;
+      const cx = c % w, cy = (c / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const n = ny * w + nx; if (wall[n]) continue;
+        if (dx && dy && (wall[cy * w + nx] || wall[ny * w + cx])) continue;   // no squeezing through a corner
+        const nd = d + (dx && dy ? 1.4142 : 1); if (nd < away[n]) { away[n] = nd; pushHeap(nd, n); }
+      }
+    }
+    awayOk = true;
+  }
+  /** How far the shortest open way from the nest to this point is, in cells. Infinity if walls close it off. */
+  colony.shortest = (px, py) => { if (!awayOk) measureAway(); return away[(py | 0) * w + (px | 0)]; };
 
-                // Record position for pheromone trail
-                if (this.hasFood) {
-                    this.path.push({ x: this.x, y: this.y });
-                }
+  // ---- the ants
+  function sendOut(i) {
+    laden[i] = 0; back[i] = 0; clock[i] = 0; mark[i] = A.mark; lost[i] = 0; hug[i] = 0; walked[i] = 0; pace[i] = .9 + rand() * .2; side[i] = rand() < .5 ? -1 : 1; kind[i] = 0;
+    const q = rand() * 6.2832, d = Math.sqrt(rand()) * nest.r * .8;
+    x[i] = lastX[i] = nest.x + Math.cos(q) * d; y[i] = lastY[i] = nest.y + Math.sin(q) * d; setOut(i); lastT[i] = th[i];
+  }
+  /** Set how many ants are out. More come out of the nest; fewer go back in. */
+  colony.setActive = n => { n = Math.max(0, Math.min(most, n | 0)); while (active < n) sendOut(active++); active = n; };
 
-                // Check if at nest with food
-                const distToNest = Math.sqrt((this.x - nestX) ** 2 + (this.y - nestY) ** 2);
-                if (this.hasFood && distToNest < 20) {
-                    // Deposit pheromone along path
-                    this.depositPheromone(grid);
-                    this.hasFood = false;
-                    this.path = [];
-                    stats.foodCollected++;
-                }
-
-                // Check if at food source
-                if (!this.hasFood) {
-                    for (let food of foodSources) {
-                        const distToFood = Math.sqrt((this.x - food.x) ** 2 + (this.y - food.y) ** 2);
-                        if (distToFood < 15) {
-                            this.hasFood = true;
-                            this.path = [];
-                            break;
-                        }
-                    }
-                }
-
-                // Movement decision
-                if (this.hasFood) {
-                    // Return to nest - follow own trail backwards or head home
-                    const dx = nestX - this.x;
-                    const dy = nestY - this.y;
-                    this.angle = Math.atan2(dy, dx);
-                } else {
-                    // Search for food - follow pheromone or explore
-                    const pheromone = this.sensePheromone(grid);
-
-                    if (pheromone.strength > 0.1) {
-                        // Follow pheromone with some randomness
-                        this.angle = pheromone.angle + (Math.random() - 0.5) * 0.5;
-                    } else {
-                        // Random walk
-                        this.angle += (Math.random() - 0.5) * 0.3;
-                    }
-                }
-
-                // Move forward
-                const newX = this.x + Math.cos(this.angle) * speed;
-                const newY = this.y + Math.sin(this.angle) * speed;
-
-                // Check wall collision
-                if (!this.isWall(newX, newY, walls)) {
-                    this.x = newX;
-                    this.y = newY;
-                    this.stuck = 0;
-                } else {
-                    // Hit wall - turn around
-                    this.angle += Math.PI + (Math.random() - 0.5) * 1.0;
-                    this.stuck++;
-                }
-
-                // Bounce off edges
-                if (this.x < 10 || this.x > canvas.width - 10) {
-                    this.angle = Math.PI - this.angle;
-                    this.x = Math.max(10, Math.min(canvas.width - 10, this.x));
-                }
-                if (this.y < 10 || this.y > canvas.height - 10) {
-                    this.angle = -this.angle;
-                    this.y = Math.max(10, Math.min(canvas.height - 10, this.y));
-                }
-
-                // If stuck too long, teleport home
-                if (this.stuck > 100) {
-                    this.x = nestX;
-                    this.y = nestY;
-                    this.stuck = 0;
-                    this.hasFood = false;
-                    this.path = [];
-                }
-            }
-
-            sensePheromone(grid) {
-                const sensorAngle = 0.4;
-                const sensorDistance = 15;
-
-                // Three sensors: left, forward, right
-                const sensors = [
-                    this.angle - sensorAngle,
-                    this.angle,
-                    this.angle + sensorAngle
-                ];
-
-                const readings = [];
-                let totalWeight = 0;
-
-                for (let angle of sensors) {
-                    const sensorX = this.x + Math.cos(angle) * sensorDistance;
-                    const sensorY = this.y + Math.sin(angle) * sensorDistance;
-
-                    const gridX = Math.floor(sensorX / config.gridSize);
-                    const gridY = Math.floor(sensorY / config.gridSize);
-
-                    if (gridX >= 0 && gridX < grid.cols && gridY >= 0 && gridY < grid.rows) {
-                        const strength = grid.data[gridY][gridX];
-                        const weight = strength > 0 ? Math.pow(strength, config.alpha) : 0;
-
-                        readings.push({ strength, angle, weight });
-                        totalWeight += weight;
-                    }
-                }
-
-                if (totalWeight <= 0) {
-                    return { strength: 0, angle: this.angle };
-                }
-
-                // Roulette-wheel selection so low alpha increases exploration
-                let choice = Math.random() * totalWeight;
-                for (const reading of readings) {
-                    choice -= reading.weight;
-                    if (choice <= 0) {
-                        return reading;
-                    }
-                }
-
-                return readings[readings.length - 1];
-            }
-
-            isWall(x, y, walls) {
-                for (let wall of walls) {
-                    if (Math.abs(x - wall.x) < wall.size && Math.abs(y - wall.y) < wall.size) {
-                        return true;
-                    }
-                }
-                return false;
-            }
-
-            depositPheromone(grid) {
-                for (let pos of this.path) {
-                    const gridX = Math.floor(pos.x / config.gridSize);
-                    const gridY = Math.floor(pos.y / config.gridSize);
-
-                    if (gridX >= 0 && gridX < grid.cols && gridY >= 0 && gridY < grid.rows) {
-                        grid.data[gridY][gridX] = Math.min(100, grid.data[gridY][gridX] + config.pheromoneDeposit);
-                    }
-                }
-            }
-
-            draw(ctx) {
-                const size = this.hasFood ? 5 : 3;
-                ctx.fillStyle = this.hasFood ? '#66ff66' : '#ff9f43';
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, size, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Draw direction indicator
-                if (!this.hasFood) {
-                    ctx.strokeStyle = '#ff9f43';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(this.x, this.y);
-                    ctx.lineTo(
-                        this.x + Math.cos(this.angle) * 8,
-                        this.y + Math.sin(this.angle) * 8
-                    );
-                    ctx.stroke();
-                }
-            }
+  const scentAt = (f, px, py) => {
+    const c = (py | 0) * w + (px | 0);
+    return (f[c] * 2 + f[c - 1] + f[c + 1] + f[c - w] + f[c + w]) * (1 / 6);
+  };
+  const live = () => foods.filter(f => f.amount > 0);
+  // The weight of one feeler: nothing if it touches a wall, else (k + scent)^n, and more near a fruit or the nest.
+  let weights = [0, 0, 0];
+  const cosF = Math.cos(A.fan), sinF = Math.sin(A.fan);
+  const seenX = [], seenY = [], seenR = [];   // the fruit an ant could smell this tick: where, and from how far
+  /** The weights of the three feelers, in `weights`: nothing if one touches a wall, else (k + scent) to the power n. */
+  function feel(i, field, ignore, home) {
+    const c0 = Math.cos(th[i]), s0 = Math.sin(th[i]);
+    for (let s = 0; s < 3; s++) {
+      const c = s === 1 ? c0 : s === 0 ? c0 * cosF + s0 * sinF : c0 * cosF - s0 * sinF, sn = s === 1 ? s0 : s === 0 ? s0 * cosF - c0 * sinF : s0 * cosF + c0 * sinF;
+      const px = x[i] + c * A.reach, py = y[i] + sn * A.reach;
+      if (blocked(px, py)) { weights[s] = 0; continue; }
+      let wt = 1;
+      if (!ignore) { const v = Math.min(1, scentAt(field, px, py) / A.most) + A.k; wt = v * v; }
+      // A rough sense of the way home, from counting steps (path integration, as real ants keep). It only leans the choice.
+      if (home) wt *= 1 + A.home * Math.max(0, Math.cos(Math.atan2(sn, c) - homeAngle - homeErr[i]));
+      weights[s] = wt;
+    }
+  }
+  let homeAngle = 0;
+  /** An ant that meets a wall walks along it for a while. Which way: a laden ant leans towards home, the rest toss a coin. */
+  function startHug(i) {
+    // The edge of the floor is not a wall worth following: an ant that meets it turns back in, so no highway runs round the border.
+    if (x[i] < 4 || y[i] < 4 || x[i] > w - 4 || y[i] > h - 4) { th[i] = Math.atan2(h * .5 - y[i], w * .5 - x[i]) + (rand() - .5) * 1.2; return; }
+    hug[i] = A.hug * (.5 + rand());
+    let turn = rand() < .5 ? -1 : 1;
+    if (laden[i] || back[i]) { const home = Math.atan2(nest.y - y[i], nest.x - x[i]) + homeErr[i] - th[i]; turn = Math.sin(home) < 0 ? -1 : 1; }
+    hugSide[i] = -turn; th[i] += turn * .9;
+  }
+  /** Setting out from the nest: choose among eight ways by the scent just outside the entrance, the same chance as anywhere else. */
+  function setOut(i) {
+    let total = 0;
+    for (let k = 0; k < 8; k++) {
+      const a = k * .7854, px = nest.x + Math.cos(a) * (nest.r + 1.4), py = nest.y + Math.sin(a) * (nest.r + 1.4);
+      if (blocked(px, py)) { dirW[k] = 0; continue; }
+      const v = Math.min(1, scentAt(fieldF, px, py) / A.most) + A.k; dirW[k] = v * v; total += dirW[k];
+    }
+    let pick = rand() * total, k = 0;
+    while (k < 7 && pick >= dirW[k]) pick -= dirW[k++];
+    th[i] = k * .7854 + (rand() - .5) * .7;
+  }
+  const dirW = new Float64Array(8);
+  const turnTo = (i, tx, ty) => {
+    let d = Math.atan2(ty - y[i], tx - x[i]) - th[i];
+    d -= Math.floor((d + Math.PI) / 6.2831853) * 6.2831853;
+    th[i] += Math.max(-.3, Math.min(.3, d));
+  };
+  function tickAnts() {
+    const markFloor = A.mark * A.floor, step = A.speed * TICK, decay = Math.exp(-TICK / A.memory), nr2 = nest.r * nest.r, nearNest = (nest.r + A.smell) ** 2;
+    seenX.length = 0; seenY.length = 0; seenR.length = 0;
+    for (const f of foods) if (f.amount > 0) { seenX.push(f.x); seenY.push(f.y); seenR.push((foodRadius(f) + A.smell) ** 2); }
+    for (let i = 0; i < active; i++) {
+      lastX[i] = x[i]; lastY[i] = y[i]; lastT[i] = th[i];
+      let lad = laden[i]; clock[i] += TICK; mark[i] *= decay;
+      if (lad && clock[i] > A.patience) { laden[i] = lad = 0; kind[i] = 0; }
+      // An ant that has searched a long time with nothing found heads for home, so the ground far from any trail empties.
+      if (!lad && !back[i] && clock[i] > A.search) back[i] = 1;
+      const nav = lad || back[i] === 1;
+      if (lost[i] > 0) lost[i] -= TICK;
+      if (hug[i] > 0) {
+        // Walking a wall: keep it on one side, turn away if it is ahead, turn in if it falls away (a corner).
+        hug[i] -= TICK; lost[i] = TICK * 2;
+        const hs = hugSide[i], ahead = blocked(x[i] + Math.cos(th[i]) * 1.8, y[i] + Math.sin(th[i]) * 1.8);
+        const beside = blocked(x[i] + Math.cos(th[i] + hs * 1.1) * 1.6, y[i] + Math.sin(th[i] + hs * 1.1) * 1.6);
+        th[i] += ahead ? -hs * .22 : beside ? (rand() - .5) * .05 : hs * .2;
+      } else {
+        // Close to the nest, or to a fruit it is looking for, an ant sees it and walks straight there.
+        let seen = -1;
+        if (nav) { if ((nest.x - x[i]) ** 2 + (nest.y - y[i]) ** 2 < nearNest) { turnTo(i, nest.x, nest.y); seen = 0; } }
+        else for (let k = 0; k < seenX.length; k++) if ((seenX[k] - x[i]) ** 2 + (seenY[k] - y[i]) ** 2 < seenR[k]) { turnTo(i, seenX[k], seenY[k]); seen = 0; break; }
+        if (seen < 0) {
+          if (nav) homeAngle = Math.atan2(nest.y - y[i], nest.x - x[i]);
+          feel(i, nav ? fieldH : fieldF, lost[i] > 0, nav);
+          const total = weights[0] + weights[1] + weights[2];
+          if (total === 0) startHug(i);
+          else {
+            const pick = rand() * total;
+            th[i] += (pick < weights[0] ? -A.turn : pick < weights[0] + weights[1] ? 0 : A.turn) + (rand() - .5) * 2 * A.wobble;
+          }
         }
-
-        // ============================================================================
-        // PHEROMONE GRID
-        // ============================================================================
-
-        class PheromoneGrid {
-            constructor(width, height, cellSize) {
-                this.cols = Math.ceil(width / cellSize);
-                this.rows = Math.ceil(height / cellSize);
-                this.cellSize = cellSize;
-                this.data = Array(this.rows).fill(0).map(() => Array(this.cols).fill(0));
-            }
-
-            evaporate() {
-                for (let y = 0; y < this.rows; y++) {
-                    for (let x = 0; x < this.cols; x++) {
-                        this.data[y][x] *= (1 - config.evaporationRate);
-                        if (this.data[y][x] < 0.01) this.data[y][x] = 0;
-                    }
-                }
-            }
-
-            draw(ctx) {
-                let maxPheromone = 0;
-                for (let y = 0; y < this.rows; y++) {
-                    for (let x = 0; x < this.cols; x++) {
-                        const strength = this.data[y][x];
-                        if (strength > maxPheromone) maxPheromone = strength;
-
-                        if (strength > 0.5) {
-                            const alpha = Math.min(0.6, strength / 50);
-                            ctx.fillStyle = `rgba(74, 158, 255, ${alpha})`;
-                            ctx.fillRect(
-                                x * this.cellSize,
-                                y * this.cellSize,
-                                this.cellSize,
-                                this.cellSize
-                            );
-                        }
-                    }
-                }
-                stats.maxPheromone = maxPheromone.toFixed(1);
-            }
-
-            clear() {
-                this.data = Array(this.rows).fill(0).map(() => Array(this.cols).fill(0));
-            }
+      }
+      const v = step * pace[i] * (lad ? A.laden : 1), cs = Math.cos(th[i]), sn = Math.sin(th[i]);
+      let nx = x[i] + cs * v, ny = y[i] + sn * v;
+      if (blocked(nx, ny)) {
+        // Never through a wall: slide along it, and follow it for a while.
+        if (!blocked(nx, y[i])) ny = y[i]; else if (!blocked(x[i], ny)) nx = x[i]; else { nx = x[i]; ny = y[i]; }
+        if (hug[i] <= 0) startHug(i);
+      }
+      walked[i] += v;
+      x[i] = nx; y[i] = ny;
+      const c = (ny | 0) * w + (nx | 0);
+      if (lost[i] <= 0 && !near[c] && !back[i]) { const f = lad ? fieldF : fieldH; f[c] = Math.min(A.most, f[c] + (mark[i] > markFloor ? mark[i] : markFloor)); }
+      if (nav) {
+        if ((nx - nest.x) ** 2 + (ny - nest.y) ** 2 < nr2) {
+          if (lad) {
+            const shortest = colony.shortest(fromX[i], fromY[i]) - nest.r, at = colony.delivered++ % LOG;
+            tripAt[at] = time; tripLen[at] = walked[i]; tripBy[at] = shortest > 1 ? walked[i] / shortest : 1;
+          }
+          laden[i] = 0; back[i] = 0; clock[i] = 0; mark[i] = A.mark; walked[i] = 0; kind[i] = 0;
+          setOut(i);
         }
-
-        // ============================================================================
-        // GLOBAL STATE
-        // ============================================================================
-
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        let ants = [];
-        let pheromoneGrid = null;
-        let nestX = 100;
-        let nestY = 100;
-        let foodSources = [];
-        let walls = [];
-        let lastTime = 0;
-        let fps = 60;
-        let stats = {
-            foodCollected: 0,
-            maxPheromone: 0
-        };
-
-        let isMouseDown = false;
-
-        // ============================================================================
-        // INITIALIZATION
-        // ============================================================================
-
-        function resizeCanvas() {
-            const narrow = window.matchMedia('(max-width: 760px)').matches;
-            const w = narrow ? document.documentElement.clientWidth : window.innerWidth - 340;
-            const h = narrow ? Math.round(Math.min(w * 1.15, 620)) : window.innerHeight;
-            if (narrow && canvas.width === w && canvas.height === h) return;
-            canvas.width = w;
-            canvas.height = h;
-
-            pheromoneGrid = new PheromoneGrid(canvas.width, canvas.height, config.gridSize);
-
-            // Place nest in bottom-left
-            nestX = 80;
-            nestY = canvas.height - 80;
+      } else {
+        for (const f of foods) if (f.amount > 0 && (nx - f.x) ** 2 + (ny - f.y) ** 2 < (foodRadius(f) + .5) ** 2) {
+          if (!f.endless) f.amount -= A.bite; colony.picked++;
+          laden[i] = 1; clock[i] = 0; mark[i] = A.mark; walked[i] = 0; homeErr[i] = (rand() + rand() + rand() - 1.5) * A.homeErr; fromX[i] = nx; fromY[i] = ny; th[i] += 3.1416 + (rand() - .5) * .8;
+          kind[i] = f.kind === "fig" ? 1 : f.kind === "date" ? 2 : f.kind === "melon" ? 3 : 4;
+          if (f.amount <= 0) { f.amount = 0; f.gone = time; colony.fruitsGone++; }
+          break;
         }
+      }
+    }
+  }
+  // Scent evaporates and spreads a little, ten times a second. Walls hold none.
+  function tickFields() {
+    const dt = 3 * TICK, keep = Math.exp(-A.vanish * (fadeLeft > 0 ? A.fadeBy : 1) * dt), b = A.blur;
+    for (let pass = 0; pass < 2; pass++) {
+      const from = pass ? fieldH : fieldF, to = pass ? spareH : spareF;
+      for (let j = 1; j < h - 1; j++) for (let i = 1, c = j * w + 1; i < w - 1; i++, c++) {
+        const v = wall[c] ? 0 : (from[c] * (1 - b) + (from[c - 1] + from[c + 1] + from[c - w] + from[c + w]) * (b * .25)) * keep;
+        to[c] = v < 1e-3 || near[c] ? 0 : v;   // tiny values would slow every later sum to a crawl (denormal floats)
+      }
+    }
+    let t = fieldF; fieldF = spareF; spareF = t; t = fieldH; fieldH = spareH; spareH = t;
+  }
+  function refill() {
+    if (live().reduce((s, f) => s + f.amount, 0) > FRUIT.fig * .5 || time - colony.lastDrop < 12) return;
+    for (let tries = 0; tries < 40; tries++) {
+      const px = 8 + rand() * (w - 16), py = 8 + rand() * (h - 16), d = Math.hypot(px - nest.x, py - nest.y);
+      if (d < Math.min(w, h) * .3 || d > Math.max(w, h) * .6) continue;
+      if (live().some(f => Math.hypot(px - f.x, py - f.y) < 14)) continue;
+      let clear = true; for (let a = -4; a <= 4; a += 2) for (let b = -4; b <= 4; b += 2) if (blocked(px + a, py + b)) clear = false;
+      if (!clear) continue;
+      const k = ["fig", "date", "melon"][Math.floor(rand() * 3)]; colony.fruit(k, px, py); colony.lastDrop = time; return;
+    }
+  }
+  colony.step = () => {
+    time += TICK; ticks++;
+    if (fadeLeft > 0) fadeLeft = Math.max(0, fadeLeft - TICK);
+    tickAnts();
+    if (ticks % 3 === 0) tickFields();
+    if (colony.refill && ticks % 30 === 0) refill();
+  };
+  // ---- what the colony is doing, as the page and the tests read it
+  /** Deliveries a second over the last `seconds`. */
+  colony.rate = (seconds = 20) => {
+    let n = 0; for (let k = 0; k < Math.min(LOG, colony.delivered); k++) if (tripAt[k] > time - seconds) n++;
+    return n / Math.min(seconds, time || 1);
+  };
+  /** The trips made in the last `seconds`, as the way walked over the shortest way there was when each was made. */
+  colony.trips = (seconds = 40, since = -1e9) => {
+    const out = [];
+    for (let k = 0; k < Math.min(LOG, colony.delivered); k++) if (tripAt[k] > time - seconds && tripAt[k] >= since) out.push(tripBy[k]);
+    return out.sort((a, b) => a - b);
+  };
+  colony.detour = (seconds = 40, since = -1e9) => { const t = colony.trips(seconds, since); return t.length ? {n: t.length, median: t[t.length >> 1]} : {n: 0, median: 1}; };
+  /**
+   * After a wall has been lifted: are the ants still walking the long way? Looks at trips made from ten seconds
+   * after the lift, once twenty-five seconds have passed with no wall drawn since. null until there is something to say.
+   */
+  colony.afterLift = () => {
+    if (colony.lifted < 0 || colony.lifted < colony.drawn || time - colony.lifted < 25) return null;
+    const t = colony.trips(30, colony.lifted + 10);
+    if (t.length < 10) return null;
+    const median = t[t.length >> 1];
+    return {n: t.length, median, long: median >= LONG, short: median <= SHORT};
+  };
+  colony.tripLength = (seconds = 40) => { const out = []; for (let k = 0; k < Math.min(LOG, colony.delivered); k++) if (tripAt[k] > time - seconds) out.push(tripLen[k]); return out.sort((a, b) => a - b); };
+  colony.resample = (w2, h2) => {
+    const sx = w2 / w, sy = h2 / h, oldF = fieldF, oldH = fieldH, ow = w, oh = h;
+    w = w2; h = h2; alloc();
+    for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const c = Math.min(oh - 1, (j / sy) | 0) * ow + Math.min(ow - 1, (i / sx) | 0); fieldF[j * w + i] = oldF[c]; fieldH[j * w + i] = oldH[c]; }
+    nest.x *= sx; nest.y *= sy;
+    for (const f of foods) { f.x *= sx; f.y *= sy; }
+    for (const s of stones) { s.x *= sx; s.y *= sy; s.r *= Math.min(sx, sy); }
+    for (const s of strokes) for (let k = 0; k < s.pts.length; k += 2) { s.pts[k] *= sx; s.pts[k + 1] *= sy; }
+    for (let i = 0; i < most; i++) { x[i] = lastX[i] = Math.min(w - 2, x[i] * sx); y[i] = lastY[i] = Math.min(h - 2, y[i] * sy); }
+    rebuildWalls(); evict();
+  };
+  const L = o.layout;
+  if (L) { nest.x = L.nest.x; nest.y = L.nest.y; for (const f of L.foods) colony.fruit(f.kind, f.x, f.y, f.amount, f.endless); for (const s of L.stones) stones.push({...s}); }
+  rebuildWalls();
+  colony.setActive(o.active ?? most);
+  return colony;
+}
+// MODEL END
 
-        function initAnts() {
-            ants = [];
-            for (let i = 0; i < config.antCount; i++) {
-                ants.push(new Ant(
-                    nestX + (Math.random() - 0.5) * 30,
-                    nestY + (Math.random() - 0.5) * 30
-                ));
-            }
-        }
 
-        function resetSimulation() {
-            foodSources = [];
-            walls = [];
-            pheromoneGrid.clear();
-            stats.foodCollected = 0;
-            initAnts();
-        }
+// ---- Everything below draws and listens. The colony above never sees any of it.
+const $ = id => document.getElementById(id);
+const canvas = $("stage"), note = $("note"), live = $("live"), sheet = $("sheet");
+const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+const gl = canvas.getContext("webgl2", {antialias: false, alpha: false, powerPreference: "high-performance"});
+$("fade-times").textContent = ANT.fadeBy; $("fade-secs").textContent = FADE;
+/** Without WebGL 2 there is only the text: nothing behind it can be reached with Tab. */
+function noPicture() { document.body.classList.add("nogl"); canvas.hidden = true; document.querySelector(".ui").hidden = true; }
+if (!gl) {
+  noPicture();
+  $("words-text").textContent = "This page draws with WebGL 2, and your browser or device does not offer it here. Another browser may. In short: a colony of ants carries fruit home along a glowing trail of scent, you draw a wall across it, and the ants find another way.";
+}
 
-        function clearPheromones() {
-            pheromoneGrid.clear();
-        }
+const MOST_ANTS = 2400, ANT_LEN = 2.35;   // the most ants a world can hold, and the cells one ant's picture spans
+const GLOW = 1, LERP = (a, b, t) => a + (b - a) * t;
 
-        function clearWalls() {
-            walls = [];
-        }
+// ---- shaders
+const COMMON = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform vec3 uView; uniform vec2 uWorld; uniform float uTime, uFlicker;
+uniform vec2 uLamp, uLamp2, uNest;
+vec2 toClip(vec2 p) { vec2 px = uView.yz + p * uView.x; return vec2(px.x / uRes.x * 2.0 - 1.0, 1.0 - px.y / uRes.y * 2.0); }
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + vec2(17.1, 9.7); a *= 0.5; } return s; }
+// Warm lantern light and cool moonlight at a point of the floor; deep night toward the edge.
+vec3 lightAt(vec2 p) {
+  float m = min(uWorld.x, uWorld.y);
+  vec2 d1 = p - uLamp, d2 = p - uLamp2, d3 = p - uNest;
+  float a1 = 1.0 / (1.0 + dot(d1, d1) / (m * m * 0.14)), a2 = 1.0 / (1.0 + dot(d2, d2) / (m * m * 0.04)), a3 = 1.0 / (1.0 + dot(d3, d3) / (m * m * 0.012));
+  vec2 c = p / uWorld - 0.5;
+  float vig = 1.0 - smoothstep(0.26, 0.84, length(c));
+  vec3 warm = vec3(1.0, 0.62, 0.3) * a1 * 2.1 * uFlicker + vec3(1.0, 0.55, 0.26) * a2 * 0.7 + vec3(1.0, 0.5, 0.2) * a3 * 0.8;
+  return vec3(0.2, 0.33, 0.72) * (0.1 + 0.2 * smoothstep(0.2, 0.75, length(c))) + warm * (0.1 + 0.9 * vig);
+}
+`;
+const QUAD = "vec2 c = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0;";
 
-        function clearFood() {
-            foodSources = [];
-        }
+const GROUND_FS = COMMON + `
+uniform sampler2D uScent; uniform float uNestGlow;
+out vec4 o;
+void main() {
+  vec2 frag = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 p = (frag - uView.yz) / uView.x;
+  float g1 = fbm(p * 0.5), g2 = noise(p * 5.0), g3 = noise(p * 19.0);
+  float rip = 0.5 + 0.5 * sin((p.x * 0.4 + p.y * 0.9) * 1.7 + g1 * 8.0);
+  vec3 sand = mix(vec3(0.11, 0.065, 0.038), vec3(0.3, 0.19, 0.1), g1 * 0.8 + 0.2 * rip);
+  sand *= 0.84 + 0.24 * g2 + 0.16 * g3;
+  // grit: small stones lying in the sand, lit from the lantern's side
+  vec2 gp = p * 1.4, gc = floor(gp), gf = fract(gp) - 0.5;
+  if (hash(gc) > 0.72) {
+    vec2 off = (vec2(hash(gc + 3.1), hash(gc + 7.7)) - 0.5) * 0.45; float rr = 0.07 + 0.13 * hash(gc + 1.7);
+    float d = length(gf - off) / rr; vec2 lv = normalize(uLamp - p + 0.001);
+    float hl = clamp(dot(normalize(gf - off + 0.001), lv) * 0.5 + 0.5, 0.0, 1.0);
+    vec3 st = mix(vec3(0.14, 0.1, 0.075), vec3(0.34, 0.26, 0.18), hash(gc + 9.0)) * (0.55 + 0.9 * hl);
+    sand = mix(sand, st, (1.0 - smoothstep(0.8, 1.0, d)) * 0.9);
+    sand *= 1.0 - 0.35 * smoothstep(1.0, 1.9, d) * (1.0 - smoothstep(1.9, 2.4, d)) * (1.0 - hl);
+  }
+  vec3 lit = lightAt(p);
+  vec3 col = sand * lit; col += vec3(0.22, 0.36, 0.8) * dot(sand, vec3(0.7)) * smoothstep(0.18, 0.7, length(p / uWorld - 0.5)) * 0.55;   // moonlight on the dunes, away from the lantern
+  // the nest: a ring of raised sand round a dark mouth with a lit rim, and ember light spilling out of it
+  vec2 nd = p - uNest; float nr = length(nd);
+  vec3 ember = vec3(1.0, 0.36, 0.07);
+  float ring = smoothstep(3.6, 2.7, nr) * smoothstep(1.3, 2.0, nr);
+  vec2 lv = normalize(uLamp - uNest);
+  col += sand * ring * (0.2 + 1.0 * max(0.0, dot(normalize(nd + 0.001), lv))) * 1.1;
+  col -= col * ring * 0.35 * max(0.0, -dot(normalize(nd + 0.001), lv));
+  float mouth = 1.0 - smoothstep(1.15, 1.45, nr);
+  col = mix(col, vec3(0.012, 0.006, 0.003), mouth);
+  col += ember * (smoothstep(1.9, 1.45, nr) * smoothstep(1.0, 1.4, nr)) * 1.1 * uNestGlow;
+  col += ember * exp(-nr * 0.3) * 0.22 * uNestGlow;
+  // the lantern itself, seen from above: glowing paper in a thin dark frame, with a warm halo
+  float ll = length(p - uLamp);
+  col += vec3(1.0, 0.58, 0.22) * (exp(-ll * 0.32) * 0.5 + exp(-ll * 1.1) * 0.9) * uFlicker;
+  float frame = smoothstep(1.3, 1.42, ll) * (1.0 - smoothstep(1.52, 1.64, ll));
+  col = mix(col, vec3(0.06, 0.035, 0.018), frame * 0.8);
+  vec3 paper = mix(vec3(1.0, 0.92, 0.7), vec3(1.0, 0.5, 0.16), smoothstep(0.1, 1.3, ll)) * (1.9 + 0.3 * uFlicker);
+  col = mix(col, paper, 1.0 - smoothstep(1.28, 1.4, ll));
+  // scent: food-way in ember, home-way in pale straw, with a little grain so it glows like dust
+  vec2 q = p - 0.5, i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
+  vec2 s = texture(uScent, (i + f + 0.5) / uWorld).rg;
+  float gr = 0.6 + 0.8 * noise(p * 3.7 + vec2(uTime * 0.12, 0.0)) * noise(p * 9.0 - uTime * 0.07);
+  float tF = smoothstep(0.035, 0.85, s.r), tH = smoothstep(0.05, 0.9, s.g);
+  col += ember * (pow(tF, 1.3) * 1.5 * gr + pow(tF, 4.0) * 1.0) + vec3(0.95, 0.78, 0.45) * (pow(tH, 1.5) * 0.45 * gr + pow(tH, 4.0) * 0.2);
+  col = 1.0 - exp(-col * 1.25);
+  o = vec4(pow(col, vec3(0.92)), 1.0);
+}`;
+const GROUND_VS = `#version 300 es
+void main() { vec2 c = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(c * 2.0 - 1.0, 0.0, 1.0); }`;
 
-        // ============================================================================
-        // INTERACTION
-        // ============================================================================
+const ANT_VS = COMMON + `
+layout(location = 0) in vec3 aA; layout(location = 1) in vec3 aB; layout(location = 2) in vec2 aC;
+uniform float uAlpha, uLen, uShadow;
+out vec2 vQ; out vec2 vLd; out vec3 vLit; out float vKind, vPhase;
+void main() {
+  ${QUAD}
+  float d = aB.z - aA.z; d = mod(d + 3.14159265, 6.2831853) - 3.14159265;
+  float ang = aA.z + d * uAlpha; vec2 pos = mix(aA.xy, aB.xy, uAlpha);
+  vec2 fwd = vec2(cos(ang), sin(ang)), side = vec2(-fwd.y, fwd.x);
+  vec2 q = c * vec2(0.8, 0.62);
+  vec2 world = pos + (fwd * q.x + side * q.y) * uLen;
+  vec2 away = normalize(pos - uLamp + 0.0001);
+  if (uShadow > 0.5) world += away * uLen * 0.13;
+  gl_Position = vec4(toClip(world), 0.0, 1.0);
+  vec2 ld = normalize(uLamp - pos + 0.0001);
+  vQ = q; vLd = vec2(dot(ld, fwd), dot(ld, side)); vLit = lightAt(pos); vKind = aC.x; vPhase = aC.y;
+}`;
+const ANT_FS = COMMON + `
+in vec2 vQ; in vec2 vLd; in vec3 vLit; in float vKind, vPhase;
+uniform float uShadow, uLegs, uPx;   // uPx: device pixels across one body length
+out vec4 o;
+float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
+float ell(vec2 p, vec2 c, vec2 r) { return (length((p - c) / r) - 1.0) * min(r.x, r.y); }
+void main() {
+  vec2 q = vQ; float aa = 1.1 / uPx;
+  float head = ell(q, vec2(0.37, 0.0), vec2(0.105, 0.09));
+  float thorax = ell(q, vec2(0.11, 0.0), vec2(0.15, 0.072));
+  float gaster = ell(q, vec2(-0.27, 0.0), vec2(0.235, 0.135));
+  float joints = min(seg(q, vec2(0.2, 0.0), vec2(0.3, 0.0)) - 0.03, seg(q, vec2(-0.04, 0.0), vec2(-0.13, 0.0)) - 0.03);
+  float body = min(min(head, thorax), min(gaster, joints));
+  if (uShadow > 0.5) {
+    float a = (1.0 - smoothstep(-0.06, 0.07, body)) * 0.5 * clamp(length(vLit) * 1.6, 0.0, 1.0);
+    o = vec4(0.0, 0.0, 0.015, a); return;
+  }
+  float lw = max(0.026, 1.5 * aa);
+  float legs = 9.0;
+  if (uLegs > 0.5) {
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float rx = 0.2 - fi * 0.085;
+      for (int s = 0; s < 2; s++) {
+        float sg = s == 0 ? 1.0 : -1.0, tri = mod(fi + float(s), 2.0);
+        float sw = sin(vPhase + tri * 3.14159) * 0.07;
+        float fore = i == 0 ? 0.08 : (i == 1 ? -0.01 : -0.12);
+        vec2 knee = vec2(rx + fore * 0.7 + sw * 0.5, sg * 0.17), foot = vec2(rx + fore * 1.9 + sw, sg * 0.28);
+        legs = min(legs, min(seg(q, vec2(rx, sg * 0.03), knee), seg(q, knee, foot)));
+      }
+    }
+  }
+  float flick = sin(uTime * 9.0 + vPhase) * 0.02;
+  float ant = 9.0;
+  for (int s = 0; s < 2; s++) {
+    float sg = s == 0 ? 1.0 : -1.0;
+    vec2 a0 = vec2(0.44, sg * 0.03), a1 = vec2(0.56, sg * (0.1 + flick)), a2 = vec2(0.67, sg * (0.07 + flick * 1.5));
+    ant = min(ant, min(seg(q, a0, a1), seg(q, a1, a2)));
+  }
+  float cov = 1.0 - smoothstep(-aa, aa, body);
+  float lc = 1.0 - smoothstep(lw * 0.5, lw * 0.5 + aa * 1.2, min(legs, ant));
+  // shading: a rounded back, lit from the lantern, cool light on the far side
+  float nl = clamp(q.y / 0.13, -1.0, 1.0), nz = sqrt(1.0 - nl * nl);
+  float lam = max(0.0, vLd.y * nl * 0.9 + nz * 0.55 + vLd.x * 0.15);
+  vec3 base = vec3(0.14, 0.062, 0.03);
+  vec3 col = base * (0.5 + 1.6 * lam) * (vLit * 1.6 + 0.12);
+  col += vec3(1.0, 0.7, 0.4) * pow(max(0.0, vLd.y * nl * 0.7 + nz * 0.7), 14.0) * 0.28 * vLit;
+  col += vec3(0.4, 0.55, 1.0) * pow(1.0 - nz, 2.0) * max(0.0, -vLd.y * nl) * 0.5 * (0.3 + vLit.r);
+  col += vec3(0.95, 0.5, 0.18) * pow(1.0 - nz, 1.6) * 0.3 * (0.2 + vLit.r * 0.8);
+  float a = max(cov, lc * 0.85);
+  vec3 outc = mix(vec3(0.12, 0.055, 0.028) * (vLit * 1.3 + 0.1), col, cov);
+  // a crumb in the jaws
+  if (vKind > 0.5) {
+    vec2 cc = vec2(0.56, 0.0); float cr = 0.095;
+    vec3 ck = vKind < 1.5 ? vec3(0.38, 0.13, 0.26) : vKind < 2.5 ? vec3(0.45, 0.2, 0.08) : vKind < 3.5 ? vec3(0.95, 0.4, 0.26) : vec3(0.9, 0.74, 0.46);
+    float cd = length(q - cc) - cr, cm = 1.0 - smoothstep(-aa, aa, cd);
+    vec2 hl = (q - cc) / cr; float hs = clamp(1.0 - length(hl - vec2(0.3, -0.3) * vec2(sign(vLd.x), sign(vLd.y)) * 0.0 - vLd * 0.45), 0.0, 1.0);
+    vec3 cc3 = ck * (0.45 + 0.9 * hs) * (vLit * 1.6 + 0.15) + vec3(1.0, 0.85, 0.6) * pow(hs, 4.0) * 0.25 * vLit;
+    outc = mix(outc, cc3, cm); a = max(a, cm);
+  }
+  o = vec4(outc, a);
+}`;
 
-        function setMode(mode) {
-            config.mode = mode;
+const BLOB_VS = COMMON + `
+layout(location = 0) in vec4 aP; layout(location = 1) in vec4 aQ;
+uniform float uShadow, uT;
+out vec2 vQ; out vec2 vLd; out vec3 vLit; out vec4 vInfo; out vec2 vSh;
+void main() {
+  ${QUAD}
+  float kind = aP.w, seed = aQ.x, age = uT - aQ.y, rot = aQ.w;
+  float t = clamp(age / 0.24, 0.0, 1.0), pop = 1.0 + 2.70158 * pow(t - 1.0, 3.0) + 1.70158 * pow(t - 1.0, 2.0);
+  vec2 ctr = aP.xy; float scl = pop, lift = 0.0;
+  if (aQ.z > 0.0) { float dt = uT - aQ.z; scl *= 1.0 - clamp(dt / 0.45, 0.0, 1.0); ctr += vec2(cos(seed * 6.283), sin(seed * 6.283)) * dt * 5.0; }
+  if (kind > 0.5) { float fall = 1.0 - clamp(age / 0.6, 0.0, 1.0); lift = fall * fall; scl *= 1.0 + lift * 0.7; }
+  float r = aP.z * max(scl, 0.0001);
+  vec2 away = normalize(ctr - uLamp + 0.0001);
+  float h = r * (kind < 0.5 ? 0.5 : (kind > 2.5 && kind < 3.5 ? 0.3 : 0.65)) * (1.0 + lift * 3.0);
+  vec2 world; vec2 ldv = normalize(uLamp - ctr + 0.0001);
+  if (uShadow > 0.5) {
+    vec2 e2 = vec2(-away.y, away.x); float ax = r + h * 1.5, ay = r * 1.15;
+    world = ctr + away * h * 0.9 + (away * c.x * ax * 1.35 + e2 * c.y * ay * 1.35);
+    vQ = vec2(c.x * 1.35, c.y * 1.35); vSh = vec2(ax / r, ay / r) * r; vLd = vec2(r, h);
+  } else {
+    float cr = cos(rot), sr = sin(rot); vec2 lc = c * r * 1.4;
+    world = ctr + vec2(cr * lc.x - sr * lc.y, sr * lc.x + cr * lc.y);
+    vQ = c * 1.4; vLd = vec2(cr * ldv.x + sr * ldv.y, -sr * ldv.x + cr * ldv.y); vSh = vec2(0.0);
+  }
+  vInfo = vec4(kind, seed, r, lift);
+  gl_Position = vec4(toClip(world), 0.0, 1.0);
+  vLit = lightAt(ctr);
+}`;
+const BLOB_FS = COMMON + `
+in vec2 vQ; in vec2 vLd; in vec3 vLit; in vec4 vInfo; in vec2 vSh;
+uniform float uShadow, uPxCell;
+out vec4 o;
+vec3 dome(vec2 q, float k) { return vec3(q / k, sqrt(max(0.0, 1.0 - dot(q, q) / (k * k)))); }
+void main() {
+  float kind = vInfo.x, seed = vInfo.y, r = vInfo.z;
+  if (uShadow > 0.5) {
+    float d = length(vQ / 1.35 * vec2(1.0, 1.0)) ;
+    vec2 qq = vec2(vQ.x / 1.35, vQ.y / 1.35);
+    float k = length(qq); float a = (1.0 - smoothstep(0.35, 1.0, k)) * 0.62 / (1.0 + vInfo.w * 1.5);
+    o = vec4(0.0, 0.0, 0.02, a * clamp(length(vLit) * 1.7, 0.0, 1.0)); return;
+  }
+  vec2 q = vQ; float aa = 1.3 / (r * uPxCell);
+  vec3 ld3 = normalize(vec3(vLd * 0.85, 0.55));
+  vec3 col = vec3(0.0); float d = 1.0;
+  if (kind < 0.5) {            // a stone or a pebble
+    float n1 = noise(q * 2.3 + seed * 13.0), asp = 0.78 + 0.4 * hash(vec2(seed, 1.7));
+    vec2 qq = q / vec2(1.0, asp);
+    d = (length(qq) - (1.0 + 0.1 * (n1 - 0.5))) * asp;
+    vec3 n = dome(qq, 1.08); float lam = max(0.0, dot(n, ld3));
+    vec3 alb = mix(vec3(0.2, 0.17, 0.15), vec3(0.36, 0.3, 0.24), n1) * (0.8 + 0.4 * noise(q * 9.0 + seed * 5.0));
+    col = alb * (vLit * (0.35 + 1.7 * lam) + 0.03);
+    col += vec3(0.38, 0.52, 1.0) * pow(1.0 - n.z, 2.5) * 0.5 * max(0.0, -dot(normalize(qq + 0.001), vLd)) * (0.3 + vLit.r);
+    col += vec3(1.0, 0.8, 0.55) * pow(max(0.0, dot(n, normalize(ld3 + vec3(0, 0, 1)))), 24.0) * 0.12 * vLit;
+  } else if (kind < 1.5) {     // a fig
+    vec2 qq = q * vec2(0.92 + 0.12 * q.x, 1.0); d = (length(qq) - 1.0) * 0.9;
+    vec3 n = dome(q, 1.05); float lam = max(0.0, dot(n, ld3));
+    float ridge = 0.85 + 0.15 * sin(atan(q.y, q.x) * 9.0 + seed * 7.0 + noise(q * 3.0) * 3.0);
+    vec3 alb = mix(vec3(0.17, 0.05, 0.12), vec3(0.3, 0.1, 0.2), noise(q * 3.0 + seed)) * ridge;
+    col = alb * (vLit * (0.3 + 1.9 * lam) + 0.04);
+    col += vec3(0.5, 0.6, 1.0) * pow(1.0 - n.z, 2.0) * 0.28 * (0.4 + vLit.r) * max(0.0, -dot(normalize(q + 0.001), vLd) + 0.3);
+    col += vec3(1.0, 0.8, 0.6) * pow(max(0.0, dot(n, normalize(ld3 + vec3(0, 0, 1)))), 18.0) * 0.5 * vLit;
+    float stem = 1.0 - smoothstep(0.0, 0.1, length(q - vec2(-1.0, 0.0)) - 0.12); col = mix(col, vec3(0.55, 0.45, 0.25) * (vLit + 0.05), stem * 0.8); d = min(d, length(q - vec2(-1.0, 0.0)) - 0.12);
+  } else if (kind < 2.5) {     // a date
+    vec2 qq = q / vec2(1.0, 0.6); d = (length(qq) - 1.0) * 0.6;
+    vec3 n = dome(qq, 1.05); float lam = max(0.0, dot(n, ld3));
+    float wr = 0.88 + 0.12 * sin(q.x * 16.0 + noise(q * 5.0) * 4.0) * (0.5 + 0.5 * n.z);
+    vec3 alb = mix(vec3(0.26, 0.09, 0.03), vec3(0.42, 0.18, 0.07), noise(q * 4.0 + seed)) * wr;
+    col = alb * (vLit * (0.3 + 1.9 * lam) + 0.04);
+    col += vec3(1.0, 0.75, 0.5) * pow(max(0.0, dot(n, normalize(ld3 + vec3(0, 0, 1)))), 20.0) * 0.6 * vLit;
+    col += vec3(0.5, 0.6, 1.0) * pow(1.0 - n.z, 2.0) * 0.22 * (0.4 + vLit.r);
+  } else if (kind < 3.5) {     // a slice of melon: a half-moon with a rind
+    vec2 qq = vec2(q.x, q.y - 0.18); float disc = length(qq) - 1.0; d = max(disc, qq.y - 0.35) * 0.9;
+    float rind = smoothstep(0.78, 0.84, length(qq)), inner = smoothstep(0.7, 0.76, length(qq));
+    vec3 flesh = mix(vec3(0.95, 0.52, 0.34), vec3(0.88, 0.3, 0.2), smoothstep(0.1, 0.8, length(qq)));
+    flesh *= 0.9 + 0.1 * noise(q * 8.0 + seed);
+    vec2 sp = vec2(qq.x * 3.4, qq.y * 3.4); vec2 sc = floor(sp + 0.5); vec2 sf = sp - sc;
+    float seedD = (length(sf * vec2(1.0, 1.6)) - 0.22);
+    float onSeed = (1.0 - smoothstep(-0.05, 0.05, seedD)) * step(0.4, hash(sc + seed)) * step(0.25, length(qq)) * (1.0 - inner);
+    vec3 alb = mix(flesh, vec3(0.78, 0.76, 0.52), inner * 0.8); alb = mix(alb, vec3(0.46, 0.55, 0.32), rind);
+    alb = mix(alb, vec3(0.08, 0.04, 0.03), onSeed);
+    float lam = max(0.0, dot(vec3(0.0, 0.0, 1.0), ld3)) * 0.55 + 0.45;
+    col = alb * (vLit * (0.5 + 1.4 * lam) + 0.04);
+    col += vec3(1.0, 0.85, 0.7) * pow(noise(q * 4.0 + seed), 6.0) * 0.18 * vLit * (1.0 - rind);
+  } else {                     // a crumb
+    float n1 = noise(q * 3.0 + seed * 9.0);
+    d = (length(q) - (0.85 + 0.25 * n1)) * 0.8;
+    vec3 n = dome(q, 1.1); float lam = max(0.0, dot(n, ld3));
+    col = mix(vec3(0.62, 0.45, 0.24), vec3(0.85, 0.68, 0.4), n1) * (vLit * (0.4 + 1.7 * lam) + 0.05);
+  }
+  float cov = 1.0 - smoothstep(-aa, aa, d);
+  o = vec4(col, cov);
+}`;
 
-            // Update button styles
-            document.querySelectorAll('.mode-btn').forEach(btn => {
-                btn.classList.remove('active');
-            });
-            document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
-        }
+const GRASS_VS = COMMON + `
+layout(location = 0) in vec4 aP; layout(location = 1) in vec4 aQ;   // x y length angle / bend width shade seed
+uniform float uShadow, uSway;
+out float vT, vShade; out vec3 vLit; out float vSide;
+void main() {
+  int seg = gl_VertexID >> 1; float sd = float(gl_VertexID & 1) * 2.0 - 1.0, t = float(seg) / 6.0;
+  vec2 dir = vec2(cos(aP.w), sin(aP.w)), perp = vec2(-dir.y, dir.x);
+  float len = aP.z, sway = sin(uTime * 0.8 + aP.x * 0.7 + aQ.w * 6.0) * 0.07 * len * uSway;
+  vec2 pt = aP.xy + dir * len * t + perp * (aQ.x * len * t * t + sway * t * t);
+  vec2 tang = normalize(dir + perp * (2.0 * aQ.x * t + 2.0 * sway * t / len));
+  vec2 nrm = vec2(-tang.y, tang.x);
+  float w = aQ.y * (1.0 - t * 0.92);
+  vec2 away = normalize(aP.xy - uLamp + 0.0001);
+  vec2 world = pt + nrm * sd * w * 0.5;
+  if (uShadow > 0.5) world += away * len * (0.1 + 0.55 * t) + nrm * sd * w * 0.9;
+  gl_Position = vec4(toClip(world), 0.0, 1.0);
+  vT = t; vShade = aQ.z; vLit = lightAt(aP.xy); vSide = sd;
+}`;
+const GRASS_FS = COMMON + `
+in float vT, vShade; in vec3 vLit; in float vSide;
+uniform float uShadow;
+out vec4 o;
+void main() {
+  if (uShadow > 0.5) { o = vec4(0.0, 0.0, 0.02, 0.28 * (1.0 - vT * 0.6) * clamp(length(vLit) * 1.6, 0.0, 1.0)); return; }
+  vec3 straw = mix(vec3(0.16, 0.11, 0.06), vec3(0.78, 0.68, 0.46), vT * 0.9 + vShade * 0.2);
+  vec3 col = straw * (min(vLit, vec3(0.75)) * 1.2 + 0.05) + vec3(0.45, 0.6, 1.0) * 0.1 * abs(vSide) * (0.4 + vLit.r) * vT;
+  o = vec4(col, 1.0 - vT * 0.25);
+}`;
 
-        canvas.addEventListener('mousedown', (e) => {
-            isMouseDown = true;
-            handleCanvasClick(e);
-        });
+const FX_VS = COMMON + `
+layout(location = 0) in vec4 aP; layout(location = 1) in vec4 aQ;   // x y r0 r1 / t0 dur kind strength
+uniform float uT;
+out vec2 vQ; out vec4 vI;
+void main() {
+  ${QUAD}
+  float t = aQ.y > 0.0 ? clamp((uT - aQ.x) / aQ.y, 0.0, 1.0) : 0.5;
+  float e = 1.0 - pow(1.0 - t, 3.0), r = mix(aP.z, aP.w, e);
+  vQ = c; vI = vec4(aQ.z, t, aQ.w, r);
+  gl_Position = vec4(toClip(aP.xy + c * (r + 0.6)), 0.0, 1.0);
+}`;
+const FX_FS = COMMON + `
+in vec2 vQ; in vec4 vI;
+uniform float uPxCell;
+out vec4 o;
+void main() {
+  float r = vI.w, k = vI.x, t = vI.y, d = length(vQ) * (r + 0.6);
+  float fade = (1.0 - t) * vI.z;
+  if (k < 0.5) {              // a ring: a touch, a lifted wall
+    float w = 0.12 + 0.06 * t; float a = (1.0 - smoothstep(w * 0.4, w, abs(d - r))) * fade;
+    o = vec4(vec3(1.0, 0.86, 0.55), a * 0.85);
+  } else if (k < 1.5) {       // dust
+    float a = (1.0 - smoothstep(0.0, r, d)) * fade * 0.35; o = vec4(vec3(0.7, 0.55, 0.38), a);
+  } else if (k < 2.5) {       // an ember
+    float a = exp(-d * d / (r * r * 0.35)) * fade; o = vec4(vec3(1.0, 0.55, 0.18), a);
+  } else {                    // the keyboard ring
+    float pulse = 0.75 + 0.25 * sin(uTime * 5.0);
+    float a = (1.0 - smoothstep(0.05, 0.2, abs(d - r))) * pulse + (1.0 - smoothstep(0.0, 0.5, abs(d - r - 0.15))) * 0.25;
+    o = vec4(vec3(1.0, 0.9, 0.6), a);
+  }
+}`;
 
-        canvas.addEventListener('mousemove', (e) => {
-            if (isMouseDown && (config.mode === 'wall' || config.mode === 'erase')) {
-                handleCanvasClick(e);
-            }
-        });
+// ---- GL plumbing
+function build(vsSrc, fsSrc) {
+  const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const p = gl.createProgram(); gl.attachShader(p, make(gl.VERTEX_SHADER, vsSrc)); gl.attachShader(p, make(gl.FRAGMENT_SHADER, fsSrc)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return {p, spots: new Map()};
+}
+function spot(prog, name) { let s = prog.spots.get(name); if (s === undefined) { s = gl.getUniformLocation(prog.p, name); prog.spots.set(name, s); } return s; }
+function stream(layout, stride) {
+  const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  for (const [loc, size, at] of layout) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, at * 4); gl.vertexAttribDivisor(loc, 1); }
+  gl.bindVertexArray(null);
+  return {vao, buf, cap: 0};
+}
+function upload(st, data, count, stride) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, st.buf);
+  if (data.length > st.cap) { st.cap = data.length; gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); }
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count * stride);
+}
 
-        canvas.addEventListener('mouseup', () => {
-            isMouseDown = false;
-        });
+let progs = null, scentTex = null, antStream, blobStream, grassStream, fxStream, emptyVao, lost = false;
+function prepare() {
+  if (!gl) return;
+  try {
+    progs = {ground: build(GROUND_VS, GROUND_FS), ant: build(ANT_VS, ANT_FS), blob: build(BLOB_VS, BLOB_FS), grass: build(GRASS_VS, GRASS_FS), fx: build(FX_VS, FX_FS)};
+  } catch (e) {
+    noPicture();
+    $("words-text").textContent = "This page draws with WebGL 2, and something in your graphics setup would not run it here. Another browser may. In short: a colony of ants carries fruit home along a glowing trail of scent, you draw a wall across it, and the ants find another way.";
+    progs = null; return;
+  }
+  antStream = stream([[0, 3, 0], [1, 3, 3], [2, 2, 6]], 8);
+  blobStream = stream([[0, 4, 0], [1, 4, 4]], 8);
+  grassStream = stream([[0, 4, 0], [1, 4, 4]], 8);
+  fxStream = stream([[0, 4, 0], [1, 4, 4]], 8);
+  emptyVao = gl.createVertexArray();
+  scentTex = gl.createTexture();
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+}
+prepare();
 
-        function handleCanvasClick(e) {
-            const rect = canvas.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
+// ---- the world on screen
+let colony = null, W = 1, H = 1, ratio = 1, cell = 10, offX = 0, offY = 0, scentBytes = null, scentFor = [0, 0];
+let wantAnts = 300, running = !still.matches, seen = true, sound = null, runCount = 0;
+let rocks = [], blades = null, fx = [], cursor = {on: false, x: 0, y: 0}, pen = null, dirty = true, quality = 1, detail = 2, flickerOn = !still.matches;
+let legClock = 0, owed = 0, lastNow = 0, deliveredSeen = 0, nestGlow = 1, scentAge = 0, checkAt = 0, phase = "none", noteTimer = 0, drewOnce = false;
+const clockNow = () => performance.now() / 1000;
+const ants = new Float32Array(MOST_ANTS * 8);
 
-            if (config.mode === 'food') {
-                foodSources.push({ x, y });
-            } else if (config.mode === 'wall') {
-                walls.push({ x, y, size: 8 });
-            } else if (config.mode === 'erase') {
-                // Remove nearby food or walls
-                foodSources = foodSources.filter(f =>
-                    Math.sqrt((f.x - x) ** 2 + (f.y - y) ** 2) > 20
-                );
-                walls = walls.filter(w =>
-                    Math.sqrt((w.x - x) ** 2 + (w.y - y) ** 2) > 15
-                );
-            }
-        }
+/** World size in cells for a window of w by h CSS pixels: a cell is about nine and a half pixels, a little more on a very large window. */
+function worldFor(w, h) {
+  const px = Math.max(9.5, w / 190, h / 115);
+  return {w: Math.max(30, Math.round(w / px)), h: Math.max(30, Math.round(h / px))};
+}
+const antsFor = (w, h) => Math.min(MOST_ANTS, Math.round(w * h * (.052 + .06 * Math.max(0, 1 - w * h / 9000))));
 
-        // ============================================================================
-        // ANIMATION LOOP
-        // ============================================================================
+function hashSeed(n) { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); }
 
-        function animate(currentTime) {
-            requestAnimationFrame(animate);
+function freshColony() {
+  const size = worldFor(W, H);
+  const lay = layout(size.w, size.h, "night market " + runCount);
+  wantAnts = antsFor(size.w, size.h);
+  // Warm up before the first frame, so a trail is already busy when the page opens. The other fruits are put down afterwards.
+  colony = createColony({seed: "night " + runCount, w: size.w, h: size.h, count: MOST_ANTS, active: wantAnts, layout: lay, refill: true});
+  colony.warm(76);
+  for (const f of lay.later) colony.fruit(f.kind, f.x, f.y, f.amount);
+  for (let n = 0; n < (still.matches ? 40 : 4) * 30; n++) colony.step();
+  rocks = []; fx = []; pen = null; down = null; cursor.on = false; phase = "none"; checkAt = 0; deliveredSeen = colony.delivered; drewOnce = false;
+  for (const s of colony.stones) rocks.push({x: s.x, y: s.y, r: s.r, seed: hashSeed(s.x + s.y * 5.3), born: -9, die: 0, rot: hashSeed(s.x * 2.1) * 6.28, stroke: 0, lamp: !!s.lamp});
+  makeGrass(lay);
+  fit(true);
+  setNote(running ? "Draw across the trail." : "Press play, then draw across the trail.");
+  dirty = true;
+}
+function makeGrass(lay) {
+  const w = colony.w, h = colony.h, list = [], r = (() => { let a = 7 + runCount * 131; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
+  const keep = [[colony.nest.x, colony.nest.y, 9], [lay.lamp.x, lay.lamp.y, 6], ...lay.foods.concat(lay.later).map(f => [f.x, f.y, 8]), ...colony.stones.map(s => [s.x, s.y, s.r + 2])];
+  const tufts = Math.round(w * h / 900);
+  for (let t = 0; t < tufts; t++) {
+    let x = 0, y = 0, ok = false;
+    for (let k = 0; k < 20 && !ok; k++) {
+      x = r() * w; y = r() * h;
+      const edge = Math.min(x, w - x, y, h - y) / Math.min(w, h);
+      if (r() > 1 - edge * 3.2 && !keep.some(([kx, ky, kr]) => Math.hypot(x - kx, y - ky) < kr)) ok = true;
+    }
+    if (!ok) continue;
+    const blades = 5 + Math.floor(r() * 5), lean = r() * 6.28;
+    for (let b = 0; b < blades; b++) {
+      const a = lean + (r() - .5) * 2.6, len = 3.6 + r() * 4.2;
+      list.push(x + (r() - .5) * .8, y + (r() - .5) * .8, len, a, (r() - .5) * .9, .34 + r() * .14, r(), r());
+    }
+  }
+  blades = new Float32Array(list);
+}
 
-            const deltaTime = currentTime - lastTime;
-            lastTime = currentTime;
-            fps = Math.round(1000 / deltaTime);
+function fit(force) {
+  const w = window.innerWidth, h = window.innerHeight;
+  const same = Math.abs(w - W) < 2 && Math.abs(h - H) < 2;
+  if (!force && same) return;
+  if (!same) { if (pen) endStroke(); down = null; }            // a line being drawn ends here: the ground under the finger is about to move
+  W = w; H = h;
+  ratio = Math.min(2, window.devicePixelRatio || 1) * quality;
+  canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
+  if (!colony) return;
+  const size = worldFor(W, H);
+  if (Math.abs(size.w / colony.w - 1) > .14 || Math.abs(size.h / colony.h - 1) > .14) {
+    cursor.x *= size.w / colony.w; cursor.y *= size.h / colony.h;
+    colony.resample(size.w, size.h); wantAnts = antsFor(size.w, size.h); colony.setActive(Math.min(colony.active, wantAnts)); rocks = rocks.filter(q => q.stroke === 0 || colony.strokes.some(s => s.id === q.stroke)); syncRocks(); makeGrass({foods: colony.foods, later: [], lamp: colony.stones[0]}); scentFor = [0, 0]; }
+  // The world fills the window edge to edge: it is scaled to cover, and the little that overhangs is cropped.
+  cell = Math.max(W / colony.w, H / colony.h);
+  offX = (W - colony.w * cell) / 2; offY = (H - colony.h * cell) / 2;
+  dirty = true;
+}
+/** Stones sit where the colony says they are, even after the world was resampled. */
+function syncRocks() {
+  let k = 0;
+  for (const q of rocks) if (q.stroke === 0) { const s = colony.stones[k++]; if (s) { q.x = s.x; q.y = s.y; q.r = s.r; } }
+  for (const s of colony.strokes) { const mine = rocks.filter(q => q.stroke === s.id); for (let n = 0; n < mine.length; n++) { const at = Math.min(s.pts.length / 2 - 1, Math.floor(n / Math.max(1, mine.length - 1) * (s.pts.length / 2 - 1))); mine[n].x = s.pts[at * 2]; mine[n].y = s.pts[at * 2 + 1]; } }
+}
+const toWorld = (cx, cy) => ({x: (cx - offX) / cell, y: (cy - offY) / cell});
 
-            // Clear canvas
-            ctx.fillStyle = '#1a1510';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+// ---- the hand
+function addPebbles(stroke, fromX, fromY, toX, toY, born) {
+  const len = Math.hypot(toX - fromX, toY - fromY), n = Math.max(1, Math.ceil(len / .7));
+  for (let k = 1; k <= n; k++) {
+    const t = k / n, x = fromX + (toX - fromX) * t, y = fromY + (toY - fromY) * t, s = hashSeed(x * 3.7 + y * 9.1 + stroke.id);
+    rocks.push({x: x + (s - .5) * .25, y: y + (hashSeed(s * 91.7) - .5) * .25, r: .58 + .4 * hashSeed(s * 17.3), seed: s, born, die: 0, rot: s * 6.28, stroke: stroke.id});
+  }
+}
+function startStroke(p) {
+  const id = colony.begin(p.x, p.y), stroke = colony.strokes[colony.strokes.length - 1];
+  while (colony.strokes.length > 14) liftStroke(colony.strokes[0].id, false);
+  const s = hashSeed(p.x * 3.7 + p.y * 9.1 + id);
+  rocks.push({x: p.x, y: p.y, r: .66, seed: s, born: clockNow(), die: 0, rot: s * 6.28, stroke: id});
+  pen = {id, x: p.x, y: p.y};
+  fx.push({x: p.x, y: p.y, r0: .8, r1: 3.2, t0: clockNow(), dur: .45, kind: 0, a: 1});
+  dirty = true; return stroke;
+}
+function moveStroke(p) {
+  if (!pen) return;
+  const px = pen.x, py = pen.y;
+  // Fill in between samples so a fast finger leaves no gap an ant could slip through.
+  const steps = Math.max(1, Math.ceil(Math.hypot(p.x - px, p.y - py) / 1.1));
+  for (let k = 1; k <= steps; k++) {
+    const x = px + (p.x - px) * k / steps, y = py + (p.y - py) * k / steps, last = {x: pen.x, y: pen.y};
+    if (colony.extend(pen.id, x, y)) { addPebbles({id: pen.id}, last.x, last.y, x, y, clockNow()); pen.x = x; pen.y = y; }
+  }
+  dirty = true;
+}
+function endStroke() {
+  if (!pen) return;
+  const first = !drewOnce; drewOnce = true; pen = null; watchAgain();
+  if (first) { setNote("Tap a wall to lift it. Tap bare ground for a crumb.", 9000); say("Wall placed. The ants will look for a way round."); }
+  dirty = true;
+}
+function liftStroke(id, announce = true) {
+  const now = clockNow();
+  for (const q of rocks) if (q.stroke === id && q.die === 0) { q.die = now; }
+  colony.lift(id); watchAgain();
+  setTimeout(() => { rocks = rocks.filter(q => !(q.stroke === id && q.die > 0)); dirty = true; }, 600);
+  if (announce) say("Wall lifted.");
+  dirty = true;
+}
+function tapAt(p) {
+  const id = colony.strokeAt(p.x, p.y, 1.6);
+  if (id >= 0) { fx.push({x: p.x, y: p.y, r0: .5, r1: 4, t0: clockNow(), dur: .5, kind: 0, a: 1}); liftStroke(id); }
+  else if (colony.crumb(p.x, p.y) >= 0) { fx.push({x: p.x, y: p.y, r0: .4, r1: 3.4, t0: clockNow(), dur: .6, kind: 0, a: 1}, {x: p.x, y: p.y, r0: 1.4, r1: 2.2, t0: clockNow(), dur: .5, kind: 1, a: 1}); say("Crumb put down."); }
+  else { say("No room for a crumb here."); fx.push({x: p.x, y: p.y, r0: .3, r1: 1.6, t0: clockNow(), dur: .35, kind: 0, a: .5}); }
+  dirty = true;
+}
+let down = null;
+canvas.addEventListener("pointerdown", e => {
+  if (!colony || e.button > 0 || down) return;                 // one finger draws at a time
+  canvas.setPointerCapture(e.pointerId); cursor.on = false;
+  const p = toWorld(e.clientX, e.clientY);
+  down = {id: e.pointerId, x: e.clientX, y: e.clientY, p, drawing: false};
+  fx.push({x: p.x, y: p.y, r0: 1.4, r1: .7, t0: clockNow(), dur: .22, kind: 0, a: .6});   // answers the finger on the very next frame
+  dirty = true;
+});
+canvas.addEventListener("pointermove", e => {
+  if (!down || !colony || e.pointerId !== down.id) return;
+  if (!down.drawing && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down.drawing = true; startStroke(down.p); }
+  if (down.drawing) moveStroke(toWorld(e.clientX, e.clientY));
+});
+const release = e => {
+  if (!down || e.pointerId !== down.id) return; const was = down; down = null;
+  if (was.drawing) endStroke(); else if (e.type === "pointerup") tapAt(was.p);
+};
+canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release);
 
-            // Draw pheromone trails
-            pheromoneGrid.draw(ctx);
-            pheromoneGrid.evaporate();
+// Where the keyboard ring is, in words, for anyone who cannot see it.
+let whereTimer = 0;
+function where() {
+  const px = cursor.x, py = cursor.y, f = colony.foods.find(q => q.amount > 0 && Math.hypot(px - q.x, py - q.y) < radiusOf(q.amount) + 1);
+  if (!pen && colony.strokeAt(px, py, 1.6) >= 0) return "On a wall.";
+  if (Math.hypot(px - colony.nest.x, py - colony.nest.y) < 3) return "On the nest.";
+  if (f) return `On a ${f.kind}.`;
+  let best = null, near = 1e9;
+  for (let j = 1; j < colony.h - 1; j++) for (let i = 1; i < colony.w - 1; i++) if (colony.fieldF[j * colony.w + i] > ANT.most * .35) { const d = Math.hypot(i + .5 - px, j + .5 - py); if (d < near) { near = d; best = [i + .5 - px, j + .5 - py]; } }
+  if (!best) return "Open ground. No strong trail yet.";
+  if (near < 1.6) return "On the trail.";
+  const [dx, dy] = best, across = Math.abs(dx) > Math.abs(dy), n = Math.max(1, Math.round(Math.abs(across ? dx : dy) / 1.4));
+  return `Open ground. The trail is ${n} ${n === 1 ? "step" : "steps"} ${across ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down")}.`;
+}
+/** Which way the first trail runs, so a line can be drawn across it. */
+function lay() {
+  const f = colony.foods.find(q => q.amount > 0); if (!f) return "";
+  const dx = f.x - colony.nest.x, dy = f.y - colony.nest.y;
+  return Math.abs(dx) > Math.abs(dy) ? `The trail runs from the nest on the ${dx > 0 ? "left" : "right"} to a ${f.kind} on the ${dx > 0 ? "right" : "left"}. Draw up or down to cross it.` : `The trail runs from the nest at the ${dy < 0 ? "bottom" : "top"} to a ${f.kind} at the ${dy < 0 ? "top" : "bottom"}. Draw left or right to cross it.`;
+}
+// Keys do what touch does: arrows move a ring, Space taps, Enter starts and stops drawing.
+canvas.addEventListener("keydown", e => {
+  if (!colony) return;
+  const step = e.shiftKey ? 4 : 1.4, move = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[e.key];
+  if (!cursor.on) { cursor = {on: true, x: colony.nest.x + (colony.foods[0] ? (colony.foods[0].x - colony.nest.x) * .5 : 10), y: colony.nest.y + (colony.foods[0] ? (colony.foods[0].y - colony.nest.y) * .5 : 0)}; dirty = true; if (move) { e.preventDefault(); say(`${where()} ${lay()}`); return; } }
+  if (move) {
+    e.preventDefault(); cursor.x = Math.max(1.5, Math.min(colony.w - 1.5, cursor.x + move[0])); cursor.y = Math.max(1.5, Math.min(colony.h - 1.5, cursor.y + move[1]));
+    if (pen) moveStroke(cursor); dirty = true; clearTimeout(whereTimer); whereTimer = setTimeout(() => say(where()), 350);
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (pen) { endStroke(); say("Stopped drawing."); } else { startStroke(cursor); say("Drawing. Move with the arrow keys, press Enter to stop."); }
+  } else if (e.key === " ") { e.preventDefault(); tapAt({x: cursor.x, y: cursor.y}); }
+  else if (e.key === "Escape") { if (pen) { const id = pen.id; endStroke(); liftStroke(id, false); say("Line cancelled."); } cursor.on = false; dirty = true; }
+});
+canvas.addEventListener("blur", () => { cursor.on = false; if (pen && !down) endStroke(); dirty = true; });
 
-            // Draw walls
-            ctx.fillStyle = '#333';
-            for (let wall of walls) {
-                ctx.fillRect(wall.x - wall.size, wall.y - wall.size, wall.size * 2, wall.size * 2);
-            }
+// ---- words
+function say(text) { clearTimeout(whereTimer); live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+function setNote(text, quietAfter = 0, action = null) {
+  clearTimeout(noteTimer);
+  note.classList.remove("quiet"); note.replaceChildren(document.createTextNode(text));
+  if (action) { const b = document.createElement("button"); b.type = "button"; b.textContent = action; b.addEventListener("click", letFade); note.appendChild(b); }
+  if (quietAfter) noteTimer = setTimeout(() => note.classList.add("quiet"), quietAfter);
+}
+/** The walls have changed, so whatever the note said about the last ones is over. */
+function watchAgain() { if (phase !== "none") { phase = "none"; note.classList.add("quiet"); for (const b of note.querySelectorAll("button")) b.remove(); } }
+function letFade() {
+  if (!colony) return;
+  colony.fade(); phase = "fading"; toldFaded = false; giveUpAt = colony.time + FADE + 75; setNote("The scent is fading. Watch for the short way.", 0); say("The scent is fading.");
+}
+let giveUpAt = 0, toldFaded = false;
+/** Once a second: has the colony kept the long way after a wall came up? The numbers come from the ants' own trips. */
+function watch() {
+  const now = colony.time; if (now < checkAt) return; checkAt = now + 1;
+  const r = colony.afterLift();
+  if (phase === "fading" && !colony.fading && !toldFaded) { toldFaded = true; setNote("The scent has faded. Watch for the short way."); }
+  if (phase === "fading" && now > giveUpAt) watchAgain();       // they never settled on the short way: look afresh
+  if (!r) { if (phase === "locked") { phase = "none"; } return; }
+  if (r.long && phase === "none") { phase = "locked"; setNote("The short way is open again, but most ants keep to the long way round.", 0, "Let the scent fade"); say("The short way is open again, but most ants keep to the long way round. A button lets the scent fade."); }
+  else if (r.short && (phase === "locked" || phase === "fading")) { phase = "found"; setNote("They found the short way again.", 8000); say("They found the short way again."); }
+  else if (r.short && phase === "none") { phase = "found"; setNote("Most ants are on the short way.", 8000); say("Most ants are on the short way."); }
+}
 
-            // Draw food sources
-            ctx.fillStyle = '#66ff66';
-            ctx.strokeStyle = '#44dd44';
-            ctx.lineWidth = 2;
-            for (let food of foodSources) {
-                ctx.beginPath();
-                ctx.arc(food.x, food.y, 12, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-            }
+// ---- drawing
+function antsInto() {
+  const n = colony.active, c = colony;
+  for (let i = 0, o = 0; i < n; i++, o += 8) {
+    ants[o] = c.lastX[i]; ants[o + 1] = c.lastY[i]; ants[o + 2] = c.lastT[i]; ants[o + 3] = c.x[i]; ants[o + 4] = c.y[i]; ants[o + 5] = c.th[i];
+    ants[o + 6] = c.laden[i] ? c.kind[i] : 0; ants[o + 7] = legClock * 46 + i * 1.73;
+  }
+  return n;
+}
+let blobData = new Float32Array(8 * 256), fxData = new Float32Array(8 * 64);
+function blobsInto(now) {
+  const list = colony.foods, need = rocks.length + list.length;
+  if (blobData.length < need * 8) blobData = new Float32Array(need * 16);
+  let n = 0;
+  const put = (x, y, r, kind, seed, born, die, rot) => { const o = n++ * 8; blobData[o] = x; blobData[o + 1] = y; blobData[o + 2] = r; blobData[o + 3] = kind; blobData[o + 4] = seed; blobData[o + 5] = born; blobData[o + 6] = die; blobData[o + 7] = rot; };
+  for (const q of rocks) if (!q.lamp) put(q.x, q.y, q.r, 0, q.seed, q.born, q.die, q.rot);
+  for (const f of list) if (f.amount > 0) put(f.x, f.y, radiusOf(f.amount), f.kind === "fig" ? 1 : f.kind === "date" ? 2 : f.kind === "melon" ? 3 : 4, hashSeed(f.id * 3.1), f.born > 0 ? clockBorn(f) : -9, 0, hashSeed(f.id * 1.7) * 6.28);
+  return n;
+}
+// A fruit put down while the page runs falls in; the ones that were there at the start are simply there.
+const bornAt = new Map();
+function clockBorn(f) { if (!bornAt.has(f.id)) bornAt.set(f.id, f.born > 0 && f.born > colony.time - 1 ? clockNow() : -9); return bornAt.get(f.id); }
+function fxInto(now) {
+  fx = fx.filter(q => now - q.t0 < q.dur + .05);
+  const extra = cursor.on ? 1 : 0, need = (fx.length + extra) * 8;
+  if (fxData.length < need) fxData = new Float32Array(need * 2);
+  let o = 0;
+  for (const q of fx) { fxData.set([q.x, q.y, q.r0, q.r1, q.t0, q.dur, q.kind, q.a], o); o += 8; }
+  if (cursor.on) { fxData.set([cursor.x, cursor.y, 1.2, 1.2, 0, 0, 3, 1], o); o += 8; }
+  return o / 8;
+}
+function view(prog) {
+  gl.uniform2f(spot(prog, "uRes"), canvas.width, canvas.height);
+  gl.uniform3f(spot(prog, "uView"), cell * ratio, offX * ratio, offY * ratio);
+  gl.uniform2f(spot(prog, "uWorld"), colony.w, colony.h);
+  gl.uniform1f(spot(prog, "uTime"), flickerOn ? clockNow() % 1000 : 3);
+  const tall = colony.h > colony.w * 1.05, lamp = colony.stones[0];
+  gl.uniform2f(spot(prog, "uLamp"), lamp.x, lamp.y);
+  gl.uniform2f(spot(prog, "uLamp2"), colony.w * (tall ? .12 : .86), colony.h * (tall ? .93 : .9));
+  gl.uniform2f(spot(prog, "uNest"), colony.nest.x, colony.nest.y);
+  gl.uniform1f(spot(prog, "uFlicker"), flickerOn ? 1 + .025 * Math.sin(clockNow() * 7.3) + .02 * Math.sin(clockNow() * 17.9 + 1) : 1);
+}
+function uploadScent() {
+  const w = colony.w, h = colony.h;
+  if (scentFor[0] !== w || scentFor[1] !== h) {
+    scentFor = [w, h]; scentBytes = new Uint8Array(w * h * 2);
+    gl.bindTexture(gl.TEXTURE_2D, scentTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, w, h, 0, gl.RG, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  const F = colony.fieldF, Hm = colony.fieldH, k = 1 / ANT.most;
+  for (let i = 0, o = 0; i < w * h; i++, o += 2) { scentBytes[o] = Math.min(255, F[i] * k * 255); scentBytes[o + 1] = Math.min(255, Hm[i] * k * 255); }
+  gl.bindTexture(gl.TEXTURE_2D, scentTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RG, gl.UNSIGNED_BYTE, scentBytes);
+}
+function draw(alpha) {
+  if (!progs || !colony) return;
+  const now = clockNow();
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.disable(gl.BLEND);
+  // floor and scent
+  let pr = progs.ground; gl.useProgram(pr.p); view(pr);
+  if (scentAge <= 0) { uploadScent(); scentAge = 3; }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scentTex); gl.uniform1i(spot(pr, "uScent"), 0);
+  gl.uniform1f(spot(pr, "uNestGlow"), nestGlow);
+  gl.bindVertexArray(emptyVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.enable(gl.BLEND);
+  const px = cell * ratio;
+  // shadows of stones and fruit, then the things themselves
+  const nb = blobsInto(now);
+  pr = progs.blob; gl.useProgram(pr.p); view(pr);
+  gl.uniform1f(spot(pr, "uT"), now); gl.uniform1f(spot(pr, "uPxCell"), px);
+  gl.bindVertexArray(blobStream.vao); upload(blobStream, blobData, nb, 8);
+  if (nb) { gl.uniform1f(spot(pr, "uShadow"), 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nb); }
+  // grass shadows
+  const ng = blades ? blades.length / 8 : 0;
+  pr = progs.grass; gl.useProgram(pr.p); view(pr); gl.uniform1f(spot(pr, "uSway"), flickerOn ? 1 : 0);
+  gl.bindVertexArray(grassStream.vao); if (ng) { upload(grassStream, blades, ng, 8); gl.uniform1f(spot(pr, "uShadow"), 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, ng); }
+  // ant shadows
+  const na = antsInto();
+  pr = progs.ant; gl.useProgram(pr.p); view(pr);
+  gl.uniform1f(spot(pr, "uAlpha"), alpha); gl.uniform1f(spot(pr, "uLen"), ANT_LEN); gl.uniform1f(spot(pr, "uPx"), px * ANT_LEN * .8);
+  gl.uniform1f(spot(pr, "uLegs"), px * ANT_LEN >= 15 && detail >= 1 ? 1 : 0);
+  gl.bindVertexArray(antStream.vao); upload(antStream, ants, na, 8);
+  if (detail >= 1) { gl.uniform1f(spot(pr, "uShadow"), 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, na); }
+  // bodies
+  pr = progs.blob; gl.useProgram(pr.p); gl.uniform1f(spot(pr, "uShadow"), 0); gl.bindVertexArray(blobStream.vao); if (nb) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nb);
+  pr = progs.ant; gl.useProgram(pr.p); gl.uniform1f(spot(pr, "uShadow"), 0); gl.bindVertexArray(antStream.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, na);
+  // grass over everything, then touches
+  pr = progs.grass; gl.useProgram(pr.p); gl.uniform1f(spot(pr, "uShadow"), 0); gl.bindVertexArray(grassStream.vao); if (ng) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, ng);
+  const nf = fxInto(now);
+  if (nf) { pr = progs.fx; gl.useProgram(pr.p); view(pr); gl.uniform1f(spot(pr, "uT"), now); gl.uniform1f(spot(pr, "uPxCell"), px); gl.bindVertexArray(fxStream.vao); upload(fxStream, fxData, nf, 8); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nf); }
+  gl.bindVertexArray(null);
+}
 
-            // Draw nest
-            ctx.fillStyle = '#ff9f43';
-            ctx.strokeStyle = '#ee5a24';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(nestX, nestY, 25, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+// ---- the loop, with its own frame timing so a slow device gets fewer ants and less detail
+let ema = 16.7, best = 16.7, calm = 0, cool = 0;
+function adapt(dt) {
+  ema = ema * .92 + dt * .08; best = Math.min(Math.max(best * 1.0005, 7), ema);
+  if (cool > 0) { cool -= dt; return; }
+  if (ema > Math.max(22, best * 1.45)) {
+    calm = 0; cool = 1200;
+    if (colony.active > 140) colony.setActive(Math.max(140, Math.round(colony.active * .82)));
+    else if (detail > 0) detail--;
+    else if (quality > .6) { quality = Math.max(.6, quality - .15); fit(true); }
+  } else if (ema < Math.max(18.5, best * 1.12)) {
+    calm += dt; if (calm > 3500) { calm = 0; cool = 1500; if (quality < 1) { quality = Math.min(1, quality + .15); fit(true); } else if (detail < 2) detail++; else if (colony.active < wantAnts) colony.setActive(Math.min(wantAnts, Math.round(colony.active * 1.12) + 1)); }
+  } else calm = 0;
+}
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (document.hidden || !colony || !seen || lost) { lastNow = t; return; }
+  const dt = Math.min(100, t - lastNow || 16.7); lastNow = t;
+  if (running) {
+    adapt(dt);
+    owed += dt / 1000;
+    let k = 0;
+    while (owed >= TICK && k < 3) { colony.step(); owed -= TICK; k++; legClock += TICK; if (--scentAge < 0) scentAge = 0; }
+    if (owed > TICK * 3) owed = 0;
+    nestGlow = LERP(nestGlow, .8 + Math.min(1.1, colony.rate(6) / 18), .04);
+    const made = colony.delivered - deliveredSeen; deliveredSeen = colony.delivered;
+    if (made > 0 && sound) sound.deliver(made);
+    watch();
+    if (sound) sound.traffic(colony.rate(6));
+    draw(owed / TICK);
+  } else if (dirty || fx.length) { scentAge = 0; draw(owed / TICK); }
+  dirty = fx.length > 0 || cursor.on;
+}
 
-            // Update and draw ants
-            for (let ant of ants) {
-                ant.update(pheromoneGrid, nestX, nestY, foodSources, walls);
-                ant.draw(ctx);
-            }
+// ---- sound: off until asked, made here and nowhere else
+function makeSound() {
+  const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return null;
+  const ctx = new Ctx(), master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2600;
+  const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 5200; bp.Q.value = .6;
+  const rustle = ctx.createGain(); rustle.gain.value = 0;
+  src.connect(hp); hp.connect(bp); bp.connect(rustle); rustle.connect(master); src.start();
+  const scale = [0, 2, 4, 7, 9], voices = [];
+  let nextRustle = 0, lastNote = 0, n = 0;
+  return {
+    ctx,
+    on(v) { master.gain.setTargetAtTime(v ? .9 : 0, ctx.currentTime, .08); if (v) ctx.resume(); },
+    suspend() { ctx.suspend(); },
+    resume() { ctx.resume(); },
+    /** A faint dry rustle that rises and falls with how many fruit are reaching the nest. */
+    traffic(rate) {
+      const t = ctx.currentTime; if (t < nextRustle) return; nextRustle = t + .09;
+      rustle.gain.setTargetAtTime((.012 + Math.min(1, rate / 25) * .05) * (.35 + Math.random() * 1.1), t, .035);
+    },
+    /** One soft note when food is delivered; a busy trail gets a note now and then, not a drizzle. */
+    deliver(count) {
+      const t = ctx.currentTime; if (t - lastNote < .28 || voices.length > 4) return; lastNote = t;
+      const f = 261.6 * Math.pow(2, (scale[(n++ * 3 + count) % 5] + (n % 7 === 0 ? 12 : 0)) / 12), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .02); g.gain.exponentialRampToValueAtTime(.0008, t + 1.1);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.2); voices.push(o); o.onended = () => { voices.splice(voices.indexOf(o), 1); };
+    }
+  };
+}
+$("sound").addEventListener("click", () => {
+  const b = $("sound"), on = b.getAttribute("aria-pressed") !== "true";
+  if (on && !sound) sound = makeSound();
+  if (on && !sound) { say("Sound is not available in this browser."); return; }
+  if (sound) sound.on(on);
+  b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Sound on. Turn sound off" : "Sound off. Turn sound on");
+  $("waves").hidden = !on; $("mute").hidden = on;
+});
 
-            // Update stats
-            const carryingFood = ants.filter(a => a.hasFood).length;
-            document.getElementById('activeAnts').textContent = ants.length;
-            document.getElementById('carryingFood').textContent = carryingFood;
-            document.getElementById('foodCollected').textContent = stats.foodCollected;
-            document.getElementById('maxPheromone').textContent = stats.maxPheromone;
-        }
+// ---- the three buttons, the sheet, and the rest
+function setRunning(on) {
+  running = on; owed = 0; lastNow = performance.now();
+  const b = $("pause"); b.setAttribute("aria-label", on ? "Pause" : "Play"); $("bars").hidden = !on; $("tri").hidden = on;
+  if (sound) { if (on) sound.resume(); else sound.suspend(); }
+  if (on && colony && !drewOnce && !pen) setNote("Draw across the trail.");
+  if (!on) dirty = true;
+}
+$("pause").addEventListener("click", () => setRunning(!running));
+$("again").addEventListener("click", () => { runCount++; bornAt.clear(); freshColony(); if (!running && !still.matches) setRunning(true); say("Started again."); });
+still.addEventListener("change", () => { flickerOn = !still.matches; if (still.matches) setRunning(false); });
+$("how").addEventListener("click", () => { sheet.showModal(); });
+$("close").addEventListener("click", () => sheet.close());
+sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+document.addEventListener("visibilitychange", () => { lastNow = performance.now(); owed = 0; if (sound) { if (document.hidden) sound.suspend(); else if (running) sound.resume(); } });
+new IntersectionObserver(entries => { seen = entries[entries.length - 1].isIntersecting; }).observe(canvas);
+// The graphics chip can drop the picture. The colony waits until it is back.
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; say("The picture was lost for a moment. The colony is waiting."); });
+canvas.addEventListener("webglcontextrestored", () => { prepare(); scentFor = [0, 0]; scentAge = 0; lost = false; dirty = true; });
+new ResizeObserver(() => fit(false)).observe(document.documentElement);
+window.addEventListener("resize", () => fit(false));
 
-        // ============================================================================
-        // UI CONTROLS
-        // ============================================================================
-
-        function setupControls() {
-            // Ant count
-            const antCountSlider = document.getElementById('antCount');
-            const antCountValue = document.getElementById('antCountValue');
-            antCountSlider.addEventListener('input', (e) => {
-                config.antCount = parseInt(e.target.value);
-                antCountValue.textContent = config.antCount;
-
-                while (ants.length < config.antCount) {
-                    ants.push(new Ant(
-                        nestX + (Math.random() - 0.5) * 30,
-                        nestY + (Math.random() - 0.5) * 30
-                    ));
-                }
-                while (ants.length > config.antCount) {
-                    ants.pop();
-                }
-            });
-
-            // Ant speed
-            const antSpeedSlider = document.getElementById('antSpeed');
-            const antSpeedValue = document.getElementById('antSpeedValue');
-            antSpeedSlider.addEventListener('input', (e) => {
-                config.antSpeed = parseFloat(e.target.value);
-                antSpeedValue.textContent = config.antSpeed.toFixed(1);
-            });
-
-            // Pheromone deposit
-            const depositSlider = document.getElementById('deposit');
-            const depositValue = document.getElementById('depositValue');
-            depositSlider.addEventListener('input', (e) => {
-                config.pheromoneDeposit = parseInt(e.target.value);
-                depositValue.textContent = config.pheromoneDeposit;
-            });
-
-            // Evaporation rate
-            const evaporationSlider = document.getElementById('evaporation');
-            const evaporationValue = document.getElementById('evaporationValue');
-            evaporationSlider.addEventListener('input', (e) => {
-                config.evaporationRate = parseFloat(e.target.value);
-                evaporationValue.textContent = config.evaporationRate.toFixed(3);
-            });
-
-            // Alpha (pheromone importance)
-            const alphaSlider = document.getElementById('alpha');
-            const alphaValue = document.getElementById('alphaValue');
-            alphaSlider.addEventListener('input', (e) => {
-                config.alpha = parseFloat(e.target.value);
-                alphaValue.textContent = config.alpha.toFixed(1);
-            });
-        }
-
-        // ============================================================================
-        // INITIALIZATION
-        // ============================================================================
-
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-        setupControls();
-        initAnts();
-        requestAnimationFrame(animate);
-    </script>
+if (progs) {
+  W = window.innerWidth; H = window.innerHeight; ratio = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
+  freshColony();
+  setRunning(running);
+  requestAnimationFrame(frame);
+}
+</script>
 </body>
 </html>

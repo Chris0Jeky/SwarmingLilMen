@@ -47,10 +47,10 @@
       "demos": [
         {
           "path": "js-demos/ant-colony-optimization/index.html",
-          "name": "Ant colony",
-          "source": "Dorigo, 1992",
-          "what": "Ants leave pheromone that evaporates over time, and trails form between nest and food.",
-          "try": "Click to place food. Switch to Draw walls and drag to build obstacles (mouse only).",
+          "name": "Night market",
+          "source": "Ant trails, Deneubourg and others, 1990",
+          "what": "An ant colony carries fruit home in the dark. No ant has a map: each follows scent that others left and that fades.",
+          "try": "Draw a wall across the trail and watch them find a way round. Then lift the wall, and most keep to the long way.",
           "sim": "ants"
         },
         {
