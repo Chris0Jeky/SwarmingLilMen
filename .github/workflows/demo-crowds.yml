@@ -1,12 +1,12 @@
-# Tests only: the crowd and traffic models inside two browser demos. Publishes nothing.
-name: 'Demo: Crossing crowds and Phantom jam'
+# Tests only: the shoal, crowd and traffic models inside three browser demos. Publishes nothing.
+name: 'Demo: Bait ball, Crossing crowds and Phantom jam'
 on:
   pull_request:
     branches: [main]
-    paths: ['js-demos/crossing-crowds/**', 'js-demos/phantom-jam/**', '.github/workflows/demo-crowds.yml']
+    paths: ['js-demos/bait-ball/**', 'js-demos/crossing-crowds/**', 'js-demos/phantom-jam/**', '.github/workflows/demo-crowds.yml']
   push:
     branches: [main]
-    paths: ['js-demos/crossing-crowds/**', 'js-demos/phantom-jam/**', '.github/workflows/demo-crowds.yml']
+    paths: ['js-demos/bait-ball/**', 'js-demos/crossing-crowds/**', 'js-demos/phantom-jam/**', '.github/workflows/demo-crowds.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,4 +19,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Test every number the pages state
-        run: node --test js-demos/crossing-crowds/tests/model.test.mjs js-demos/phantom-jam/tests/model.test.mjs
+        run: node --test js-demos/bait-ball/tests/model.test.mjs js-demos/crossing-crowds/tests/model.test.mjs js-demos/phantom-jam/tests/model.test.mjs
