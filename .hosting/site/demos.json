@@ -2,6 +2,22 @@
   "_comment": "Landing-page cards, rendered by .hosting/build_site.py. Only paths on publish-allowlist.txt are shown; every claim here must be true of that demo's index.html.",
   "sections": [
     {
+      "title": "Start here: be the dolphin",
+      "blurb": "A shoal of sardines, four small rules, and something below that is waiting for a ball.",
+      "demos": [
+        {
+          "path": "js-demos/bait-ball/index.html",
+          "name": "Bait ball",
+          "source": "Zones after Couzin and others, 2002",
+          "what": "Steer a dolphin round a shoal. Frightened fish close up, and the shoal presses itself into a ball that no fish has in mind.",
+          "try": "Circle the fish with a finger, a mouse or the arrow keys until the bar is full. Then keep going.",
+          "sim": "shoal"
+        }
+      ],
+      "look": "sea",
+      "ridge": "M0 100L0 63L20 69L40 74L60 79L80 80L100 79L120 80L140 83L160 83L180 80L200 77L220 74L240 70L260 67L280 68L300 70L320 69L340 67L360 68L380 69L400 70L420 72L440 75L459 76L480 72L500 69L520 68L540 66L560 63L580 60L600 58L620 53L640 47L660 45L680 46L700 47L720 46L739 47L760 48L780 48L800 49L820 54L840 58L860 59L880 58L900 58L919 58L940 56L960 56L980 57L1000 55L1020 51L1040 46L1060 45L1080 44L1100 43L1120 42L1140 42L1160 39L1180 35L1200 34L1220 36L1240 37L1260 35L1280 34L1300 32L1320 29L1340 26L1360 27L1380 28L1400 26L1420 23L1440 21L1440 100Z"
+    },
+    {
       "title": "Moving together",
       "blurb": "Each agent sees only its neighbours. Group motion is not programmed anywhere.",
       "demos": [
