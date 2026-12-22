@@ -3,7 +3,8 @@
 A mountain country at blue hour lies under thick fog. Somewhere in it is the lowest valley, with a lake.
 You get eight lanterns to find it. Then 30 searchers try, each knowing only the ground under its own feet.
 
-Open `index.html`. It is one file with no dependencies and no network use. It needs WebGL2 for the land and the fog.
+Open `index.html`. It uses the two typefaces in `../type/`, WebGL 2 for the land and the fog, and no network.
+The link home works only on the built site, which is where the landing page is made.
 
 - **Play:** tap the fog to sound the depth there. A lantern burns a clear hole and shows the height in metres.
   After the eighth, or when you press "Send the swarm", the searchers go out. They take 15 to 25 seconds.
@@ -42,5 +43,5 @@ node --test js-demos/particle-swarm-optimization/tests/model.test.mjs
 ```
 
 This is a browser study with no native counterpart. The landscape is not real terrain and the swarm's settings are not tuned
-for anything. Its speed on any given computer has not been benchmarked beyond the timings noted when it was built; it times
+for anything. Its speed on any given phone or computer has not been benchmarked. It times
 its own frames and lowers the drawing detail when they run long.

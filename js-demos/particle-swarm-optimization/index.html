@@ -166,7 +166,7 @@ function createLand({seed = 1, aspect = 1.6, res = 512} = {}) {
     const sa = .1 + .12 * rnd();
     add(mounts, wide * (-.05 + 1.1 * rnd()), tall * (-.05 + 1.1 * rnd()), .6 + .6 * rnd(), sa, sa * (.45 + .5 * rnd()), Math.PI * rnd());
   }
-  const at = () => [wide * (.06 + .88 * rnd()), tall * (.07 + .63 * rnd())];   // hollows stay out of the bottom third, where the page's words float
+  const clear = tall > 1.2 ? .46 : .63, at = () => [wide * (.06 + .88 * rnd()), tall * (.08 + clear * rnd())];   // hollows stay off the bottom, where the page's words float: more of it on a tall window
   const lowSpot = (far) => {   // of a handful of places, the one with the least mountain under it
     let best = null, bm = Infinity;
     for (let i = 0; i < 14; i++) {
@@ -463,7 +463,7 @@ void main() {
   vec3 wcol = mix(mix(vec3(.05, .30, .36), vec3(.01, .06, .17), depth), mix(vec3(.10, .50, .58), vec3(.03, .24, .42), depth), uDay);
   wcol += sky * (.14 + .16 * rip);
   wcol += mix(vec3(.5, .6, 1.), vec3(1., .85, .6), uDay) * pow(max(rip * 2.2 - .9, 0.), 2.) * (.25 + .45 * uDay);
-  wcol += vec3(1., .66, .3) * m.b * (.6 + 1.2 * rip) * (1. - uDay);
+  wcol += vec3(1., .66, .3) * m.b * (.10 + 1.1 * pow(rip * 1.7, 3.)) * (1. - uDay);
   col = mix(col, wcol, lake);
   col += mix(vec3(.5, .6, 1.), vec3(1., .78, .6), uDay) * .35 * smoothstep(.0035, 0., abs(hc - uLake - .0008)) * (1. - uDay * .4) * nl;
 

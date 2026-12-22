@@ -51,6 +51,10 @@ test("lowest() finds the lowest ground: nothing sampled anywhere is lower", () =
   }
 });
 
+test("on a tall window the lowest valley stays above the page's words", () => {
+  for (let seed = 1; seed <= 80; seed++) { const land = createLand({seed, aspect: .5, res: 96}), low = land.lowest(); assert.ok(low.y / land.tall < .6, `seed ${seed}: ${(low.y / land.tall).toFixed(2)} of the way down`); }
+});
+
 test("a lantern reports the true height, only eight can be dropped, and only on the country", () => {
   const game = createGame({seed: 5, res: 96});
   assert.equal(game.sound(-.1, .5), null); assert.equal(game.sound(.5, 5), null);

@@ -37,8 +37,8 @@ state these limits explicitly.
 
 The eleven browser demos remain separate implementations; five study families now have native
 counterparts with documented differences. Avalanche, PSO, Ecogenesis, Crossing crowds, Phantom jam
-and Bait ball remain browser-only. The public Pages site carries nine of them (all but Ecogenesis and Bait ball) since
-2026-12-19. Bait ball is on the publication allowlist and goes live with the next manual dispatch. Combat, metabolism, reproduction and cross-group interactions
+and Bait ball remain browser-only. The public Pages site carries ten of them (all but Ecogenesis) since
+2026-12-22. Combat, metabolism, reproduction and cross-group interactions
 are not made active merely because `SimConfig` contains related settings.
 
 ### Historical scientific qualification — 2026-11-02
