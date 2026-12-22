@@ -1,12 +1,12 @@
-# Tests only: the crowd and traffic models inside two browser demos. Publishes nothing.
-name: 'Demo: Crossing crowds and Phantom jam'
+# Tests only: the model inside every browser demo that has tests/model.test.mjs. Publishes nothing.
+name: 'Demo models'
 on:
   pull_request:
     branches: [main]
-    paths: ['js-demos/crossing-crowds/**', 'js-demos/phantom-jam/**', '.github/workflows/demo-crowds.yml']
+    paths: ['js-demos/*/index.html', 'js-demos/*/tests/model.test.mjs', '.github/workflows/demo-crowds.yml']
   push:
     branches: [main]
-    paths: ['js-demos/crossing-crowds/**', 'js-demos/phantom-jam/**', '.github/workflows/demo-crowds.yml']
+    paths: ['js-demos/*/index.html', 'js-demos/*/tests/model.test.mjs', '.github/workflows/demo-crowds.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,5 +18,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Every demo with a marked model has its tests
+        run: |
+          for page in $(grep -l '// MODEL START' js-demos/*/index.html); do
+            test -s "$(dirname "$page")/tests/model.test.mjs" || { echo "$page has no tests/model.test.mjs"; exit 1; }
+          done
       - name: Test every number the pages state
-        run: node --test js-demos/crossing-crowds/tests/model.test.mjs js-demos/phantom-jam/tests/model.test.mjs
+        run: node --test js-demos/*/tests/model.test.mjs
