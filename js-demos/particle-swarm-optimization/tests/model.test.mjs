@@ -199,6 +199,9 @@ test("a swarm in another valley, only a little too high, came close: the page mu
   assert.ok(v.near && !v.fooled, `settled at ${v.swarm.m} m, lowest ${v.lowest.m} m`);
   for (let seed = 1; seed <= 60; seed++) {
     const w = play(createGame({seed, res: 120})), apart = Math.hypot(w.swarm.x - w.lowest.x, w.swarm.y - w.lowest.y) > .06;
-    assert.equal(w.near || w.fooled, apart && w.swarm.m > w.lowest.m, `seed ${seed}`);
+    assert.equal(w.near || w.fooled, apart && w.swarm.h > w.lowest.h, `seed ${seed}`);
   }
+  // Two valleys that round to the same metre are still two valleys.
+  const g = createGame({seed: 2, aspect: 1.6, res: 384}); play(g); g.land.push(.206728, .608643, .07); const t = play(g);
+  assert.ok(t.near, `settled at ${t.swarm.m} m, lowest ${t.lowest.m} m`);
 });

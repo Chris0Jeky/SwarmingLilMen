@@ -360,7 +360,7 @@ function createGame({seed = 1, aspect = 1.6, res = 512} = {}) {
     game.phase = "reveal";
     const above = swarm.m - low.m, elsewhere = Math.hypot(swarm.x - low.x, swarm.y - low.y) > .06;
     game.verdict = {swarm, lowest: low, yours, soundings: s.soundings, yourSoundings: game.lanterns.length, iterations: s.iter,
-      fooled: elsewhere && above >= FOOL_M, near: elsewhere && above > 0 && above < FOOL_M, seconds: s.iter * ITER_SECONDS};
+      fooled: elsewhere && above >= FOOL_M, near: elsewhere && above < FOOL_M && s.gf > low.h, seconds: s.iter * ITER_SECONDS};
   };
   game.restart = () => { land.clearSculpt(); game.phase = "probe"; game.lanterns = []; game.swarm = null; game.verdict = null; game.runs = 0; };
   game.sculpt = (x, y, amount) => { if (game.phase === "reveal") land.push(x, y, amount); };
@@ -717,6 +717,7 @@ function verdictText() {
   const sub = [];
   let line;
   if (v.fooled) line = "The swarm was fooled. The lowest valley was over here.";
+  else if (v.near && v.swarm.m === v.lowest.m) line = `Nearly a tie at ${v.swarm.m} m. Another valley is lower by less than a metre.`;
   else if (v.near) line = `Close. The swarm settled at ${v.swarm.m} m, and the lowest valley is ${v.lowest.m} m.`;
   else line = `The swarm found the lowest valley, ${v.lowest.m} m.`;
   if (mine && mine.m < v.swarm.m) sub.push("Your lowest lantern was lower than the swarm's.");
