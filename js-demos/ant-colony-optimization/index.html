@@ -127,6 +127,7 @@ const FRUIT = {fig: 9000, date: 6000, melon: 15000, crumb: 500};
 /** How wide a fruit is, in cells, for what is left of it. It shrinks as it is carried away. */
 const radiusOf = amount => Math.min(4.6, .5 + .035 * Math.sqrt(amount));
 const FADE = 30;   // seconds that "Let the scent fade" lasts
+const CALM = {k: .08, vanish: .035};   // the page warms its colony up with these, which make one straight trail, then goes back to ANT's
 const LONG = 1.4, SHORT = 1.25;   // a trip this many times the shortest way (or less) counts as the long way (the short way)
 
 /** A plausible night market for a w by h floor: where the nest, the fruits and the stones go. `foods` are there from the start, `later` after the first warm-up. */
@@ -260,6 +261,8 @@ function createColony(o = {}) {
     const at = strokes.findIndex(s => s.id === id); if (at < 0) return false;
     strokes.splice(at, 1); rebuildWalls(); colony.lifted = time; return true;
   };
+  /** Run for some seconds before anyone looks, with calmer choices, so there is one straight trail to begin with. */
+  colony.warm = seconds => { const {k, vanish} = A; Object.assign(A, CALM); for (let n = 0; n < seconds * 30; n++) colony.step(); A.k = k; A.vanish = vanish; };
   colony.crumb = (px, py) => {
     if (blocked(px, py) || foods.filter(f => f.amount > 0).length >= 24) return -1;
     for (const f of foods) if (f.amount > 0 && Math.hypot(px - f.x, py - f.y) < foodRadius(f) + 1) return -1;
@@ -538,7 +541,7 @@ vec3 lightAt(vec2 p) {
   vec2 c = p / uWorld - 0.5;
   float vig = 1.0 - smoothstep(0.26, 0.84, length(c));
   vec3 warm = vec3(1.0, 0.62, 0.3) * a1 * 2.1 * uFlicker + vec3(1.0, 0.55, 0.26) * a2 * 0.7 + vec3(1.0, 0.5, 0.2) * a3 * 0.8;
-  return vec3(0.16, 0.25, 0.55) * 0.13 * (0.35 + vig) + warm * (0.1 + 0.9 * vig);
+  return vec3(0.2, 0.33, 0.72) * (0.1 + 0.2 * smoothstep(0.2, 0.75, length(c))) + warm * (0.1 + 0.9 * vig);
 }
 `;
 const QUAD = "vec2 c = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0;";
@@ -564,7 +567,7 @@ void main() {
     sand *= 1.0 - 0.35 * smoothstep(1.0, 1.9, d) * (1.0 - smoothstep(1.9, 2.4, d)) * (1.0 - hl);
   }
   vec3 lit = lightAt(p);
-  vec3 col = sand * lit;
+  vec3 col = sand * lit; col += vec3(0.22, 0.36, 0.8) * dot(sand, vec3(0.7)) * smoothstep(0.18, 0.7, length(p / uWorld - 0.5)) * 0.55;   // moonlight on the dunes, away from the lantern
   // the nest: a ring of raised sand round a dark mouth with a lit rim, and ember light spilling out of it
   vec2 nd = p - uNest; float nr = length(nd);
   vec3 ember = vec3(1.0, 0.36, 0.07);
@@ -892,14 +895,14 @@ function freshColony() {
   wantAnts = antsFor(size.w, size.h);
   // Warm up before the first frame, so a trail is already busy when the page opens. The other fruits are put down afterwards.
   colony = createColony({seed: "night " + runCount, w: size.w, h: size.h, count: MOST_ANTS, active: wantAnts, layout: lay, refill: true});
-  for (let n = 0; n < 76 * 30; n++) colony.step();
+  colony.warm(76);
   for (const f of lay.later) colony.fruit(f.kind, f.x, f.y, f.amount);
   for (let n = 0; n < (still.matches ? 40 : 4) * 30; n++) colony.step();
   rocks = []; fx = []; pen = null; phase = "none"; deliveredSeen = colony.delivered; drewOnce = false;
   for (const s of colony.stones) rocks.push({x: s.x, y: s.y, r: s.r, seed: hashSeed(s.x + s.y * 5.3), born: -9, die: 0, rot: hashSeed(s.x * 2.1) * 6.28, stroke: 0, lamp: !!s.lamp});
   makeGrass(lay);
   fit(true);
-  setNote("Draw across the trail.");
+  setNote(running ? "Draw across the trail." : "Press play, then draw across the trail.");
   dirty = true;
 }
 function makeGrass(lay) {
@@ -1228,6 +1231,7 @@ function setRunning(on) {
   running = on; owed = 0; lastNow = performance.now();
   const b = $("pause"); b.setAttribute("aria-label", on ? "Pause" : "Play"); $("bars").hidden = !on; $("tri").hidden = on;
   if (sound) { if (on) sound.resume(); else sound.suspend(); }
+  if (on && colony && !drewOnce && !pen) setNote("Draw across the trail.");
   if (!on) dirty = true;
 }
 $("pause").addEventListener("click", () => setRunning(!running));
