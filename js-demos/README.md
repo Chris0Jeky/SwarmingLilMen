@@ -73,6 +73,13 @@ An interactive demonstration of the Vicsek model showing phase transitions in ac
 
 **[Launch Demo](./self-propelled-particles/index.html)**
 
+### [Night roads](./night-roads/)
+A dark country seen from the air. Tap to light a town and a road grows to it, though nobody drew one. One
+button shows who did: thousands of agents after Jones's slime mould model (2010). A second scene puts the
+cities round Tokyo Bay, roughly, as a nod to the slime mould rail experiment. It is not that map.
+
+**[Launch demo](./night-roads/index.html)** · [About the model](./night-roads/README.md)
+
 ### [Avalanche Lab](./avalanche-lab/)
 Integer sandpiles with threshold cascades, dissipative sinks and exact mass accounting.
 
@@ -114,7 +121,7 @@ These JavaScript demos complement the main C# engine by providing:
 - Each demo is a single HTML file (HTML + CSS + JS). The newer ones also use the two typefaces in `type/`
 - No build process or dependencies required
 - Vanilla JavaScript (no frameworks)
-- HTML5 Canvas for rendering; Bait ball, Under the fog and Night market use WebGL 2
+- HTML5 Canvas for rendering; Bait ball, Under the fog, Night market and Night roads use WebGL 2
 - Optimized for readability over performance
 
 ## Running Demos
@@ -163,7 +170,7 @@ When adding new demos:
 |--------|-----------|----------|
 | **Purpose** | Research simulation with explicit scale targets | Education & prototyping |
 | **Scale** | Target: 50k-100k agents at 60 interactive FPS remains unmet; see [current core measurements and limits](../PROJECT_STATUS.md#performance-evidence-and-its-limits) | Unmeasured; no dated repository benchmark |
-| **Model coverage** | Six native engines: legacy/canonical boids, Vicsek, ACO, bounded Firefly and periodic Gray–Scott | Eleven independent studies; six still have no native foundation |
+| **Model coverage** | Six native engines: legacy/canonical boids, Vicsek, ACO, bounded Firefly and periodic Gray–Scott | Twelve independent studies; seven still have no native foundation |
 | **Shared mechanisms** | Ordered phases, typed double buffers, experiment registry and versioned native state profiles | Each study owns its simulation and UI; shared names do not imply native parity |
 | **Optimization** | SoA/typed state and uniform grids where applicable; SIMD remains planned | Direct, readable browser implementations |
 | **Platform** | .NET 8.0, desktop | Any modern browser |

@@ -374,6 +374,10 @@ then lift it and see most of them keep to the long way.
 Particle swarm optimisation as a search for the lowest valley of a country hidden in fog. Look for it
 yourself with eight lanterns, then send 30 searchers.
 
+### [Night roads](js-demos/night-roads/)
+Tap to light a town in a dark country and watch a road grow to it. Then see who built it: a slime mould model
+after Jones (2010).
+
 **Quick start:**
 ```bash
 # Just open in your browser
@@ -432,6 +436,7 @@ SwarmingLilMen/
 │   ├── ecogenesis/        # Synthetic ecology (browser-only)
 │   ├── crossing-crowds/   # Two crowds forming lanes (browser-only)
 │   ├── phantom-jam/       # Traffic jams on a ring road (browser-only)
+│   ├── night-roads/       # Slime mould roads between towns (browser-only)
 │   └── particle-swarm-optimization/ # PSO (continuous optimization)
 ├── docs/                  # Live guides, roadmap vision, and dated archive
 │   ├── CONFIGURATION_COOKBOOK.md
