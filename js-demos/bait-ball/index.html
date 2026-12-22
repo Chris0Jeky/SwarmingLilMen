@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bait ball: be the dolphin · SwarmingLilMen</title>
-<meta name="description" content="Steer a dolphin round thousands of sardines and press them into a ball. Every fish follows three small rules. Something else is watching.">
+<meta name="description" content="Steer a dolphin round thousands of sardines and press them into a ball. Every fish follows the same four small rules. Something else is watching.">
 <meta name="theme-color" content="#0b1030">
 <style>
 @font-face { font-family: "National Park"; src: url("../type/national-park.woff2") format("woff2"); font-weight: 200 800; font-display: swap }
@@ -15,7 +15,8 @@
 [hidden] { display: none !important }
 html, body { block-size: 100%; margin: 0; overflow: hidden; background: linear-gradient(#e0927f, #6a558f 30%, #1a2358 62%, #0a0e2c) fixed; overscroll-behavior: none }
 body { color: var(--ink); font: 500 1.0625rem/1.45 "Sofia Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none }
-#sea { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; touch-action: none; cursor: none; outline: none }
+#sea { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; touch-action: none; outline: none }
+.steering #sea { cursor: none }   /* only while the dolphin is there to stand in for it */
 #sea:focus-visible { box-shadow: inset 0 0 0 3px var(--focus) }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
 a { color: inherit }
@@ -73,7 +74,7 @@ dialog button:hover { background: #45345f }
 <nav class="keys" id="keys" aria-label="Controls" hidden>
   <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/></svg></button>
   <button class="round" id="play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-shape" d="M9 6v12M15 6v12"/></svg></button>
-  <button id="ride" type="button" aria-pressed="false">Be one fish</button>
+  <button id="ride" type="button">Be one fish</button>
   <button id="ask" type="button">Why?</button>
 </nav>
 <noscript><p class="plain">The sea needs JavaScript. In words: each sardine keeps clear of the fish beside it, lines up with the next, and swims toward the rest. When a hunter comes close they press together. No fish leads and none knows the shape they make.</p></noscript>
@@ -83,11 +84,11 @@ dialog button:hover { background: #45345f }
   <button class="round" id="shut" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h2 id="how-title">Nobody told them to make a ball</h2>
   <p>Every fish follows the same rules, about ten times a second. Keep clear of the fish right beside you. Point the way your neighbours point. Swim toward the rest of the shoal. If something big comes close, turn away from it, hurry, and stand your neighbours closer than you otherwise would. Fright passes from fish to fish.</p>
-  <p>That is all. No fish knows about a ball, a ring or a stream. The ball is what a frightened crowd looks like when everyone would rather have company on every side.</p>
+  <p>No fish is told about a ball, a ring or a stream. The ball is what a frightened crowd looks like when everyone would rather have company on every side.</p>
   <h3>Two ways to be calm</h3>
   <p>When you leave them alone the same fish, with the same rules, end up either wheeling in a ring or travelling together. Which one depends on how the last fright left them.</p>
   <h3>What is simplified</h3>
-  <p>The water has no current. Fish further off are read as groups, not one by one. The birds are only for show, and the whale swims a path we gave it. How many fish it takes is counted, not scripted.</p>
+  <p>The water has no current. Fish further off are read as groups, not one by one. A stray turns for the middle of the shoal wherever that is, as if the whole dark mass were always in sight, and every fish leans back toward the depth it came from. The birds are only for show, and the whale swims a path we gave it. How many fish it takes is counted, not scripted.</p>
   <p class="from">The three zones come from Couzin, Krause, James, Ruxton and Franks, Collective memory and spatial sorting in animal groups, Journal of Theoretical Biology 218, 2002, doi 10.1006/jtbi.2002.3065. The idea that a crowd is each animal hiding behind the others is from Hamilton, Geometry for the selfish herd, Journal of Theoretical Biology 31, 1971. The fright rule is ours, and nothing here is fitted to real sardines.</p>
 </dialog>
 <script>
@@ -121,6 +122,7 @@ function createShoal({count = 3000, most = count, seed = 7} = {}) {
     whale: {on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, gape: 0},
   };
 
+  let owed = 0;
   function place(i, ox, oy, oz, r) {
     const a = rnd() * 2 * PI, u = rnd() * 2 - 1, q = Math.cbrt(rnd()) * r, w = sqrt(1 - u * u);
     x[i] = ox + q * w * cos(a); y[i] = oy + q * u * .55; z[i] = oz + q * w * sin(a);
@@ -141,6 +143,12 @@ function createShoal({count = 3000, most = count, seed = 7} = {}) {
       dx[i] = ax / d; dy[i] = 0; dz[i] = az / d; came++;
     }
     return came;
+  };
+  /** Newcomers from the open sea, once the shoal is calm. A shoal that has lost too many gets them sooner, or a visitor who never lets go would never see the whale again. */
+  s.enough = () => s.living > s.count * .8;
+  s.refill = (dt, from) => {
+    if (s.living >= s.count || (s.enough() && s.alarm >= .3)) { owed = 0; return 0; }
+    owed += dt * (s.enough() ? 60 : 160); const n = min(floor(owed), 12); owed -= n; return n > 0 ? s.arrive(n, from) : 0;
   };
   s.resize = n => { n = min(most, n); for (let i = n; i < s.count; i++) alive[i] = 0; s.count = n; measure(); };
 
@@ -556,7 +564,7 @@ const cam = {x: 0, y: -2, z: 20, tx: 0, ty: 0, tz: 0, far: 20, fov: .8, shake: 0
 const me = {x: 9, y: 1, z: 3, f: [-1, 0, 0], speed: 0, beat: 0, bend: 0, roll: 0};
 const point = {x: .5, y: .45, on: false, down: false, keys: new Set(), last: -9, kx: .72, ky: .45, byKey: false};
 const big = {phase: "none", t: 0, nose: [0, -60, 0], f: [0, 1, 0], speed: 0, gape: 0, before: 0, told: false};
-let birds = [], playing = false, paused = still.matches, now = 0, rest = 0, sun2 = [.5, 1.1], press = 0, holdPress = 0, round = 0, slow = 1, calmFor = 0, settled = false, nudge = 0, arriving = 0, tookBefore = 0, lastTook = 0;
+let birds = [], playing = false, paused = still.matches, now = 0, rest = 0, sun2 = [.5, 1.1], press = 0, holdPress = 0, round = 0, slow = 1, calmFor = 0, settled = false, nudge = 0, tookBefore = 0, lastTook = 0;
 // One fish the visitor can ride with.
 let ride = -1, rideMix = 0, riding = false, friendsAt = 0; const rideAt = [0, 0, 0], rideTo = [1, 0, 0], friends = [];
 
@@ -636,7 +644,7 @@ function story(dt) {
   if (riding) return;
   if (press > .5 && !nudge) { nudge = 1; say("Tighter. Keep circling.", "", 4); }
   if (press > .85 && nudge < 2) { nudge = 2; birds = [0, 1, 2, 3, 4].map(i => ({wait: .2 + i * .55 + any() * .4, x: 0, y: 14, z: 0, f: [0, -1, 0], v: 15, on: false, done: false})); say("The birds have seen it.", "", 3.5); }
-  if (holdPress > 5 && shoal.living > shoal.count * .8) {
+  if (holdPress > 5 && shoal.enough()) {
     Object.assign(big, {phase: "rise", t: 0, nose: [shoal.cx - 4, shoal.cy - 36, shoal.cz - 3], speed: 9, gape: 0, before: shoal.living, told: false}); holdPress = 0; say("So has something else.", "", 2.4); thump(false); if (riding) setRide(false);
   }
   calmFor = shoal.alarm < .02 ? calmFor + dt : max(0, calmFor - dt * 4);
@@ -645,7 +653,7 @@ function story(dt) {
     if (shoal.mill > .55) { settled = true; say("Left alone, they wheel in a ring.", "No fish leads it. Next time they may set off as one.", 9); }
     else if (shoal.polar > .75) { settled = true; say("Left alone, they set off as one.", "No fish chose the way. Next time they may wheel in a ring.", 9); }
   }
-  if (shoal.living < shoal.count && shoal.alarm < .3) { arriving += dt * 60; const n = min(Math.floor(arriving), 12); if (n > 0) { arriving -= n; const a = round * 2.1 + 2; shoal.arrive(n, [shoal.cx + cos(a) * 24, shoal.cy - 1, shoal.cz + sin(a) * 24]); } }
+  const a = round * 2.1 + 2; shoal.refill(dt, [shoal.cx + cos(a) * 24, shoal.cy - 1, shoal.cz + sin(a) * 24]);
 }
 function whaleStep(dt) {
   const b = big, w = shoal.whale; b.t += dt;
@@ -682,9 +690,9 @@ function setRide(on) {
   if (on) {   // someone near the edge of the shoal, level with its middle
     let best = -1, least = 1e9; for (let i = 0; i < shoal.count; i++) if (shoal.alive[i]) { const d = abs(hypot(shoal.x[i] - shoal.cx, shoal.z[i] - shoal.cz) - shoal.spread * .9) + abs(shoal.y[i] - shoal.cy); if (d < least) { least = d; best = i; } }
     ride = best; rideAt[0] = shoal.x[best]; rideAt[1] = shoal.y[best]; rideAt[2] = shoal.z[best]; rideTo[0] = shoal.dx[best]; rideTo[1] = shoal.dy[best]; rideTo[2] = shoal.dz[best];
-    begin(); say("This is all one fish knows.", "The few beside it: where they are, and which way they point.", 8);
+    begin(); say("This is what one fish goes by.", "The few beside it, one by one. The rest only as a crowd, and where it is thickest.", 8);
   }
-  riding = on; document.body.classList.toggle("riding", on); $("ride").textContent = on ? "Be the dolphin" : "Be one fish";
+  riding = on; document.body.classList.toggle("riding", on); $("ride").textContent = on ? "Be the dolphin" : "Be one fish"; pointer();
 }
 function follow(dt) {
   if (ride < 0) return; rideMix = max(0, min(1, rideMix + (riding ? dt / 1.8 : -dt / 1.3))); if (!riding && rideMix === 0) { ride = -1; return; }
@@ -758,26 +766,29 @@ function begin() { if (!playing) { playing = true; document.body.classList.add("
 const put = e => {
   const r = canvas.getBoundingClientRect(), above = e.pointerType === "touch" ? 44 : 0, across = e.clientX - r.left, down = e.clientY - r.top - above;
   point.x = across / r.width; point.y = down / r.height; point.on = true; point.byKey = false; };
-canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); point.down = true; put(e); begin(); if (riding) setRide(false); if (paused) pause(false); });
-canvas.addEventListener("pointermove", e => { if (e.pointerType !== "touch" || point.down) { put(e); if (!paused && !riding) begin(); } });
-const lift = e => { point.down = false; if (e.pointerType === "touch") point.on = false; };
+// With several fingers down the newest one steers, and an older one takes over when it lifts.
+const fingers = [];
+canvas.addEventListener("pointerdown", e => { if (!fingers.includes(e.pointerId)) fingers.push(e.pointerId); canvas.setPointerCapture(e.pointerId); point.down = true; put(e); begin(); if (riding) setRide(false); if (paused) pause(false); });
+canvas.addEventListener("pointermove", e => { if (e.pointerType !== "touch" || e.pointerId === fingers.at(-1)) { put(e); if (!paused && !riding) begin(); } });
+const lift = e => { const i = fingers.indexOf(e.pointerId); if (i >= 0) fingers.splice(i, 1); point.down = fingers.length > 0; if (e.pointerType === "touch") point.on = point.down; };
 canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift); canvas.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") point.on = false; });
 canvas.addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("keydown", e => {
   if ($("how").open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key.startsWith("Arrow")) { e.preventDefault(); point.keys.add(e.key); point.last = now; begin(); if (riding) setRide(false); if (paused) pause(false); }
-  else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); pause(!paused); }
+  else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) pause(!paused); }
   else if (e.key === "Escape" && riding) setRide(false);
 });
 addEventListener("keyup", e => { point.keys.delete(e.key); point.last = now; });
-addEventListener("blur", () => { point.keys.clear(); point.down = false; });
-function pause(on) { paused = on; $("play").setAttribute("aria-label", on ? "Play" : "Pause"); $("play-shape").setAttribute("d", on ? "M8.5 5.5v13l10-6.5z" : "M9 6v12M15 6v12"); level(); wake(); }
+addEventListener("blur", () => { point.keys.clear(); fingers.length = 0; point.down = false; });
+function pointer() { document.body.classList.toggle("steering", !paused && !riding); }
+function pause(on) { paused = on; pointer(); $("play").setAttribute("aria-label", on ? "Play" : "Pause"); $("play-shape").setAttribute("d", on ? "M8.5 5.5v13l10-6.5z" : "M9 6v12M15 6v12"); level(); wake(); }
 $("play").addEventListener("click", () => pause(!paused));
 $("sound").addEventListener("click", () => { const on = $("sound").getAttribute("aria-pressed") !== "true"; $("sound").setAttribute("aria-pressed", String(on)); listen(on); });
 $("ride").addEventListener("click", () => { setRide(!riding); if (paused) pause(false); });
 let wasPaused = false;
 $("ask").addEventListener("click", () => { wasPaused = paused; pause(true); $("how").showModal(); });
-$("shut").addEventListener("click", () => $("how").close()); $("how").addEventListener("click", e => { if (e.target === $("how")) $("how").close(); }); $("how").addEventListener("close", () => pause(wasPaused));
+$("shut").addEventListener("click", () => $("how").close()); $("how").addEventListener("click", e => { const r = $("how").getBoundingClientRect(); if (e.target === $("how") && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $("how").close(); }); $("how").addEventListener("close", () => pause(wasPaused));
 
 // ---- Time ----
 let last = 0, asked = false, watchFrom = 1, slowFrames = 0, frames = 0, smooth = 0, falls = 0, thought = false;
@@ -800,9 +811,9 @@ function frame(t) {
 }
 function wake() { if (!asked && !document.hidden) { asked = true; requestAnimationFrame(frame); } }
 document.addEventListener("visibilitychange", () => { last = 0; level(); wake(); });
-canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); paused = true; }); canvas.addEventListener("webglcontextrestored", () => location.reload());
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); say("The picture was lost.", "Reload the page if it does not come back.", 60); pause(true); }); canvas.addEventListener("webglcontextrestored", () => location.reload());
 new ResizeObserver(() => { resize(); aim(); draw(0); }).observe(canvas);
-still.addEventListener("change", () => pause(still.matches));
+still.addEventListener("change", () => { if (still.matches) { wasPaused = true; pause(true); } });
 
 // The shoal has been swimming for a while before anyone arrives.
 $("keys").hidden = false; resize(); for (let i = 0; i < 420; i++) shoal.step(); aim(60); me.x = shoal.cx + shoal.spread * 1.25 + 3; me.z = shoal.cz + 2; me.f = [0, 0, -1];

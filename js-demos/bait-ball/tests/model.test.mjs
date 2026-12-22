@@ -17,15 +17,15 @@ test.after(() => rmSync(box, {recursive: true}));
 
 const run = (s, seconds, each = () => {}) => { for (let n = 0; n < Math.round(seconds / STEP); n++) { each(n * STEP); s.step(); } return s; };
 /** A dolphin going round the shoal the way a visitor's finger does, at 7 metres a second. */
-function circle(s, seconds, until = () => false) {
+function circle(s, seconds, until = () => false, also = () => {}) {
   const h = s.hunter; let a = 0, took = null; h.on = true;
   run(s, seconds, t => {
     const r = Math.max(3, s.spread * 1.35 + 1.4); a += 7 / r * STEP; const x = s.cx + Math.cos(a) * r, y = s.cy + Math.sin(a) * r * .6, z = s.cz + Math.sin(a) * r * .8;
-    h.vx = (x - h.x) / STEP; h.vy = (y - h.y) / STEP; h.vz = (z - h.z) / STEP; h.x = x; h.y = y; h.z = z; if (took === null && until()) took = t;
+    h.vx = (x - h.x) / STEP; h.vy = (y - h.y) / STEP; h.vz = (z - h.z) / STEP; h.x = x; h.y = y; h.z = z; also(); if (took === null && until()) took = t;
   });
   h.on = false; return took;
 }
-/** The whale's path up through the middle, as the page sends it. */
+/** The whale's path up through the middle. The page also slows the fish while it passes, so its catches are larger than these. */
 function lunge(s) {
   const w = s.whale, before = s.living; w.on = true; w.x = s.cx; w.z = s.cz; w.y = s.cy - 7; w.gape = 1.8 * Math.cbrt(s.count / 4000);
   run(s, 14 / 9, () => { w.y += 9 * STEP; }); w.on = false; w.gape = 0; let left = 0; for (let i = 0; i < s.count; i++) left += s.alive[i]; return {took: s.taken, left, before};
@@ -82,6 +82,17 @@ test("one lunge takes several times more from a ball than from a loose shoal, an
 test("the gap is filled: fish that arrive from the open sea join the shoal", () => {
   const s = run(createShoal({count: 1300, seed: 11}), 10); for (let i = 0; i < 400; i++) s.alive[i] = 0;
   let came = 0; run(s, 60, () => { came += s.arrive(6, [s.cx + 24, s.cy, s.cz]); }); assert.equal(came, 400); assert.equal(s.living, 1300); assert.ok(s.body > 1290, `${s.body} in the main body`);
+});
+
+test("a shoal that has lost too many is made up even while a visitor keeps circling, so the whale can always come again", () => {
+  const sea = s => s.refill(STEP, [s.cx + 24, s.cy - 1, s.cz]), ready = s => s.enough() && s.tight > .93 && s.alarm > .5;
+  const s = run(createShoal({count: 2200, most: 4000, seed: 11}), 14); s.resize(4000); assert.ok(!s.enough());
+  const took = circle(s, 40, () => ready(s), () => sea(s)); assert.ok(took !== null && took < 25, `${took}`); assert.ok(s.living < 4000, "with enough fish, the rest wait for calm");
+  run(s, 60, () => sea(s)); assert.equal(s.living, 4000);
+});
+
+test("the smallest shoals the page can fall back to still press into a ball the whale will come for", () => {
+  for (const count of [548, 731, 975]) { const s = run(createShoal({count, seed: 11}), 14), took = circle(s, 12, () => s.tight > .93); assert.ok(took !== null && took < 12, `${count}: ${took}`); }
 });
 
 test("fewer fish on a slow device is still a shoal", () => {
