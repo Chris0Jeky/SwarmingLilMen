@@ -86,7 +86,7 @@ dialog button.close { min-height: 44px; padding: 0 1.3rem; border: 0; border-rad
 <dialog id="sheet" aria-labelledby="sheet-title">
   <h2 id="sheet-title">How it works</h2>
   <p>Each ant feels the scent just ahead and turns toward it with a chance that grows with its strength, so a few stray. Seekers follow the scent carriers leave. Carriers follow the scent seekers leave. Scent evaporates.</p>
-  <p>Nobody holds a map. The one cheat is gentle: a carrier leans slightly toward home, as an ant counting its steps might. Without it, about a third as much food arrived after a wall.</p>
+  <p>Nobody holds a map. The one cheat is gentle: a carrier leans slightly toward home, as an ant counting its steps might. Without it, about an eighth as much food arrived after a wall.</p>
   <p>Lift a wall after a long detour and the short way has no scent, so ants rarely try it. The page measures real trips against the shortest open way before it says so. "Let the scent fade" makes scent evaporate <span id="fade-times">60</span> times faster for <span id="fade-secs">30</span> seconds.</p>
   <p>Simplified: a flat floor, scent on a grid, ants that pass through each other, rules tuned by eye.</p>
   <p class="src">Deneubourg et al., Journal of Insect Behavior, 1990. Goss et al., "Self-organized shortcuts in the Argentine ant", Naturwissenschaften, 1989. Dorigo, Maniezzo, Colorni, "Ant System: optimization by a colony of cooperating agents", IEEE Trans. Systems, Man, and Cybernetics B, 1996.</p>
@@ -110,10 +110,10 @@ const ANT = {
   speed: 6, laden: .85,     // cells a second, and the share of that speed with a crumb
   reach: 2.4, fan: .62,     // how far ahead and how wide apart an ant's three feelers sit
   turn: .15, wobble: .04,   // radians of turn per tick, and a little noise on top
-  k: .08, n: 2,             // the choice function (k + scent) to the power n, scent as a share of the most there can be
+  k: .04, n: 2,             // the choice function (k + scent) to the power n, scent as a share of the most there can be
   mark: .08, floor: .5,      // a mark never weakens below this share of the first
   memory: 12,               // seconds over which a mark weakens with the ant's time since home or food (and mark is the scent laid each tick)
-  vanish: .035, fadeBy: 60, // share of scent lost each second, and how many times faster "Let the scent fade" makes it
+  vanish: .06, fadeBy: 60, // share of scent lost each second, and how many times faster "Let the scent fade" makes it
   blur: .012,               // share of each cell's scent shared with its four neighbours, ten times a second
   most: 12,                 // scent a cell can hold
   patience: 45, search: 30, // seconds an ant carries a crumb without reaching home before it drops it, and seconds it searches before it heads home empty
@@ -188,7 +188,8 @@ function createColony(o = {}) {
   alloc();
 
   // ---- the ground
-  const blocked = (px, py) => px < 0 || py < 0 || px >= w || py >= h || wall[(py | 0) * w + (px | 0)] === 1;
+  // Places are kept as 32-bit numbers, so ask about the place as it will be kept: 35.99999999 is kept as 36, the next cell.
+  const blocked = (qx, qy) => { const px = Math.fround(qx), py = Math.fround(qy); return px < 0 || py < 0 || px >= w || py >= h || wall[(py | 0) * w + (px | 0)] === 1; };
   const foodRadius = f => radiusOf(f.amount);
   const protectedCell = (cx, cy) => {
     if (Math.hypot(cx - nest.x, cy - nest.y) < nest.r + 1.7) return true;
@@ -848,17 +849,16 @@ function upload(st, data, count, stride) {
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count * stride);
 }
 
-let progs = null, scentTex = null, antStream, blobStream, grassStream, fxStream, emptyVao;
-if (gl) {
+let progs = null, scentTex = null, antStream, blobStream, grassStream, fxStream, emptyVao, lost = false;
+function prepare() {
+  if (!gl) return;
   try {
     progs = {ground: build(GROUND_VS, GROUND_FS), ant: build(ANT_VS, ANT_FS), blob: build(BLOB_VS, BLOB_FS), grass: build(GRASS_VS, GRASS_FS), fx: build(FX_VS, FX_FS)};
   } catch (e) {
     document.body.classList.add("nogl");
     $("words-text").textContent = "This page draws with WebGL 2, and something in your graphics setup would not run it here. Another browser may. In short: a colony of ants carries fruit home along a glowing trail of scent, you draw a wall across it, and the ants find another way.";
-    progs = null;
+    progs = null; return;
   }
-}
-if (progs) {
   antStream = stream([[0, 3, 0], [1, 3, 3], [2, 2, 6]], 8);
   blobStream = stream([[0, 4, 0], [1, 4, 4]], 8);
   grassStream = stream([[0, 4, 0], [1, 4, 4]], 8);
@@ -867,6 +867,7 @@ if (progs) {
   scentTex = gl.createTexture();
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
+prepare();
 
 // ---- the world on screen
 let colony = null, W = 1, H = 1, ratio = 1, cell = 10, offX = 0, offY = 0, scentBytes = null, scentFor = [0, 0];
@@ -996,20 +997,20 @@ function tapAt(p) {
 }
 let down = null;
 canvas.addEventListener("pointerdown", e => {
-  if (!colony || e.button > 0) return;
+  if (!colony || e.button > 0 || down) return;                 // one finger draws at a time
   canvas.setPointerCapture(e.pointerId); cursor.on = false;
   const p = toWorld(e.clientX, e.clientY);
-  down = {x: e.clientX, y: e.clientY, p, drawing: false};
+  down = {id: e.pointerId, x: e.clientX, y: e.clientY, p, drawing: false};
   fx.push({x: p.x, y: p.y, r0: 1.4, r1: .7, t0: clockNow(), dur: .22, kind: 0, a: .6});   // answers the finger on the very next frame
   dirty = true;
 });
 canvas.addEventListener("pointermove", e => {
-  if (!down || !colony) return;
+  if (!down || !colony || e.pointerId !== down.id) return;
   if (!down.drawing && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down.drawing = true; startStroke(down.p); }
   if (down.drawing) moveStroke(toWorld(e.clientX, e.clientY));
 });
 const release = e => {
-  if (!down) return; const was = down; down = null;
+  if (!down || e.pointerId !== down.id) return; const was = down; down = null;
   if (was.drawing) endStroke(); else if (e.type === "pointerup") tapAt(was.p);
 };
 canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release);
@@ -1163,7 +1164,7 @@ function adapt(dt) {
 }
 function frame(t) {
   requestAnimationFrame(frame);
-  if (document.hidden || !colony || !seen) { lastNow = t; return; }
+  if (document.hidden || !colony || !seen || lost) { lastNow = t; return; }
   const dt = Math.min(100, t - lastNow || 16.7); lastNow = t;
   if (running) {
     adapt(dt);
@@ -1237,6 +1238,9 @@ $("close").addEventListener("click", () => sheet.close());
 sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 document.addEventListener("visibilitychange", () => { lastNow = performance.now(); owed = 0; if (sound) { if (document.hidden) sound.suspend(); else if (running) sound.resume(); } });
 new IntersectionObserver(entries => { seen = entries[entries.length - 1].isIntersecting; }).observe(canvas);
+// The graphics chip can drop the picture. The colony waits until it is back.
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; say("The picture was lost for a moment. The colony is waiting."); });
+canvas.addEventListener("webglcontextrestored", () => { prepare(); scentFor = [0, 0]; scentAge = 0; lost = false; dirty = true; });
 new ResizeObserver(() => fit(false)).observe(document.documentElement);
 window.addEventListener("resize", () => fit(false));
 
