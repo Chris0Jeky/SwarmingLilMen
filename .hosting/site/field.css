@@ -11,6 +11,9 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
 .dusk { color-scheme: light;
   --ground: #e6e4f6; --paper: #fff8f4; --ink: #171a3a; --muted: #33365c; --accent: #8c1d4f; --link: #23357f; --good: #006457; --bad: #963709;
   --art0: #23357f; --art1: #6246cb; --art2: #c32569; --sky0: #ffd79a; --sky1: #f98fa4; --sky2: #7d83e2 }
+.sea { color-scheme: dark;
+  --ground: #171a45; --paper: #27296b; --ink: #fff7f0; --muted: #dcd6f2; --accent: #ffc48a; --link: #c9c2ff; --good: #78ecd9; --bad: #ffaf80;
+  --art0: #8fc7ff; --art1: #c3b4ff; --art2: #ffa9b6; --sky0: #ffe6c4; --sky1: #d58fc4; --sky2: #b98ad0 }
 .air { color-scheme: dark;
   --ground: #1b2144; --paper: #252c55; --ink: #f7f5ff; --muted: #cdd0ee; --accent: #ffb9a0; --link: #b5c8ff; --good: #78ecd9; --bad: #ffaf80;
   --art0: #8fc7ff; --art1: #c3b4ff; --art2: #ffa9b6; --sky0: #ffd9b0; --sky1: #f59bb0; --sky2: #8a8ff0 }
@@ -26,7 +29,7 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
 .dawn { color-scheme: light;
   --ground: #f6ebda; --paper: #fffdf6; --ink: #30271e; --muted: #554737; --accent: #913600; --link: #234d88; --good: #006047; --bad: #9e1747;
   --art0: #00666a; --art1: #ab5d10; --art2: #ac2c20; --sky0: #fff3b0; --sky1: #ffb26b; --sky2: #b98a9a }
-.dusk, .air, .earth, .town, .deep, .told, .dawn {
+.dusk, .sea, .air, .earth, .town, .deep, .told, .dawn {
   --line: color-mix(in oklab, var(--ink) 16%, var(--paper)); --stroke: color-mix(in oklab, var(--muted) 78%, var(--paper));
   --soft: color-mix(in oklab, var(--link) 6%, var(--paper)); --wash: color-mix(in oklab, var(--accent) 9%, var(--paper));
   background: var(--ground); color: var(--ink);
@@ -88,6 +91,12 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
   .chapter.deep .entry:nth-child(1) { grid-column: span 12; & .view { block-size: clamp(20rem, 38vw, 34rem) } }
 }
 
+/* The first chapter is one wide picture, not a row of cards. */
+.chapter.sea { padding-block: clamp(4rem, 8vw, 8rem) clamp(7rem, 13vw, 12rem);
+  & > header { margin-block-end: clamp(1.75rem, 3vw, 3rem) }
+  & .entry { grid-column: span 12 } & .view { block-size: clamp(22rem, 46vw, 42rem) }
+}
+
 /* Told: one large crowd in the dark, just before morning */
 .told {
   position: relative; isolation: isolate; display: grid; align-content: center; min-block-size: min(60rem, 100svh); box-sizing: border-box; padding: 6rem var(--edge);
@@ -130,7 +139,7 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
 }
 @media (max-width: 26rem) { .dusk nav { gap: 0 .85rem } .brand { font-size: 1.1rem } }
 @media (forced-colors: active) { .entry .view { outline: 1px solid CanvasText } }
-.air .ridge { fill: #1d1418 } .earth .ridge { fill: #12131f } .town .ridge { fill: #06130f } .deep .ridge { display: none }
+.sea .ridge { fill: #1b2144 } .air .ridge { fill: #1d1418 } .earth .ridge { fill: #12131f } .town .ridge { fill: #06130f } .deep .ridge { display: none }
 /* The glow of a town over the hill, so its roofs stand out. */
 .earth::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; block-size: clamp(8rem, 20vw, 20rem); pointer-events: none; background: radial-gradient(70% 100% at 50% 100%, rgb(226 122 70 / .5), rgb(150 70 90 / .22) 50%, transparent) }
- .dusk .ridge { fill: #1b2144 }
+ .dusk .ridge { fill: #171a45 }
