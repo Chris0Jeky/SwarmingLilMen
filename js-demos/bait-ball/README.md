@@ -10,7 +10,7 @@ only on the built site, which is where the landing page is made.
   ones beside it, points the way its neighbours point and swims toward the rest. Fish further off are
   read as groups, a stray turns for the middle of the whole shoal, and each leans back to the depth it
   came from. The fright rule is ours: a frightened fish turns away, hurries, stands closer, and frightens the fish next to it.
-- **Controls:** a finger, a mouse or the arrow keys steer the dolphin. Sound is off until you turn it on.
+- **Controls:** a finger, a mouse or the arrow keys steer the dolphin. C makes it circle by itself. Sound is off until you turn it on.
 - **Left alone:** the fish settle into a wheeling ring or a travelling stream. Which one depends on
   how the last fright left them.
 - **How many fish:** 2,200 where a finger is the main pointer and 4,000 elsewhere. The page lowers the number and the detail when

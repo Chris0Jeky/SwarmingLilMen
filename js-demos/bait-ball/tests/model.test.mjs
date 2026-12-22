@@ -101,6 +101,12 @@ test("the whale does not come for a calm shoal, for a dolphin that keeps away, o
   assert.equal(circle(s, 4.5, () => s.ripen(STEP, true)), null, "too soon"); assert.notEqual(circle(s, 3, () => s.ripen(STEP, true)), null);
 });
 
+test("nobody circles in vain: a ball that stays a little loose, with fish only half afraid, fills the bar in the end", () => {
+  const s = run(createShoal({count: 1300, seed: 11}), 5); let took = 0; s.press = .7;
+  for (const [tight, alarm] of [[.8, .31], [.72, .45]]) { s.tight = tight; s.alarm = alarm; for (took = 0; took < 60 && !s.ripen(STEP, true); took += STEP); assert.ok(took > 5 && took < 35, `tight ${tight}, alarm ${alarm}: ${took.toFixed(1)} s`); }
+  s.tight = 1; s.alarm = .2; for (took = 0; took < 60 && !s.ripen(STEP, true); took += STEP); assert.ok(took >= 60, "a calm shoal is left alone, and refilled instead");
+});
+
 test("fewer fish on a slow device is still a shoal", () => {
   const s = run(createShoal({count: 2200, seed: 11}), 8); s.resize(900); run(s, 10); assert.equal(s.living, 900); circle(s, 12); assert.ok(s.tight > .9);
 });
