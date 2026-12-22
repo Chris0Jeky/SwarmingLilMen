@@ -672,7 +672,12 @@ def local_refs(rel, text):
             yield ref, "root", None
         else:
             clean = re.split(r"[?#]", ref)[0]
-            yield ref, "local", posixpath.normpath(posixpath.join(posixpath.dirname(rel), clean))
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), clean))
+            # js-demos/ is the root of the published site. A path that climbs out of it and back in by name exists here, not there.
+            inside = posixpath.normpath(posixpath.join(posixpath.dirname(rel)[len(PREFIX):], clean)) if rel.startswith(PREFIX) else target
+            if clean.endswith("/") and clean.strip("./"):
+                target += "/"  # a folder, which a static file cannot answer for
+            yield ref, "local", "../" + target if inside.startswith("..") and not target.startswith("..") else target
 
 
 def build(root, out):
@@ -683,7 +688,7 @@ def build(root, out):
     errors = [e for e in (check_entry(root, rel) for rel in listed) if e]
     if errors:
         return errors
-    allowed = set(listed)
+    allowed = set(listed) | {PREFIX + "index.html"}  # the landing page: this build always writes it, so a demo may link back
     for rel in listed:
         if Path(rel).suffix.lower() not in SCANNED:
             continue
@@ -733,11 +738,11 @@ SITE = Path(__file__).resolve().parent / "site"
 SITE_ASSETS = ("favicon.svg", "field.css", "field.js", "kit/roles.css", "kit/type.css", "kit/controls.css", "kit/clock.js",
                "kit/horizon.js", "kit/flock.js", "kit/order.js", "kit/ants.js", "kit/search.js", "kit/fireflies.js",
                "kit/sandpile.js", "kit/reaction.js", "kit/drift.js", "kit/slime.js", "kit/life.js", "kit/forms.js",
-               "kit/lanes.js", "kit/jam.js",
+               "kit/lanes.js", "kit/jam.js", "kit/shoal.js",
                "kit/national-park.woff2", "kit/national-park.OFL.txt",
                "kit/sofia-sans.woff2", "kit/sofia-sans.OFL.txt")
-LOOKS = {"air", "earth", "town", "deep"}  # the section palettes in field.css that a card group may use; field.js has a backdrop for each
-DRAWINGS = {"flock", "order", "ants", "search", "fireflies", "sandpile", "reaction", "lanes", "jam"}  # the ones field.js starts
+LOOKS = {"sea", "air", "earth", "town", "deep"}  # the section palettes in field.css that a card group may use; field.js has a backdrop for each
+DRAWINGS = {"flock", "order", "ants", "search", "fireflies", "sandpile", "reaction", "lanes", "jam", "shoal"}  # the ones field.js starts
 REPO_URL = "https://github.com/Chris0Jeky/SwarmingLilMen"
 REPO_MARKER = "#source-repository"  # inert while scanned; see check_index
 NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
