@@ -1059,7 +1059,7 @@ canvas.addEventListener("keydown", e => {
 canvas.addEventListener("blur", () => { cursor.on = false; if (pen && !down) endStroke(); dirty = true; });
 
 // ---- words
-function say(text) { live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+function say(text) { clearTimeout(whereTimer); live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
 function setNote(text, quietAfter = 0, action = null) {
   clearTimeout(noteTimer);
   note.classList.remove("quiet"); note.replaceChildren(document.createTextNode(text));
@@ -1081,6 +1081,7 @@ function watch() {
   if (!r) { if (phase === "locked") { phase = "none"; } return; }
   if (r.long && phase === "none") { phase = "locked"; setNote("The short way is open again, but most ants keep to the long way round.", 0, "Let the scent fade"); say("The short way is open again, but most ants keep to the long way round. A button lets the scent fade."); }
   else if (r.short && (phase === "locked" || phase === "fading")) { phase = "found"; setNote("They found the short way again.", 8000); say("They found the short way again."); }
+  else if (r.short && phase === "none") { phase = "found"; setNote("Most ants are on the short way.", 8000); say("Most ants are on the short way."); }
 }
 
 // ---- drawing
