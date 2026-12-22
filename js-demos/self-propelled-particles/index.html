@@ -64,7 +64,8 @@ dialog .pill { margin-top: .4rem }
 @media (prefers-reduced-motion: reduce) { .pill.nudge { animation: none } .hint p { transition: none } }
 @media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
 .pill[aria-disabled="true"] { opacity: .45; cursor: default }
-:focus-visible { outline-color: #fff; box-shadow: 0 0 0 6px var(--focus) } canvas#world:focus-visible { box-shadow: inset 0 0 0 7px var(--focus) }
+:focus-visible { outline-color: #fff; box-shadow: 0 0 0 6px var(--focus) } canvas#world:focus-visible { outline: 3px solid #fff; outline-offset: -3px } .veil { z-index: 0 }
+@media (max-width: 360px) { .row { gap: 6px } .pill { padding: 0 11px; font-size: .88rem } .hint p:first-child { font-size: 1.12rem } }
 @media (max-height: 460px) { .hint { bottom: calc(var(--safe-b) + 66px) } }
 </style>
 </head>
