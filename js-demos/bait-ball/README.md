@@ -13,7 +13,7 @@ only on the built site, which is where the landing page is made.
 - **Controls:** a finger, a mouse or the arrow keys steer the dolphin. Sound is off until you turn it on.
 - **Left alone:** the fish settle into a wheeling ring or a travelling stream. Which one depends on
   how the last fright left them.
-- **How many fish:** 2,200 on a touch screen and 4,000 elsewhere. The page lowers the number and the detail when
+- **How many fish:** 2,200 where a finger is the main pointer and 4,000 elsewhere. The page lowers the number and the detail when
   frames take too long, and never goes below about 500.
 - **Reduced motion:** the page opens paused on a shoal that has already been swimming.
 

@@ -85,14 +85,20 @@ test("the gap is filled: fish that arrive from the open sea join the shoal", () 
 });
 
 test("a shoal that has lost too many is made up even while a visitor keeps circling, so the whale can always come again", () => {
-  const sea = s => s.refill(STEP, [s.cx + 24, s.cy - 1, s.cz]), ready = s => s.enough() && s.tight > .93 && s.alarm > .5;
+  const sea = s => s.refill(STEP, [s.cx + 24, s.cy - 1, s.cz]), ripe = s => s.ripen(STEP, true);
   const s = run(createShoal({count: 2200, most: 4000, seed: 11}), 14); s.resize(4000); assert.ok(!s.enough());
-  const took = circle(s, 40, () => ready(s), () => sea(s)); assert.ok(took !== null && took < 25, `${took}`); assert.ok(s.living < 4000, "with enough fish, the rest wait for calm");
+  const took = circle(s, 40, () => ripe(s), () => sea(s)); assert.ok(took !== null && took < 25, `the whale came at ${took}`); assert.ok(s.living < 4000, "with enough fish, the rest wait for calm");
   run(s, 60, () => sea(s)); assert.equal(s.living, 4000);
 });
 
 test("the smallest shoals the page can fall back to still press into a ball the whale will come for", () => {
-  for (const count of [548, 731, 975]) { const s = run(createShoal({count, seed: 11}), 14), took = circle(s, 12, () => s.tight > .93); assert.ok(took !== null && took < 12, `${count}: ${took}`); }
+  for (const count of [548, 731, 975]) { const s = run(createShoal({count, seed: 11}), 14), took = circle(s, 15, () => s.ripen(STEP, true)); assert.ok(took !== null, `${count}: no whale`); }
+});
+
+test("the whale does not come for a calm shoal, for a dolphin that keeps away, or before the ball has held", () => {
+  const s = run(createShoal({count: 1300, seed: 11}), 14); let came = 0; run(s, 20, () => { came += s.ripen(STEP, true); }); assert.equal(came, 0, "calm");
+  circle(s, 20, () => s.ripen(STEP, false) && ++came && false); assert.equal(came, 0, "far away"); assert.ok(s.press > .93);
+  assert.equal(circle(s, 4.5, () => s.ripen(STEP, true)), null, "too soon"); assert.notEqual(circle(s, 3, () => s.ripen(STEP, true)), null);
 });
 
 test("fewer fish on a slow device is still a shoal", () => {

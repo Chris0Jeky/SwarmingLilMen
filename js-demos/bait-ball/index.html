@@ -117,12 +117,12 @@ function createShoal({count = 3000, most = count, seed = 7} = {}) {
 
   const s = {
     count, most, x, y, z, dx, dy, dz, pace, fright, turn, size, alive, near, nearCount: 0, watch: -1,
-    time: 0, tick: 0, cx: 0, cy: 0, cz: 0, living: 0, body: 0, spread: 0, polar: 0, mill: 0, alarm: 0, tight: 0, taken: 0,
+    time: 0, tick: 0, cx: 0, cy: 0, cz: 0, living: 0, body: 0, spread: 0, polar: 0, mill: 0, alarm: 0, tight: 0, press: 0, taken: 0,
     hunter: {on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0},
     whale: {on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, gape: 0},
   };
 
-  let owed = 0;
+  let owed = 0, held = 0;
   function place(i, ox, oy, oz, r) {
     const a = rnd() * 2 * PI, u = rnd() * 2 - 1, q = Math.cbrt(rnd()) * r, w = sqrt(1 - u * u);
     x[i] = ox + q * w * cos(a); y[i] = oy + q * u * .55; z[i] = oz + q * w * sin(a);
@@ -149,6 +149,11 @@ function createShoal({count = 3000, most = count, seed = 7} = {}) {
   s.refill = (dt, from) => {
     if (s.living >= s.count || (s.enough() && s.alarm >= .3)) { owed = 0; return 0; }
     owed += dt * (s.enough() ? 60 : 160); const n = min(floor(owed), 12); owed -= n; return n > 0 ? s.arrive(n, from) : 0;
+  };
+  /** The bar the visitor fills, and the moment the whale comes: a tight, frightened ball with the dolphin beside it for five seconds. */
+  s.ripen = (dt, near) => {
+    s.press += (s.tight - s.press) * min(1, dt * 1.4); held = s.press > .93 && s.alarm > .5 && near ? held + dt : max(0, held - dt);
+    if (held <= 5 || !s.enough()) return false; held = 0; return true;
   };
   s.resize = n => { n = min(most, n); for (let i = n; i < s.count; i++) alive[i] = 0; s.count = n; measure(); };
 
@@ -564,7 +569,7 @@ const cam = {x: 0, y: -2, z: 20, tx: 0, ty: 0, tz: 0, far: 20, fov: .8, shake: 0
 const me = {x: 9, y: 1, z: 3, f: [-1, 0, 0], speed: 0, beat: 0, bend: 0, roll: 0};
 const point = {x: .5, y: .45, on: false, down: false, keys: new Set(), last: -9, kx: .72, ky: .45, byKey: false};
 const big = {phase: "none", t: 0, nose: [0, -60, 0], f: [0, 1, 0], speed: 0, gape: 0, before: 0, told: false};
-let birds = [], playing = false, paused = still.matches, now = 0, rest = 0, sun2 = [.5, 1.1], press = 0, holdPress = 0, round = 0, slow = 1, calmFor = 0, settled = false, nudge = 0, tookBefore = 0, lastTook = 0;
+let birds = [], playing = false, paused = still.matches, now = 0, rest = 0, sun2 = [.5, 1.1], round = 0, slow = 1, calmFor = 0, settled = false, nudge = 0, tookBefore = 0, lastTook = 0;
 // One fish the visitor can ride with.
 let ride = -1, rideMix = 0, riding = false, friendsAt = 0; const rideAt = [0, 0, 0], rideTo = [1, 0, 0], friends = [];
 
@@ -623,7 +628,7 @@ function swim(dt) {
   me.x += me.f[0] * me.speed * dt; me.y += me.f[1] * me.speed * dt; me.z += me.f[2] * me.speed * dt; me.x += (goal[0] - me.x) * s; me.y += (goal[1] - me.y) * s; me.z += (goal[2] - me.z) * s;
   let turn = Math.atan2(me.f[2], me.f[0]) - before; if (turn > PI) turn -= 2 * PI; if (turn < -PI) turn += 2 * PI; turn = max(-6, min(6, turn / max(dt, .001)));
   me.bend += (max(-.9, min(.9, turn * .16)) - me.bend) * min(1, dt * 6); me.roll += (max(-1.1, min(1.1, turn * .13)) - me.roll) * min(1, dt * 4); me.beat += dt * (4 + me.speed * 1.35);
-  h.on = true; h.vx = (me.x - ox) / dt; h.vy = (me.y - oy) / dt; h.vz = (me.z - oz) / dt; h.x = me.x; h.y = me.y; h.z = me.z;
+  { const d = max(dt, .001); h.on = true; h.vx = (me.x - ox) / d; h.vy = (me.y - oy) / d; h.vz = (me.z - oz) / d; } h.x = me.x; h.y = me.y; h.z = me.z;
   if (me.speed > 6.5 && any() < dt * 26) bubble(me.x - me.f[0] * 1.2, me.y + .2, me.z - me.f[2] * 1.2, .035 + any() * .06, 0, .4, 0);
 }
 
@@ -636,16 +641,17 @@ function say(text, more = "", hold = 6) {
 const comma = n => n.toLocaleString("en-GB");
 function story(dt) {
   if (quietAt && now > quietAt) { $("word").classList.add("quiet"); quietAt = 0; said = ""; }
-  press += (shoal.tight - press) * min(1, dt * 1.4); $("fill").style.transform = "scaleX(" + press.toFixed(3) + ")";
+  const near = hypot(me.x - shoal.cx, me.y - shoal.cy, me.z - shoal.cz) < shoal.spread * 1.5 + 5, a = round * 2.1 + 2;
+  const ripe = shoal.ripen(dt, near && playing && !riding && big.phase === "none"), press = shoal.press; $("fill").style.transform = "scaleX(" + press.toFixed(3) + ")";
   $("press").classList.toggle("quiet", !playing || big.phase !== "none" || press < .04 || riding);
   if (!playing) return; if (big.phase !== "none") { whaleStep(dt); return; }
-  const near = hypot(me.x - shoal.cx, me.y - shoal.cy, me.z - shoal.cz) < shoal.spread * 1.5 + 5;
-  holdPress = press > .93 && shoal.alarm > .5 && near ? holdPress + dt : max(0, holdPress - dt);
+  shoal.refill(dt, [shoal.cx + cos(a) * 24, shoal.cy - 1, shoal.cz + sin(a) * 24]);
   if (riding) return;
   if (press > .5 && !nudge) { nudge = 1; say("Tighter. Keep circling.", "", 4); }
   if (press > .85 && nudge < 2) { nudge = 2; birds = [0, 1, 2, 3, 4].map(i => ({wait: .2 + i * .55 + any() * .4, x: 0, y: 14, z: 0, f: [0, -1, 0], v: 15, on: false, done: false})); say("The birds have seen it.", "", 3.5); }
-  if (holdPress > 5 && shoal.enough()) {
-    Object.assign(big, {phase: "rise", t: 0, nose: [shoal.cx - 4, shoal.cy - 36, shoal.cz - 3], speed: 9, gape: 0, before: shoal.living, told: false}); holdPress = 0; say("So has something else.", "", 2.4); thump(false); if (riding) setRide(false);
+  if (press > .93 && nudge === 2) { nudge = 3; $("live").textContent = "The ball is tight. Hold it there."; }   // what the full bar says to the eye
+  if (ripe) {
+    Object.assign(big, {phase: "rise", t: 0, nose: [shoal.cx - 4, shoal.cy - 36, shoal.cz - 3], speed: 9, gape: 0, before: shoal.living, told: false}); say("So has something else.", "", 2.4); thump(false);
   }
   calmFor = shoal.alarm < .02 ? calmFor + dt : max(0, calmFor - dt * 4);
   // Which of the two it will be is settled by how the fright left them, not by any rule.
@@ -653,7 +659,6 @@ function story(dt) {
     if (shoal.mill > .55) { settled = true; say("Left alone, they wheel in a ring.", "No fish leads it. Next time they may set off as one.", 9); }
     else if (shoal.polar > .75) { settled = true; say("Left alone, they set off as one.", "No fish chose the way. Next time they may wheel in a ring.", 9); }
   }
-  const a = round * 2.1 + 2; shoal.refill(dt, [shoal.cx + cos(a) * 24, shoal.cy - 1, shoal.cz + sin(a) * 24]);
 }
 function whaleStep(dt) {
   const b = big, w = shoal.whale; b.t += dt;
@@ -767,10 +772,10 @@ const put = e => {
   const r = canvas.getBoundingClientRect(), above = e.pointerType === "touch" ? 44 : 0, across = e.clientX - r.left, down = e.clientY - r.top - above;
   point.x = across / r.width; point.y = down / r.height; point.on = true; point.byKey = false; };
 // With several fingers down the newest one steers, and an older one takes over when it lifts.
-const fingers = [];
-canvas.addEventListener("pointerdown", e => { if (!fingers.includes(e.pointerId)) fingers.push(e.pointerId); canvas.setPointerCapture(e.pointerId); point.down = true; put(e); begin(); if (riding) setRide(false); if (paused) pause(false); });
-canvas.addEventListener("pointermove", e => { if (e.pointerType !== "touch" || e.pointerId === fingers.at(-1)) { put(e); if (!paused && !riding) begin(); } });
-const lift = e => { const i = fingers.indexOf(e.pointerId); if (i >= 0) fingers.splice(i, 1); point.down = fingers.length > 0; if (e.pointerType === "touch") point.on = point.down; };
+const fingers = new Map(), newest = () => [...fingers.keys()].at(-1);
+canvas.addEventListener("pointerdown", e => { fingers.delete(e.pointerId); fingers.set(e.pointerId, e); canvas.setPointerCapture(e.pointerId); point.down = true; put(e); begin(); if (riding) setRide(false); if (paused) pause(false); });
+canvas.addEventListener("pointermove", e => { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e); if (e.pointerType !== "touch" || e.pointerId === newest()) { put(e); if (!paused && !riding) begin(); } });
+const lift = e => { fingers.delete(e.pointerId); point.down = fingers.size > 0; if (point.down) put(fingers.get(newest())); else if (e.pointerType === "touch") point.on = false; };
 canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift); canvas.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") point.on = false; });
 canvas.addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("keydown", e => {
@@ -780,9 +785,10 @@ addEventListener("keydown", e => {
   else if (e.key === "Escape" && riding) setRide(false);
 });
 addEventListener("keyup", e => { point.keys.delete(e.key); point.last = now; });
-addEventListener("blur", () => { point.keys.clear(); fingers.length = 0; point.down = false; });
+addEventListener("blur", () => { point.keys.clear(); fingers.clear(); point.down = point.on = false; });
 function pointer() { document.body.classList.toggle("steering", !paused && !riding); }
-function pause(on) { paused = on; pointer(); $("play").setAttribute("aria-label", on ? "Play" : "Pause"); $("play-shape").setAttribute("d", on ? "M8.5 5.5v13l10-6.5z" : "M9 6v12M15 6v12"); level(); wake(); }
+let lost = false;   // no picture to play until the page has loaded again
+function pause(on) { on ||= lost; paused = on; pointer(); $("play").setAttribute("aria-label", on ? "Play" : "Pause"); $("play-shape").setAttribute("d", on ? "M8.5 5.5v13l10-6.5z" : "M9 6v12M15 6v12"); level(); wake(); }
 $("play").addEventListener("click", () => pause(!paused));
 $("sound").addEventListener("click", () => { const on = $("sound").getAttribute("aria-pressed") !== "true"; $("sound").setAttribute("aria-pressed", String(on)); listen(on); });
 $("ride").addEventListener("click", () => { setRide(!riding); if (paused) pause(false); });
@@ -811,7 +817,7 @@ function frame(t) {
 }
 function wake() { if (!asked && !document.hidden) { asked = true; requestAnimationFrame(frame); } }
 document.addEventListener("visibilitychange", () => { last = 0; level(); wake(); });
-canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); say("The picture was lost.", "Reload the page if it does not come back.", 60); pause(true); }); canvas.addEventListener("webglcontextrestored", () => location.reload());
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; say("The picture was lost.", "Reload the page if it does not come back.", 60); pause(true); }); canvas.addEventListener("webglcontextrestored", () => location.reload());
 new ResizeObserver(() => { resize(); aim(); draw(0); }).observe(canvas);
 still.addEventListener("change", () => { if (still.matches) { wasPaused = true; pause(true); } });
 
