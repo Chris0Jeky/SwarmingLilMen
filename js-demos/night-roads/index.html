@@ -25,7 +25,7 @@ canvas#world:focus-visible { outline-offset: -4px; border-radius: 0 }
   linear-gradient(to bottom, rgba(3, 5, 12, .62), rgba(3, 5, 12, 0) 22%),
   linear-gradient(to top, rgba(3, 5, 12, .78), rgba(3, 5, 12, 0) 34%) }
 .back, .title, .hint, .tools, .row, .names, .note { position: absolute; z-index: 2 }
-.back { top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 16px); color: var(--muted); font: 500 .95rem var(--body); text-decoration: none; padding: 10px 6px 10px 0; min-height: 44px; display: inline-flex; align-items: center; text-shadow: 0 1px 8px #000 }
+.back { z-index: 5 !important; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 16px); color: var(--muted); font: 500 .95rem var(--body); text-decoration: none; padding: 10px 6px 10px 0; min-height: 44px; display: inline-flex; align-items: center; text-shadow: 0 1px 8px #000 }
 .back:hover { color: #fff } .back::before { content: "\2039"; margin-right: .45em; font-size: 1.3em; line-height: 1 }
 .title { top: calc(var(--safe-t) + 52px); left: calc(var(--safe-l) + 16px); margin: 0; pointer-events: none; font: 700 clamp(2rem, 7.5vw, 3.1rem) / 1 var(--display); letter-spacing: -.02em; text-shadow: 0 2px 22px rgba(0, 0, 0, .85), 0 0 36px rgba(255, 150, 60, .28) }
 .title small { display: block; margin-top: .5rem; font: 450 clamp(.95rem, 3.4vw, 1.1rem) / 1.3 var(--body); letter-spacing: 0; color: var(--muted); text-shadow: 0 1px 10px #000 }
@@ -76,7 +76,7 @@ dialog .pill { margin-top: .4rem }
 <canvas id="world" tabindex="0" role="img" aria-label="A country seen from the air at night. Arrow keys move a cursor. Enter lights or puts out a town. Hold X and move to cut a road. M picks up a town to move it."></canvas>
 <div class="veil"></div>
 <a class="back" href="../index.html">SwarmingLilMen</a>
-<h1 class="title">Night roads<small>Nobody planned these.</small></h1>
+<h1 class="title">Night roads<small id="sub">Nobody planned these.</small></h1>
 <div class="tools">
   <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg></button>
   <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
@@ -84,7 +84,6 @@ dialog .pill { margin-top: .4rem }
 </div>
 <div class="hint" id="hint" aria-hidden="true"><p id="hint1">Tap to light a town.</p><p id="hint2"></p></div>
 <div class="names" id="names" aria-hidden="true"></div>
-<p class="note" id="note" hidden>Hand placed and approximate. Not the rail map.</p>
 <div class="cursor" id="cursor" hidden></div>
 <div class="row">
   <button class="pill main" id="reveal" type="button">Show who built it</button>
@@ -96,13 +95,13 @@ dialog .pill { margin-top: .4rem }
 <noscript><div class="noscript"><div><h2>Night roads</h2><p>A country seen at night from the air. You tap to light a town, and thousands of blind agents grow roads between the towns by following each other's trail. Then one button shows that it was a slime mould all along. It needs JavaScript to run.</p></div></div></noscript>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
-  <p>Thousands of agents, each blind. An agent reads the trail ahead of it at three points, turns toward the strongest, steps forward and leaves some trail. The trail spreads and fades. A lit town adds trail around itself, like food, and some agents leave a town facing another one. The sea and a storm are walls.</p>
-  <p>Nobody told any agent about roads. Roads are where many agents happen to follow each other. A cut heals in 22 seconds, and the towns are joined again within 30 seconds. A new town is joined within 20 seconds. The tests check those times.</p>
+  <p>Thousands of blind agents. Each reads the trail ahead at three points, turns toward the strongest, steps and leaves trail. Trail spreads and fades. A lit town adds trail round itself, like food, and some agents leave it facing another town. Sea and storms are walls.</p>
+  <p>Nobody told an agent about roads. They are where many agents happen to follow each other. A cut heals in 22 seconds and the towns are joined again within 30 seconds. A new town is joined within 20 seconds. The tests check these times.</p>
   <h3>What is simplified</h3>
-  <p>The glowing country is paint over the same agents. Towns are placed by hand, and Tokyo puts ten cities roughly where they lie, with the bay as a wall. It does not reproduce the rail map. The real experiment used a different model, of flow through tubes. This one is simpler. A graphics card runs the same rules on a finer grid with more agents, so it is not step for step the version the tests run.</p>
+  <p>The glow is paint over the same agents. Towns are placed by hand. Tokyo puts ten cities roughly where they lie, with the bay as a wall. It is not the rail map. That experiment used a different model, of flow through tubes. This one is simpler. On a graphics card the same rules run on a finer grid, so it is not step for step the version the tests run.</p>
   <h3>Sources</h3>
-  <p class="src">Model: Jeff Jones, "Characteristics of pattern formation and evolution in approximations of Physarum transport networks", Artificial Life 16, 127 (2010), doi 10.1162/artl.2010.16.2.16202.</p>
-  <p class="src">Tokyo: Tero, Takagi, Saigusa, Ito, Bebber, Fricker, Yumiki, Kobayashi and Nakagaki, "Rules for Biologically Inspired Adaptive Network Design", Science 327, 439 (2010), doi 10.1126/science.1177894.</p>
+  <p class="src">Jeff Jones, "Characteristics of pattern formation and evolution in approximations of Physarum transport networks", Artificial Life 16, 127 (2010), doi 10.1162/artl.2010.16.2.16202.</p>
+  <p class="src">Tero, Takagi, Saigusa, Ito, Bebber, Fricker, Yumiki, Kobayashi and Nakagaki, "Rules for Biologically Inspired Adaptive Network Design", Science 327, 439 (2010), doi 10.1126/science.1177894.</p>
   <button class="pill main" id="closeSheet" type="button">Close</button>
 </div></dialog>
 <script>
@@ -507,7 +506,7 @@ uniform sampler2D uTrail, uTerrain, uField, uGlowA, uGlowB;
 uniform vec4 uTown[16]; uniform int uNT;
 uniform vec4 uPing;      // x, y in pixels, age in seconds (negative: none), strength
 uniform vec4 uPlane;     // x, y as shares of the picture, blink, on
-uniform float uAnyCut;
+uniform float uAnyCut; uniform vec2 uFront;     // where the change from night to mould starts, as a share of the picture
 ${NOISE}
 vec3 tone(vec3 c) { c = 1. - exp(-c * 1.25); return pow(c, vec3(.4545)); }
 void main() {
@@ -522,12 +521,14 @@ void main() {
   vec2 world = uv * uGrid / uGrid.y;                    // in units of the short side
   float cutv = fld.r;
   if (uAnyCut > 0.) {       // storms are wider and softer than the wall they stand for
-    vec2 st = 2.6 / uGrid; float s = 0.;
-    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) s += texture(uField, uv + vec2(i, j) * st).r;
-    cutv = max(cutv, smoothstep(.0, .8, s / 9. * 2.2));
+    vec2 st = 1.7 / uGrid; float s = 0.;
+    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) s += texture(uField, uv + vec2(i, j) * st).r * (1. - .12 * float(abs(i) + abs(j)));
+    cutv = max(cutv, clamp(s / 14., 0., 1.));
   }
   vec3 col;
-  float cityOn = 1. - smoothstep(.0, .55, uSlime), mouldOn = smoothstep(.3, .95, uSlime);
+  // the change runs outward from the button as a soft front, so the lights go out in a wave and the mould blooms behind it
+  float fd = length((sp - uFront) * vec2(uRes.x / uRes.y, 1.)) / length(vec2(uRes.x / uRes.y, 1.)), us = smoothstep(0., 1., clamp(uSlime * 1.6 - fd * .6, 0., 1.));
+  float cityOn = 1. - smoothstep(.0, .5, us), mouldOn = smoothstep(.35, .9, us);
 
   if (cityOn > .002) {
     // dim relief under a low moon, and the sea
@@ -560,27 +561,29 @@ void main() {
     float dots = step(hh, lanes) * lamp;
     vec3 sodium = vec3(1., .47, .13), warm = vec3(1., .72, .36), white = vec3(1., .92, .80);
     vec3 e = vec3(0.);
-    e += sodium * dots * .9 + warm * body * 1.1 + white * trunks * .7;
+    e += sodium * dots * .9 + mix(sodium, warm, .55) * body * 1.25 + vec3(1., .86, .62) * trunks * .4;
     e += warm * gA.r * .045 + sodium * gB.r * .07 + white * gA.g * .05;
     // towns: a white core, sodium round it, and tiny lamps that thin out with distance
     float tl = 0., tc = 0., halo = 0.;
     for (int i = 0; i < 16; i++) {
       if (i >= uNT) break;
-      vec4 tw = uTown[i]; float d = length(g - tw.xy), r = 3.2 + 1.4 * tw.w;
-      tl += tw.z * exp(-d * d / (3.3 * r * r)); tc += tw.z * exp(-d * d / (.5 * r * r)); halo += tw.z * exp(-d / (r * 3.));
+      vec4 tw = uTown[i]; float d = length(g - tw.xy), r = (4. + 1.8 * tw.w) * (.55 + .45 * tw.z), pop = tw.z * (1. + 1.4 * exp(-pow((tw.z - .45) / .22, 2.)));
+      tl += pop * exp(-d * d / (3.3 * r * r)); tc += pop * exp(-d * d / (.5 * r * r)); halo += pop * exp(-d / (r * 3.));
     }
-    float tdots = step(hh * .96, tl * 1.6 - .04) * lamp;
-    e += white * tc * .8 + warm * tl * .24 + sodium * halo * .09 + sodium * tdots * 1.1;
+    float tdots = step(hh * .96, tl * 1.7 - .04) * lamp;
+    e += white * tc * .95 + warm * tl * .3 + sodium * halo * .11 + sodium * tdots * 1.2;
     e *= 1. - cutv * .93;
     // faint clouds, lit from below by the towns
     vec2 cp = world * 1.3 + vec2(t * .005, t * .002);
     float cl = smoothstep(.45, 1., fbm(cp) * .75 + .25 * fbm(cp * 2.3 - t * .003));
     vec3 cloud = vec3(.012, .018, .030) * (.5 + path * .6) + (warm * gB.r * .5 + sodium * gA.r * .3) * .3;
     base = base * (1. - .2 * cl) + cloud * cl * .5;
-    // a storm where the road was cut: dark, slowly lifting, a little turbulence at its edge
-    float storm = smoothstep(.02, .5, cutv) * (.6 + .4 * fbm(world * 60. + t * .1));
-    base = mix(base, vec3(.002, .003, .008), storm * .9);
-    base += vec3(.008, .010, .026) * smoothstep(.2, .9, cutv) * fbm(world * 25. - t * .08) * .6;
+    // a storm where the road was cut: a dark cloud with a ragged edge, thinning as it heals
+    float sn = fbm(world * 26. + vec2(t * .03, -t * .02)), sm = smoothstep(.18, .55, cutv * 1.25 + (sn - .5) * .75);
+    float rim = smoothstep(.05, .3, cutv * 1.25 + (sn - .5) * .75) * (1. - sm);
+    e *= 1. - sm * .97;
+    base = mix(base, vec3(.0016, .0022, .0060), sm * .92);
+    base += vec3(.010, .012, .030) * rim * (.5 + sn) + vec3(.003, .004, .012) * sm * fbm(world * 70. - t * .05);
     e *= 1. - cl * .15;
     col = tone(base + e);
   }
@@ -624,7 +627,7 @@ void main() {
     }
     mouldCol *= 1. - fs * (1. - flake);
     mouldCol = mix(mouldCol, oat, flake);
-    mouldCol *= 1. - cutv * .85;
+    mouldCol *= 1. - smoothstep(.18, .55, cutv * 1.25 + (fbm(world * 26.) - .5) * .75) * .9;
     col = mix(col, mouldCol, mouldOn);
     if (cityOn <= .002) col = mouldCol;
   }
@@ -642,7 +645,7 @@ void main() {
 
 const VS_POINTS = `#version 300 es
 precision highp float;
-uniform sampler2D uTrail; uniform float uGain, uPx, uSlime, uTime; uniform vec2 uGrid, uMapScale;
+uniform sampler2D uTrail; uniform float uGain, uPx, uSlime, uTime, uAsp; uniform vec2 uGrid, uMapScale, uFront;
 #ifdef FROMTEX
 uniform sampler2D uAgents; uniform int uAgentsW;
 #else
@@ -662,9 +665,10 @@ void main() {
   gl_Position = vec4(s.x * 2., -s.y * 2., 0., 1.);
   float city = (h < .004 + .03 * clamp(T / 4., 0., 1.) ? 1. : 0.) * smoothstep(.5, 1.3, T);
   float mould = smoothstep(.04, .6, T) * (1. - .9 * smoothstep(1., 4., T)) * (.12 + .35 * h2) + .02 * h2;
-  float a = mix(city, mould, uSlime);
-  vCol = vec4(mix(vec3(1., .88, .66), vec3(1., .93, .55), uSlime), a * mix(.9, .75, uSlime));
-  gl_PointSize = a > .01 ? uPx * mix(2.3, 1.9, uSlime) : 0.;
+  float fd = length((s + .5 - uFront) * vec2(uAsp, 1.)) / length(vec2(uAsp, 1.)), us = smoothstep(0., 1., clamp(uSlime * 1.6 - fd * .6, 0., 1.));
+  float a = mix(city, mould, us);
+  vCol = vec4(mix(vec3(1., .88, .66), vec3(1., .93, .55), us), a * mix(.9, .75, us));
+  gl_PointSize = a > .01 ? uPx * mix(2.3, 1.9, us) : 0.;
 }`;
 const FS_POINTS = `#version 300 es
 precision highp float;
@@ -765,7 +769,7 @@ function createRenderer(canvas) {
     useTex(0, R.trailTex, P.u.uTrail); useTex(1, terrainTex, P.u.uTerrain); useTex(2, fieldTex, P.u.uField); useTex(3, GA.tex, P.u.uGlowA); useTex(4, GB.tex, P.u.uGlowB);
     gl.uniform2f(P.u.uRes, R.w, R.h); gl.uniform2f(P.u.uMapScale, f.map[0], f.map[1]); gl.uniform2f(P.u.uGrid, w, h); gl.uniform1f(P.u.uDpr, R.dpr);
     gl.uniform1f(P.u.uGain, f.gain); gl.uniform1f(P.u.uTime, f.time); gl.uniform1f(P.u.uSlime, f.slime); gl.uniform1f(P.u.uQuality, f.quality || 1); gl.uniform1f(P.u.uFade, f.fade);
-    gl.uniform1f(P.u.uAnyCut, f.anyCut ? 1 : 0); gl.uniform4fv(P.u.uTown, f.towns); gl.uniform1i(P.u.uNT, f.nt); gl.uniform4fv(P.u.uPing, f.ping); gl.uniform4fv(P.u.uPlane, f.plane);
+    gl.uniform1f(P.u.uAnyCut, f.anyCut ? 1 : 0); gl.uniform2f(P.u.uFront, .5, 1.02); gl.uniform4fv(P.u.uTown, f.towns); gl.uniform1i(P.u.uNT, f.nt); gl.uniform4fv(P.u.uPing, f.ping); gl.uniform4fv(P.u.uPlane, f.plane);
     pass(null, R.w, R.h);
     // 3. glints and granules: the agents themselves, added on top
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
@@ -773,7 +777,7 @@ function createRenderer(canvas) {
     if (pts.count > 0) {
       const tex = !!pts.fromTexture; P = tex ? prog.pointsTex : prog.pointsCpu; gl.useProgram(P.p);
       useTex(0, R.trailTex, P.u.uTrail);
-      gl.uniform1f(P.u.uGain, f.gain); gl.uniform1f(P.u.uPx, R.dpr); gl.uniform1f(P.u.uSlime, f.slime); gl.uniform1f(P.u.uTime, f.time); gl.uniform2f(P.u.uGrid, w, h); gl.uniform2f(P.u.uMapScale, f.map[0], f.map[1]);
+      gl.uniform1f(P.u.uGain, f.gain); gl.uniform1f(P.u.uPx, R.dpr); gl.uniform1f(P.u.uSlime, f.slime); gl.uniform1f(P.u.uTime, f.time); gl.uniform2f(P.u.uGrid, w, h); gl.uniform2f(P.u.uMapScale, f.map[0], f.map[1]); gl.uniform2f(P.u.uFront, .5, 1.02); gl.uniform1f(P.u.uAsp, R.w / R.h);
       if (tex) { useTex(1, R.agentTex, P.u.uAgents); gl.uniform1i(P.u.uAgentsW, R.agentsW); gl.disableVertexAttribArray(0); }
       else {
         gl.bindBuffer(gl.ARRAY_BUFFER, ptsBuf);
@@ -986,7 +990,7 @@ const S = {
   lit: 0, cuts: 0, hintStep: 0, level: 6, gain: 1 / 6, biggest: 0, prevBiggest: 0, steady: 0, quality: 0, sound: false, key: {on: false, x: 0, y: 0, knife: false, carry: -1},
   map: [1, 1], cssW: 1, cssH: 1, dpr: 1, seed: params.get("seed") || "night", frames: 0
 };
-const R = createRenderer(canvas);
+const R = params.get("webgl") === "0" ? null : createRenderer(canvas);   // ?webgl=0 shows what a browser without WebGL 2 sees
 const rand = seeded("looks");       // for what is only drawn: aircraft, the size of towns
 
 // ---- the processor path: the model itself, stepped here --------------------------------------------------------------------
@@ -1245,10 +1249,10 @@ revealBtn.addEventListener("click", () => {
   else { setHint("Tap to light a town.", "", 3000); say("Night again."); }
   wake();
 });
-const tokyoBtn = $("tokyo"), note = $("note");
+const tokyoBtn = $("tokyo"), sub = $("sub");
 tokyoBtn.addEventListener("click", () => {
   const on = tokyoBtn.getAttribute("aria-pressed") !== "true"; tokyoBtn.setAttribute("aria-pressed", String(on)); tokyoBtn.textContent = on ? "Country" : "Tokyo"; tokyoBtn.setAttribute("aria-label", on ? "Back to the country" : "Tokyo");
-  fadeTo(() => { S.vt.length = 0; buildWorld(on ? "tokyo" : "country", false); S.prevBiggest = 0; note.hidden = !on; setHint(on ? "Round Tokyo Bay." : "Tap to light a town.", on ? "Tap to light another town, or cut a road." : "", 5000); say(on ? "Tokyo. Ten towns, placed by hand, with the bay as a wall." : "Back to the country."); });
+  fadeTo(() => { S.vt.length = 0; buildWorld(on ? "tokyo" : "country", false); S.prevBiggest = 0; sub.textContent = on ? "Hand placed, roughly. Not the rail map." : "Nobody planned these."; setHint(on ? "Round Tokyo Bay." : "Tap to light a town.", "", on ? 4000 : 0); say(on ? "Tokyo. Ten towns, placed by hand, with the bay as a wall." : "Back to the country."); });
 });
 const sheet = $("sheet");
 $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close());
