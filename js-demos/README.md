@@ -78,15 +78,12 @@ Integer sandpiles with threshold cascades, dissipative sinks and exact mass acco
 
 **[Launch demo](./avalanche-lab/index.html)** · [Integration plan](./avalanche-lab/docs/IMPLEMENTATION_PLAN.md) · [Verification](./avalanche-lab/VERIFICATION.md)
 
-### [Ant Colony Optimization](./ant-colony-optimization/)
-An interactive demonstration of stigmergy-based pathfinding (Dorigo, 1992):
-- Click to place food sources, drag to draw walls/obstacles
-- Watch pheromone trails form and evaporate in real-time
-- See emergent path optimization through positive feedback
-- Adjust evaporation rate, deposit amount, and colony size
-- Demonstrates indirect communication and swarm intelligence
+### [Night market](./ant-colony-optimization/)
+An ant colony carrying fruit home at night by scent. Draw a wall across the trail and the ants find
+a way round. Lift it again and most of them keep to the long way, because the short one has no scent, until
+you let the scent fade.
 
-**[Launch Demo](./ant-colony-optimization/index.html)**
+**[Launch demo](./ant-colony-optimization/index.html)** · [About the model](./ant-colony-optimization/README.md)
 
 ### [Ecogenesis](./ecogenesis/)
 Artificial life with inherited controllers, trophic niches, disease, reproduction and lineage clustering.
@@ -117,7 +114,7 @@ These JavaScript demos complement the main C# engine by providing:
 - Each demo is a single HTML file (HTML + CSS + JS). The newer ones also use the two typefaces in `type/`
 - No build process or dependencies required
 - Vanilla JavaScript (no frameworks)
-- HTML5 Canvas for rendering; Bait ball and Under the fog use WebGL 2
+- HTML5 Canvas for rendering; Bait ball, Under the fog and Night market use WebGL 2
 - Optimized for readability over performance
 
 ## Running Demos

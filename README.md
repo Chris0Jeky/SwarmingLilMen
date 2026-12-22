@@ -366,20 +366,13 @@ An interactive demonstration of phase transitions in active matter:
 - 🎨 Multiple visualization modes (arrows, trails, density heatmap)
 - 🎓 Educational tool for statistical mechanics
 
-### [Ant Colony Optimization](js-demos/ant-colony-optimization/)
-Stigmergy-based pathfinding with pheromone trails (Dorigo, 1992):
-- 🐜 Click to place food, drag to draw walls/obstacles
-- 💫 Watch pheromone trails form, evaporate, and converge to optimal paths
-- 🧪 Experiment with evaporation rate, deposit amount, exploration
-- 🏆 See emergent optimization through positive feedback loops
+### [Night market](js-demos/ant-colony-optimization/)
+An ant colony that finds its way by scent. Draw a wall across the trail, watch the ants find a way round,
+then lift it and see most of them keep to the long way.
 
-### [Particle Swarm Optimization](js-demos/particle-swarm-optimization/)
-Global optimization using velocity-based swarm search (Kennedy, Eberhart & Shi, 1995):
-- 🎯 Five benchmark functions with beautiful fitness landscape visualization
-- 🌊 Watch particles surf the optimization surface with momentum
-- ⚡ Adjust inertia weight, cognitive/social coefficients in real-time
-- 📈 Track convergence progress and global best solution
-- 🧬 Demonstrates continuous optimization (vs ACO's discrete paths)
+### [Under the fog](js-demos/particle-swarm-optimization/)
+Particle swarm optimisation as a search for the lowest valley of a country hidden in fog. Look for it
+yourself with eight lanterns, then send 30 searchers.
 
 **Quick start:**
 ```bash
