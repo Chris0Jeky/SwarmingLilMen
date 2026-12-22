@@ -672,7 +672,10 @@ def local_refs(rel, text):
             yield ref, "root", None
         else:
             clean = re.split(r"[?#]", ref)[0]
-            yield ref, "local", posixpath.normpath(posixpath.join(posixpath.dirname(rel), clean))
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), clean))
+            # js-demos/ is the root of the published site. A path that climbs out of it and back in by name exists here, not there.
+            inside = posixpath.normpath(posixpath.join(posixpath.dirname(rel)[len(PREFIX):], clean)) if rel.startswith(PREFIX) else target
+            yield ref, "local", "../" + target if inside.startswith("..") and not target.startswith("..") else target
 
 
 def build(root, out):
