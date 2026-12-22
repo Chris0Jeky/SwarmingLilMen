@@ -1068,8 +1068,10 @@ const cssToCell = (px, py) => {
   return [ux * w.w, uy * w.h];
 };
 const names = $("names");
+let named = [];                     // the towns the labels were made for, in the same order
 function syncLabels(rebuild) {
-  if (rebuild) { names.textContent = ""; if (S.layout === "tokyo") for (const t of S.world.towns) { const s = document.createElement("span"); s.textContent = t.name; names.appendChild(s); } }
+  const ts = S.world.towns;
+  if (rebuild || ts.length !== named.length || ts.some((t, i) => t !== named[i])) { named = ts.slice(); names.textContent = ""; if (S.layout === "tokyo") for (const t of S.world.towns) { const s = document.createElement("span"); s.textContent = t.name; names.appendChild(s); } }
   if (S.layout !== "tokyo") return;
   const spans = names.children;
   S.world.towns.forEach((t, i) => { const s = spans[i]; if (!s) return; const [x, y] = cellToCss(t.x, t.y), v = S.vt.find(q => q.ref === t); s.style.transform = `translate(${(x - s.offsetWidth / 2).toFixed(1)}px, ${(y + 14).toFixed(1)}px)`; s.style.opacity = v ? Math.min(1, v.lit * 1.2) * (1 - S.slime * .6) : 0; });
