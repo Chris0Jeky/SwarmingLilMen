@@ -193,3 +193,12 @@ test("the words on the page match the numbers in the model", () => {
   assert.match(words, /after 25 seconds/); assert.match(words, /not a fair race/);
   assert.match(words, /10\.1109\/ICNN\.1995\.488968/);
 });
+
+test("a swarm in another valley, only a little too high, came close: the page must not say it found the lowest", () => {
+  const v = play(createGame({seed: 19, aspect: 1.6, res: 384}));
+  assert.ok(v.near && !v.fooled, `settled at ${v.swarm.m} m, lowest ${v.lowest.m} m`);
+  for (let seed = 1; seed <= 60; seed++) {
+    const w = play(createGame({seed, res: 120})), apart = Math.hypot(w.swarm.x - w.lowest.x, w.swarm.y - w.lowest.y) > .06;
+    assert.equal(w.near || w.fooled, apart && w.swarm.m > w.lowest.m, `seed ${seed}`);
+  }
+});

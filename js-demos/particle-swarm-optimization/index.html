@@ -358,8 +358,9 @@ function createGame({seed = 1, aspect = 1.6, res = 512} = {}) {
     const s = game.swarm, low = land.lowest(), swarm = {x: s.gx, y: s.gy, h: s.gf, m: toMetres(s.gf)};
     const yours = game.lanterns.reduce((a, l) => (!a || l.h < a.h ? l : a), null);
     game.phase = "reveal";
+    const above = swarm.m - low.m, elsewhere = Math.hypot(swarm.x - low.x, swarm.y - low.y) > .06;
     game.verdict = {swarm, lowest: low, yours, soundings: s.soundings, yourSoundings: game.lanterns.length, iterations: s.iter,
-      fooled: swarm.m - low.m >= FOOL_M && Math.hypot(swarm.x - low.x, swarm.y - low.y) > .06, seconds: s.iter * ITER_SECONDS};
+      fooled: elsewhere && above >= FOOL_M, near: elsewhere && above > 0 && above < FOOL_M, seconds: s.iter * ITER_SECONDS};
   };
   game.restart = () => { land.clearSculpt(); game.phase = "probe"; game.lanterns = []; game.swarm = null; game.verdict = null; game.runs = 0; };
   game.sculpt = (x, y, amount) => { if (game.phase === "reveal") land.push(x, y, amount); };
@@ -381,6 +382,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
 const FRAG = `#version 300 es
 precision highp float;
 precision highp int;
+precision highp sampler2D;
 uniform sampler2D uH;      // height, slope x, slope y, curvature
 uniform sampler2D uM;      // r: lantern holes, g: burnt by the swarm, b: warm light
 uniform vec2 uRes, uOff, uDim, uTexN, uMapN, uLiftAt;
@@ -542,7 +544,7 @@ void main() {
 }
 `;
 const U = {};
-let gl = null, progOK = false, landTex = null, mapTex = null;
+let gl = null, progOK = false, lost = false, landTex = null, mapTex = null;
 function compile(type, src) {
   const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
@@ -593,6 +595,9 @@ let map = null, mapW = 0, mapH = 0, mapCell = 1;
 function initMap() {
   const land = game.land; mapCell = Math.max(land.wide, land.tall) / MAPN; mapW = Math.ceil(land.wide / mapCell); mapH = Math.ceil(land.tall / mapCell);
   map = new Uint8Array(mapW * mapH * 4);
+  uploadMap();
+}
+function uploadMap() {
   if (gl) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mapTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, mapW, mapH, 0, gl.RGBA, gl.UNSIGNED_BYTE, map); }
 }
 function stamp(ch, x, y, r, v, add) {
@@ -688,7 +693,7 @@ function sounding(x, y) {
 }
 function launch() {
   if (mode !== "probe" && mode !== "wait" && mode !== "reveal" && mode !== "resend") return;
-  game.launch();
+  game.launch(); lastSaid = "";
   speed = game.runs > 1 ? 1.5 : 1; mode = "search"; acc = 0; trailN = 0; trailClock = 0;
   const s = game.swarm; for (let i = 0; i < s.n; i++) pushTrail(i, s.x[i], s.y[i]);
   say(game.runs > 1 ? "The swarm is out again." : "The swarm is searching.");
@@ -712,6 +717,7 @@ function verdictText() {
   const sub = [];
   let line;
   if (v.fooled) line = "The swarm was fooled. The lowest valley was over here.";
+  else if (v.near) line = `Close. The swarm settled at ${v.swarm.m} m, and the lowest valley is ${v.lowest.m} m.`;
   else line = `The swarm found the lowest valley, ${v.lowest.m} m.`;
   if (mine && mine.m < v.swarm.m) sub.push("Your lowest lantern was lower than the swarm's.");
   sub.push("Not a fair race: the swarm sounds the ground far more often.");
@@ -740,7 +746,7 @@ function hud() {
     set("line", "The swarm has settled."); set("sub", "Now the fog lifts.");
     show("stats", true); show("go", false); show("dig", false); show("rise", false); liveStats();
   } else if (mode === "resend") {
-    set("line", "Changing the land."); set("sub", "Let go and the swarm goes out again.");
+    set("line", "Changing the land."); set("sub", paused ? "Press play and the swarm goes out again." : "Let go and the swarm goes out again.");
     show("stats", true); show("go", false); show("dig", true); show("rise", true); slim = true;
   } else if (mode === "search") {
     set("line", game.runs > 1 ? "The swarm is out again." : "The swarm is searching.");
@@ -822,7 +828,7 @@ function update(dt) {
     lift = Math.max(0, lift - dt / .9); day = Math.max(0, day - dt / .9);
     if (lift <= 0) { const s = pending; pending = null; freshGame(s); }
   } else if (mode === "resend") {
-    resend -= dt; if (resend <= 0 && !pointer.down) launch();
+    resend -= sdt; if (resend <= 0 && !pointer.down && !paused) launch();
   }
   if (mode === "probe" || mode === "wait") day = Math.min(.12, game.lanterns.length * .012);
   if (mode === "reveal" || mode === "resend") { swarmAt(1); }
@@ -996,7 +1002,7 @@ function drawMarks(k) {
     ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 10 + 30 * p, 0, 7); ctx.globalAlpha *= 1 - p; ctx.stroke(); ctx.globalAlpha = Math.max(0, Math.min(1, k));
     pill(`Lowest ${toMetres(low.h)} m`, x, y - 40, {bg: "rgba(10,60,80,.92)", edge: "rgba(160,240,255,.6)"});
   }
-  if (v.fooled && low && s && mode !== "search" && mode !== "resend") {   // from where the swarm settled to where the lowest ground is
+  if ((v.fooled || v.near) && low && s && mode !== "search" && mode !== "resend") {   // from where the swarm settled to where the lowest ground is
     const ax = toX(s.gx), ay = toY(s.gy), bx = toX(low.x), by = toY(low.y), mx = (ax + bx) / 2 - (by - ay) * .18, my = (ay + by) / 2 + (bx - ax) * .18;
     ctx.setLineDash([7, 7]); ctx.lineCap = "round"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,246,222,.9)"; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
     ctx.lineWidth = 1.8; ctx.strokeStyle = "rgba(90,28,70,.95)"; ctx.stroke(); ctx.setLineDash([]);
@@ -1018,20 +1024,21 @@ function act(p) {
   if (mode === "probe") sounding(p.x, p.y);
   else if (canSculpt()) { beginSculpt(); brush(p.x, p.y, .07); }
 }
-function beginSculpt() { if (mode === "search" || mode === "reveal" || mode === "resend") { mode = "resend"; resend = 1.1; speed = 1.5; hudSculpt(); } }
-function hudSculpt() { $("line").textContent = "Changing the land. The swarm will go out again."; }
+function beginSculpt() { if (mode === "search" || mode === "reveal" || mode === "resend") { mode = "resend"; resend = 1.1; speed = 1.5; showpiece = false; hudSculpt(); } }
+function hudSculpt() { $("line").textContent = paused ? "Changing the land. Press play and the swarm goes out again." : "Changing the land. The swarm will go out again."; }
 ink.addEventListener("pointerdown", e => {
-  if (e.button > 0) return; cursor.on = false; ink.setPointerCapture(e.pointerId); pointer.down = true; pointer.id = e.pointerId; holdT = 0;
+  if (e.button > 0 || pointer.down) return; cursor.on = false; ink.setPointerCapture(e.pointerId); pointer.down = true; pointer.id = e.pointerId; holdT = 0;
   const p = pointAt(e); cursor.x = p.x; cursor.y = p.y; if (e.pointerType === "mouse") cursor.hover = true; act(p);
   if (!canSculpt()) lastPush = null;
 });
 ink.addEventListener("pointermove", e => {
+  if (pointer.down && e.pointerId !== pointer.id) return;      // one finger works the land at a time
   const p = pointAt(e); cursor.x = p.x; cursor.y = p.y; if (e.pointerType === "mouse") { cursor.hover = true; cursor.on = false; }
   if (pointer.down && canSculpt() && inside(p)) {
     if (!lastPush || Math.hypot(p.x - lastPush.x, p.y - lastPush.y) > .02) { beginSculpt(); resend = 1.1; brush(p.x, p.y, .034); }
   }
 });
-const up = e => { pointer.down = false; if (mode === "resend") resend = Math.min(resend, .8); };
+const up = e => { if (e.pointerId !== pointer.id) return; pointer.down = false; pointer.id = -1; if (mode === "resend") resend = Math.min(resend, .8); };
 ink.addEventListener("contextmenu", e => e.preventDefault());
 ink.addEventListener("pointerup", up); ink.addEventListener("pointercancel", up);
 ink.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") cursor.hover = false; });
@@ -1047,15 +1054,16 @@ ink.addEventListener("keydown", e => {
 });
 ink.addEventListener("focus", () => { if (!pointer.down && ink.matches(":focus-visible")) { cursor.on = true; cursor.hover = false; } });
 ink.addEventListener("blur", () => { cursor.on = false; });
-$("go").addEventListener("click", () => { if (mode === "probe" || mode === "wait") launch(); });
-$("new").addEventListener("click", newCountry);
-$("again").addEventListener("click", startAgain);
+$("go").addEventListener("click", () => { if (mode === "probe" || mode === "wait") { setPaused(false); launch(); } });
+$("new").addEventListener("click", () => { if (showpiece) setPaused(false); newCountry(); });
+$("again").addEventListener("click", () => { if (showpiece) setPaused(false); startAgain(); });
 $("how").addEventListener("click", () => $("sheet").showModal());
 $("dig").addEventListener("click", () => { tool = -1; hud(); });
 $("rise").addEventListener("click", () => { tool = 1; hud(); });
 $("pause").addEventListener("click", () => {
   if (showpiece && paused) { setPaused(false); newCountry(); return; }
   setPaused(!paused);
+  if (mode === "resend") hudSculpt();
 });
 $("snd").addEventListener("click", () => { const on = audio.toggle(); $("snd").setAttribute("aria-pressed", String(!!on)); $("snd").setAttribute("aria-label", on ? "Sound on" : "Sound"); });
 
@@ -1063,6 +1071,7 @@ $("snd").addEventListener("click", () => { const on = audio.toggle(); $("snd").s
 function frame(now) {
   raf = requestAnimationFrame(frame);
   const dt = Math.min(.1, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
+  if (lost) return;                                            // the graphics chip dropped the picture: wait for it
   adapt(dt); update(dt); draw();
 }
 function setup() {
@@ -1071,8 +1080,8 @@ function setup() {
   const seed = +query.get("seed") || Math.floor(Math.random() * 900000) + 1;
   layout(); freshGame(seed);
   new ResizeObserver(() => { layout(); draw(); }).observe(world);
-  glc.addEventListener("webglcontextlost", e => { e.preventDefault(); progOK = false; });
-  glc.addEventListener("webglcontextrestored", () => { initGL(); initMap(); uploadLand(true); });
+  glc.addEventListener("webglcontextlost", e => { e.preventDefault(); progOK = false; lost = true; say("The picture was lost for a moment. The search is waiting."); });
+  glc.addEventListener("webglcontextrestored", () => { initGL(); uploadMap(); uploadLand(true); lost = false; });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { cancelAnimationFrame(raf); raf = 0; audio.hide(true); }
     else if (!raf) { lastNow = performance.now(); raf = requestAnimationFrame(frame); audio.hide(false); }
@@ -1081,7 +1090,7 @@ function setup() {
     game.launch(); while (game.phase === "search") game.step();
     mode = "reveal"; lift = 1; day = 1; game.low = game.verdict.lowest; liftAt = game.low; showpiece = true; setPaused(true);
     const sw = game.swarm; swarmAt(1); trailN = 0; hud();
-    $("line").textContent = game.verdict.fooled ? "Here a swarm was fooled by a second valley." : "Here a swarm found the lowest valley.";
+    $("line").textContent = game.verdict.fooled ? "Here a swarm was fooled by a second valley." : game.verdict.near ? "Here a swarm came close, in a second valley." : "Here a swarm found the lowest valley.";
     $("sub").textContent = "Press play to start a country of your own under the fog.";
   }
   lastNow = performance.now(); draw(); raf = requestAnimationFrame(frame);
@@ -1090,7 +1099,7 @@ function setup() {
 function fail() {
   $("line").textContent = "This page needs WebGL2, and this browser does not offer it.";
   $("sub").textContent = "A recent Chrome, Edge, Firefox or Safari will run it.";
-  for (const id of ["go", "dig", "rise", "new", "again", "pause", "snd"]) $(id).hidden = true;
+  for (const id of ["go", "dig", "rise", "new", "again", "pause", "snd", "ink"]) $(id).hidden = true;
 }
 $("sheet-fool").textContent = `settles more than ${FOOL_M} metres too high in about 1 country in ${FOOLED_ONE_IN}.`;
 setup();

@@ -7,7 +7,7 @@ Open `index.html`. It uses the two typefaces in `../type/`, WebGL 2 for the land
 The link home works only on the built site, which is where the landing page is made.
 
 - **Play:** tap the fog to sound the depth there. A lantern burns a clear hole and shows the height in metres.
-  After the eighth, or when you press "Send the swarm", the searchers go out. They take 15 to 25 seconds.
+  After the eighth, or when you press "Send the swarm", the searchers go out. The first search takes 15 to 25 seconds; later ones run faster.
 - **The surprise:** when the swarm settles the fog lifts and the whole country shows at sunrise: contours, the lake in the
   true lowest hollow, your lanterns and the swarm's path. Sometimes the swarm was fooled by a second valley, and the page says so.
 - **Then:** "New country" makes another seeded landscape. On a revealed country, drag on the land to dig a valley or
@@ -32,7 +32,7 @@ The swarm is shown honestly: it uses 1,500 or more soundings against your eight.
 The country is invented: broad hills, craggy ridges on the high ground, one narrow deep hollow and a wider, shallower decoy.
 It is generated from a seed. A swarm counts as settled when 24 of 30 searchers are within 0.03 of the country's short side
 of the best place, or after 82 steps (24.6 seconds), whichever comes first. A swarm is "fooled" when it settles at least
-40 m above the lowest ground and in another valley. The tests measure how often that happens (about 1 country in 5,
+40 m above the lowest ground and in another valley. In another valley but less than 40 m too high, the page says it came close. The tests measure how often that happens (about 1 country in 5,
 with settings and window shapes the page can have) and fail if the figure the page states stops being true.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own and check each number the
