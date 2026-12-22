@@ -10,7 +10,7 @@ and says so if the browser has none.
   adds trail round itself, like food, and some agents restart there facing another town. Sea and
   storms are walls. The roads are the places where many agents follow each other.
 - **Scenes:** a made-up country with a gulf, a cape and an island, opened with five towns already
-  joined; and Tokyo Bay, with ten cities placed by hand and the bay as a wall. Under both, a second
+  joined; and Tokyo Bay, with ten cities (eleven in a tall window) placed by hand and the bay as a wall. Under both, a second
   view that shows the same agents and the same places as a yellow slime mould on a dark dish.
 - **Controls:** tap to light a town; tap a town to put it out; drag a town to move it; drag across
   a road to cut it with a storm that heals in 22 seconds. Keyboard: arrows move a cursor (Shift for

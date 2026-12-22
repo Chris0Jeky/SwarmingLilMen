@@ -73,7 +73,7 @@ dialog .pill { margin-top: .4rem }
 </style>
 </head>
 <body>
-<canvas id="world" tabindex="0" role="img" aria-label="A country seen from the air at night. Arrow keys move a cursor. Enter lights or puts out a town. Hold X and move to cut a road. M picks up a town to move it."></canvas>
+<canvas id="world" tabindex="0" role="application" aria-label="A country seen from the air at night. Arrow keys move a cursor. Enter lights or puts out a town. Hold X and move to cut a road. M picks up a town to move it."></canvas>
 <div class="veil"></div>
 <a class="back" href="../index.html">SwarmingLilMen</a>
 <h1 class="title">Night roads<small id="sub">Nobody planned these.</small></h1>
@@ -98,7 +98,7 @@ dialog .pill { margin-top: .4rem }
   <p>Thousands of blind agents. Each reads the trail ahead at three points, turns toward the strongest, steps and leaves trail. Trail spreads and fades. A lit town adds trail round itself, like food, and some agents leave it facing another town. Sea and storms are walls.</p>
   <p>Nobody told an agent about roads. They are where many agents happen to follow each other. A cut heals in 22 seconds and the towns are joined again within 30 seconds. A new town is joined within 20 seconds. The tests check these times.</p>
   <h3>What is simplified</h3>
-  <p>The glow is paint over the same agents. Towns are placed by hand. Tokyo puts ten cities roughly where they lie, with the bay as a wall. It is not the rail map. The rail experiment by Tero and others (below) used a different model, of flow through tubes. This one is simpler. On a graphics card the same rules run on a finer grid, so it is not step for step the version the tests run.</p>
+  <p>The glow is paint over the same agents. Towns are placed by hand. Tokyo puts ten cities (eleven on a phone) roughly where they lie, with the bay as a wall. It is not the rail map. The rail experiment by Tero and others (below) used a different model, of flow through tubes. This one is simpler. On a graphics card the same rules run on a finer grid, so it is not step for step the version the tests run.</p>
   <h3>Sources</h3>
   <p class="src">Jeff Jones, "Characteristics of pattern formation and evolution in approximations of Physarum transport networks", Artificial Life 16, 127 (2010), doi 10.1162/artl.2010.16.2.16202.</p>
   <p class="src">Tero, Takagi, Saigusa, Ito, Bebber, Fricker, Yumiki, Kobayashi and Nakagaki, "Rules for Biologically Inspired Adaptive Network Design", Science 327, 439 (2010), doi 10.1126/science.1177894.</p>
@@ -1259,7 +1259,7 @@ revealBtn.addEventListener("click", () => {
 const tokyoBtn = $("tokyo"), sub = $("sub");
 tokyoBtn.addEventListener("click", () => {
   const on = tokyoBtn.getAttribute("aria-pressed") !== "true"; tokyoBtn.setAttribute("aria-pressed", String(on)); tokyoBtn.textContent = on ? "Country" : "Tokyo"; tokyoBtn.setAttribute("aria-label", on ? "Back to the country" : "Tokyo");
-  fadeTo(() => { S.vt.length = 0; buildWorld(on ? "tokyo" : "country", false); S.prevBiggest = 0; sub.textContent = on ? "Hand placed, roughly. Not the rail map." : "Nobody planned these."; setHint(on ? "Round Tokyo Bay." : "Tap to light a town.", "", on ? 4000 : 0); say(on ? "Tokyo. Ten towns, placed by hand, with the bay as a wall." : "Back to the country."); });
+  fadeTo(() => { S.vt.length = 0; buildWorld(on ? "tokyo" : "country", false); S.prevBiggest = 0; sub.textContent = on ? "Hand placed, roughly. Not the rail map." : "Nobody planned these."; setHint(on ? "Round Tokyo Bay." : "Tap to light a town.", "", on ? 4000 : 0); say(on ? `Tokyo. ${S.world.towns.length} towns, placed by hand, with the bay as a wall.` : "Back to the country."); });
 });
 const sheet = $("sheet");
 $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close());
