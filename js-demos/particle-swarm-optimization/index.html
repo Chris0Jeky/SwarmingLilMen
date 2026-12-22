@@ -17,11 +17,12 @@
 html, body { height: 100%; margin: 0; overflow: hidden; background: #080b24; color: var(--ink); font: 400 1rem/1.4 var(--body); -webkit-text-size-adjust: 100% }
 #world { position: fixed; inset: 0 }
 #world canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; display: block }
-#ink { touch-action: none; cursor: crosshair }
+#ink { touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+.hud, .tools, .back { -webkit-user-select: none; user-select: none }
 #ink:focus-visible { outline: 3px solid #ffe08a; outline-offset: -3px }
 :focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px }
 .back, .round, .pill, .link { font-family: var(--head); color: var(--ink); background: var(--card); border: 1px solid var(--rim); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px) }
-.back { position: fixed; inset: var(--t) auto auto var(--l); z-index: 3; min-block-size: 44px; padding: 0 1.1rem; display: inline-flex; align-items: center; border-radius: 22px; text-decoration: none; font-weight: 640; font-size: .95rem; letter-spacing: .01em }
+.back { position: fixed; inset: var(--t) auto auto var(--l); z-index: 6; min-block-size: 44px; padding: 0 1.1rem; display: inline-flex; align-items: center; border-radius: 22px; text-decoration: none; font-weight: 640; font-size: .95rem; letter-spacing: .01em }
 .tools { position: fixed; inset: var(--t) var(--r) auto auto; z-index: 3; display: flex; gap: 8px }
 .round { inline-size: 44px; block-size: 44px; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer }
 .round svg { inline-size: 22px; block-size: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
@@ -49,7 +50,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #080b24; col
 .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 dialog { inline-size: min(36rem, 92vw); max-block-size: 86svh; overflow: auto; background: #151a45; color: var(--ink); border: 1px solid var(--rim); border-radius: 22px; padding: 1.4rem 1.5rem 1.2rem }
 dialog::backdrop { background: rgba(4, 5, 22, .72) }
-dialog h2 { margin: 0 0 .6rem; font: 650 1.5rem/1.15 var(--head) }
+.sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 .8rem }
+dialog h2 { margin: 0; font: 650 1.5rem/1.15 var(--head) }
 dialog p { margin: 0 0 .75rem; color: #e6e1fa }
 dialog .src { font-size: .9rem; color: var(--soft) }
 .nojs { position: fixed; inset: 0; z-index: 5; overflow: auto; padding: 4.5rem 1.2rem 2rem; background: #0b0e2f }
@@ -89,13 +91,11 @@ dialog .src { font-size: .9rem; color: var(--soft) }
 </section>
 <p class="sr" id="live" aria-live="polite"></p>
 <dialog id="sheet" aria-labelledby="sheet-h">
-  <h2 id="sheet-h">How it works</h2>
-  <p>Each of the 30 searchers follows one rule. It knows the height under its own feet, the lowest place it has itself stood, and the lowest place anyone has called out. At every step it keeps some of its speed and leans a little towards its own best place and a little towards the shared best, each lean scaled by a fresh random number.</p>
-  <p>Nobody gives the swarm a map or tells it where a valley is. It only sounds the ground, about once per searcher per step. You sound it eight times. The swarm needs far more, so this is not a fair race.</p>
-  <p id="sheet-fool"></p>
-  <p>Simplified here: the heights are invented, the inertia is fixed at 0.8, both pulls are 1.5, speed is capped at a fifth of the country, walls stop a searcher, and the swarm counts as settled when 24 of 30 are within a thirtieth of the country of the best place, or after 25 seconds.</p>
-  <p class="src">Sources: J. Kennedy and R. Eberhart, "Particle swarm optimization", Proceedings of ICNN'95, 1995, DOI 10.1109/ICNN.1995.488968. Y. Shi and R. Eberhart, "A modified particle swarm optimizer", IEEE International Conference on Evolutionary Computation, 1998, DOI 10.1109/ICEC.1998.699146.</p>
-  <form method="dialog"><button class="pill main" autofocus>Close</button></form>
+  <form method="dialog" class="sheet-top"><h2 id="sheet-h">How it works</h2><button class="pill main" autofocus>Close</button></form>
+  <p>Each of the 30 searchers knows three things: the height under its own feet, the lowest place it has stood, and the lowest place anyone has called out. Each step it keeps some of its speed and leans towards both places, by a random amount.</p>
+  <p>Nobody has a map. The swarm only sounds the ground, once per searcher per step, where you sound it eight times, so this is not a fair race. Nothing tells it about a valley it never visited: on this page it <span id="sheet-fool"></span></p>
+  <p>Simplified: invented heights, inertia 0.8, both pulls 1.5, speed capped at a fifth of the country, and the swarm counts as settled when 24 of 30 are within a thirtieth of the country of the best place, or after 25 seconds.</p>
+  <p class="src">Sources: J. Kennedy and R. Eberhart, "Particle swarm optimization", ICNN'95, 1995, DOI 10.1109/ICNN.1995.488968. Y. Shi and R. Eberhart, "A modified particle swarm optimizer", IEEE ICEC, 1998, DOI 10.1109/ICEC.1998.699146.</p>
 </dialog>
 <noscript><div class="nojs"><h1>Under the fog</h1>
   <p>Find the lowest valley. You have 8 lanterns. Tap the fog to sound the ground, then watch a swarm of 30 searchers look for the same valley with a rule each one follows alone.</p>
@@ -430,15 +430,15 @@ void main() {
   // Light: moon from the upper left, then a low sun from the right.
   vec3 L = normalize(mix(vec3(-.55, -.62, .6), vec3(.9, .34, .24), uDay));
   float diff = smoothstep(.08, .95, dot(n, L) * .5 + .5);
-  vec3 sunc = mix(vec3(.50, .60, 1.1), vec3(1.2, .80, .52), uDay);
-  vec3 amb = mix(vec3(.20, .24, .46), vec3(.30, .29, .52), uDay);
+  vec3 sunc = mix(vec3(.42, .48, .86), vec3(1.2, .80, .52), uDay);
+  vec3 amb = mix(vec3(.19, .22, .42), vec3(.30, .29, .52), uDay);
 
   // Ground: meadow, forest, heath, rock, snow.
   vec3 meadow = mix(vec3(.15, .32, .36), vec3(.55, .74, .38), uDay);
   vec3 forest = mix(vec3(.10, .22, .34), vec3(.30, .52, .36), uDay);
   vec3 heath = mix(vec3(.24, .23, .42), vec3(.78, .66, .46), uDay);
   vec3 rock = mix(vec3(.26, .25, .42), vec3(.44, .44, .56), uDay);
-  vec3 snow = mix(vec3(.55, .60, .86), vec3(1., .92, .90), uDay);
+  vec3 snow = mix(vec3(.60, .64, .82), vec3(1., .92, .90), uDay);
   vec3 alb = mix(meadow, forest, smoothstep(.04, .2, h));
   alb = mix(alb, heath, smoothstep(.22, .5, h + .05 * (noise(w * 9.) - .5)));
   alb *= .88 + .24 * noise(w * 5. + 3.);
@@ -452,8 +452,9 @@ void main() {
   vec3 col = alb * (amb + sunc * shade);
 
   // The lake and its shore.
-  float lake = 1. - smoothstep(uLake - .0012, uLake + .0012, hc);
-  float beach = (1. - smoothstep(uLake + .001, uLake + .014, hc)) * (1. - lake);
+  float nl = 1. - smoothstep(.12, .2, length(w - uLiftAt));   // water only in the lowest hollow
+  float lake = (1. - smoothstep(uLake - .0012, uLake + .0012, hc)) * nl;
+  float beach = (1. - smoothstep(uLake + .001, uLake + .014, hc)) * (1. - lake) * nl;
   col = mix(col, mix(vec3(.30, .28, .30), vec3(.80, .66, .52), uDay) * (amb + sunc * .7 * shade), beach * .55);
   float depth = clamp((uLake - h) / .02, 0., 1.);
   vec2 rp = w * 160. + vec2(uT * .35, -uT * .25);
@@ -464,10 +465,10 @@ void main() {
   wcol += mix(vec3(.5, .6, 1.), vec3(1., .85, .6), uDay) * pow(max(rip * 2.2 - .9, 0.), 2.) * (.25 + .45 * uDay);
   wcol += vec3(1., .66, .3) * m.b * (.6 + 1.2 * rip) * (1. - uDay);
   col = mix(col, wcol, lake);
-  col += mix(vec3(.5, .6, 1.), vec3(1., .78, .6), uDay) * .35 * smoothstep(.0035, 0., abs(hc - uLake - .0008)) * (1. - uDay * .4);
+  col += mix(vec3(.5, .6, 1.), vec3(1., .78, .6), uDay) * .35 * smoothstep(.0035, 0., abs(hc - uLake - .0008)) * (1. - uDay * .4) * nl;
 
   // Lantern light on the ground.
-  col += (alb * .6 + .09) * vec3(1., .66, .30) * m.b * (2.4 + 1.2 * diff) * (1. - uDay);
+  col += (alb * .6 + .09) * vec3(1., .66, .30) * min(m.b, .85) * (1.8 + .8 * diff) * (1. - uDay);
 
   // Contour lines, drawn thin and a little uneven, every fifth one heavier.
   float lv = hc * 40.;
@@ -482,14 +483,22 @@ void main() {
   vec3 inkc = mix(vec3(1., .74, .44), vec3(.30, .14, .30), uDay);
   col = mix(col, inkc, lines * mix(.5, .5, uDay));
 
-  // Farm lights, in the gentle low ground.
-  vec2 fc = w / .05, id = floor(fc), fr = fract(fc);
-  float hh = hash(id);
-  vec2 jp = vec2(.28 + .44 * hash(id + 7.1), .28 + .44 * hash(id + 3.3));
-  vec4 Tc = samp(clamp((id + jp) * .05, vec2(0), uDim));
-  float ok = step(.62, hh) * step(.05, Tc.x) * step(Tc.x, .42) * step(length(Tc.yz), .8) * step(uLake + .02, Tc.x) * step(0., w.x) * step(w.x, uDim.x) * step(0., w.y) * step(w.y, uDim.y);
-  float dd = length(fr - jp) * .05 * uS / uDpr;
-  float farm = ok * (exp(-dd * dd / 1.5) + .3 * exp(-dd * dd / 30.)) * (.78 + .22 * sin(uT * 1.7 + hh * 60.)) * (1. - uDay);
+  // Farm lights: a few small villages in the gentle low ground, each a loose cluster.
+  vec2 vid = floor(w / .24);
+  vec2 vc = (vid + .3 + .4 * vec2(hash(vid + 1.7), hash(vid + 5.1))) * .24;
+  vec4 Tv = samp(clamp(vc, vec2(0), uDim));
+  float vok = step(.42, hash(vid)) * step(.05, Tv.x) * step(Tv.x, .38) * step(length(Tv.yz), .7) * step(uLake + .03, Tv.x) * step(0., w.x) * step(w.x, uDim.x) * step(0., w.y) * step(w.y, uDim.y);
+  float farm = 0.;
+  vec2 fc0 = floor(w / .036);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 fcell = fc0 + vec2(float(i), float(j));
+    vec2 fp = (fcell + .1 + .8 * vec2(hash(fcell + 9.1), hash(fcell + 2.7))) * .036;
+    float near = exp(-dot(fp - vc, fp - vc) / (2. * .042 * .042));
+    float on = step(hash(fcell), near * .62) * vok;
+    float dd = length(w - fp) * uS / uDpr;
+    farm += on * (exp(-dd * dd / 1.6) + .35 * exp(-dd * dd / 34.)) * (.78 + .22 * sin(uT * 1.7 + hash(fcell) * 60.));
+  }
+  farm *= (1. - uDay);
 
   // Fog: thick, slow and lit from one side, with the high peaks standing out of it.
   int oct = uQ >= 3 ? 2 : (uQ >= 2 ? 3 : (uQ >= 1 ? 4 : 5));
@@ -500,7 +509,7 @@ void main() {
   float f2b = uQ >= 3 ? f2 : fbm(p2 + vec2(.035, .05) * vec2(-1., -1.), 3);
   float f3 = uQ >= 3 ? f2 : noise(w * 8. + vec2(uT * .03, uT * .01) + f2 * 2.);
   float op = clamp(.975 + .3 * (f1 - .5), 0., 1.);
-  op *= 1. - smoothstep(.62, .96, h + .09 * (f2 - .5));
+  op *= 1. - smoothstep(.5, .86, h + .09 * (f2 - .5));
   float holeL = smoothstep(.08, .8, m.r + (f2 - .5) * .6 * smoothstep(0., .5, m.r));
   float holeS = smoothstep(.1, .9, m.g + (f2 - .5) * .7 * smoothstep(0., .5, m.g)) * .8;
   op *= (1. - holeL) * (1. - holeS);
@@ -516,10 +525,10 @@ void main() {
   fog = mix(fog, fogV, .4 * smoothstep(.35, .8, f3) * (1. - smoothstep(.5, .7, f1)));
   float ember = smoothstep(.45, 1., uv0.x) * (1. - uDay);
   fog += vec3(1., .42, .22) * ember * (.10 + .07 * f2);
-  fog += vec3(1., .52, .16) * m.b * .5 + vec3(1., .62, .24) * pow(m.b, 2.) * .3;
+  fog += vec3(1., .46, .12) * m.b * .42 + vec3(1., .58, .2) * pow(m.b, 2.) * .22;
   col += vec3(1., .6, .28) * m.g * .22 * (1. - uDay);
   vec3 res = mix(col, fog, op);
-  res += vec3(1., .72, .36) * farm * (1. - .62 * op);
+  res += vec3(1., .70, .34) * farm * (1. - .5 * op);
   float dl = length(w - uLiftAt);
   res += vec3(.55, .85, .9) * exp(-dl * dl / .0030) * uDay * (1. - op) * .16 * smoothstep(0., 1., uLift * 3.);
 
@@ -546,7 +555,7 @@ function initGL() {
   gl.attachShader(p, compile(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   gl.useProgram(p);
-  for (const k of ["uH", "uM", "uRes", "uOff", "uDim", "uTexN", "uMapN", "uLiftAt", "uS", "uCell", "uMapCell", "uT", "uDay", "uLift", "uLake", "uDpr", "uPulse", "uQ"]) U[k] = gl.getUniformLocation(p, k);
+  for (const k of ["uH", "uM", "uRes", "uOff", "uDim", "uTexN", "uMapN", "uLiftAt", "uS", "uCell", "uMapCell", "uT", "uDay", "uLift", "uLake", "uDpr", "uQ"]) U[k] = gl.getUniformLocation(p, k);
   landTex = gl.createTexture(); mapTex = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, landTex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -569,7 +578,7 @@ function uploadLand(all) {
 
 // ---------- state ----------
 let game = null, seedNow = 0, mode = "probe", paused = false, fogT = 0, ui = 0, day = 0, lift = 0, liftAt = {x: .5, y: .5};
-let acc = 0, timer = 0, speed = 1, pending = null, edited = false, showpiece = false, tool = -1, sculptAt = 0, lastPush = null, holdT = 0, resend = 0, lakeAt = 0, bestShown = Infinity;
+let acc = 0, timer = 0, speed = 1, pending = null, edited = false, showpiece = false, tool = -1, lastPush = null, holdT = 0, resend = 0, lakeAt = 0;
 let lakeStale = false;
 let lantern = [];                      // {x, y, m, h, born}
 let idle = null;                       // the swarm waiting, for display only
@@ -656,7 +665,7 @@ function aspectNow() { return Math.max(.5, Math.min(2, view.w / view.h)); }
 function freshGame(seed) {
   seedNow = seed; game = createGame({seed, aspect: aspectNow(), res: 384});
   idle = game.preview(); initMap(); uploadLand(true); layout();
-  lantern = []; mode = "probe"; lift = 0; day = 0; acc = 0; edited = false; showpiece = false; bestShown = Infinity; speed = 1; tool = -1;
+  lantern = []; mode = "probe"; lift = 0; day = 0; acc = 0; edited = false; showpiece = false; speed = 1; tool = -1;
   fogT = 30 + (seed % 97); pending = null; lastPush = null; trailN = 0;
   const lo = game.land.lowest(); liftAt = lo; game.low = lo; lakeAt = 0;
   hud();
@@ -680,7 +689,7 @@ function sounding(x, y) {
 function launch() {
   if (mode !== "probe" && mode !== "wait" && mode !== "reveal" && mode !== "resend") return;
   game.launch();
-  speed = game.runs > 1 ? 1.5 : 1; mode = "search"; acc = 0; bestShown = Infinity; trailN = 0; trailClock = 0;
+  speed = game.runs > 1 ? 1.5 : 1; mode = "search"; acc = 0; trailN = 0; trailClock = 0;
   const s = game.swarm; for (let i = 0; i < s.n; i++) pushTrail(i, s.x[i], s.y[i]);
   say(game.runs > 1 ? "The swarm is out again." : "The swarm is searching.");
   hud();
@@ -705,13 +714,13 @@ function verdictText() {
   if (v.fooled) line = "The swarm was fooled. The lowest valley was over here.";
   else line = `The swarm found the lowest valley, ${v.lowest.m} m.`;
   if (mine && mine.m < v.swarm.m) sub.push("Your lowest lantern was lower than the swarm's.");
-  else if (v.fooled) sub.push(`It settled ${v.swarm.m - v.lowest.m} m too high.`);
-  else sub.push("Not a fair race: the swarm sounds the ground far more often.");
+  sub.push("Not a fair race: the swarm sounds the ground far more often.");
   if (v.fooled) sub.push(`This happens in about 1 country in ${FOOLED_ONE_IN}.`);
   return {line, sub: sub.join(" "), yn: mine ? noun(v.yourSoundings, "sounding") : "No lanterns", yl: mine ? `You, lowest ${mine.m} m` : "You", sn: noun(v.soundings, "sounding"), sl: `Swarm, lowest ${v.swarm.m} m`};
 }
 function hud() {
-  const card = $("card"), L = game.lanterns.length, left = LANTERNS - L, s = $("stats");
+  const card = $("card"), L = game.lanterns.length, left = LANTERNS - L;
+  $("yn").parentElement.hidden = false;
   const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
   const show = (id, on) => { $(id).hidden = !on; };
   const pips = $("pips");
@@ -730,15 +739,19 @@ function hud() {
   } else if (mode === "settle" || mode === "lift") {
     set("line", "The swarm has settled."); set("sub", "Now the fog lifts.");
     show("stats", true); show("go", false); show("dig", false); show("rise", false); liveStats();
+  } else if (mode === "resend") {
+    set("line", "Changing the land."); set("sub", "Let go and the swarm goes out again.");
+    show("stats", true); show("go", false); show("dig", true); show("rise", true); slim = true;
   } else if (mode === "search") {
     set("line", game.runs > 1 ? "The swarm is out again." : "The swarm is searching.");
     set("sub", game.runs > 1 ? "It does not know what you changed, only what it finds." : "Each light knows only its own ground, its own best place and the best place called out.");
-    show("stats", true); show("go", false); show("dig", false); show("rise", false); liveStats();
+    show("stats", true); show("go", false); show("dig", game.runs > 1); show("rise", game.runs > 1); liveStats();
   } else {
     const t = verdictText();
     set("line", t.line || ""); set("sub", t.sub || "");
     set("yn", t.yn || ""); set("yl", t.yl || ""); set("sn", t.sn || ""); set("sl", t.sl || "");
     show("stats", true); show("go", false); show("dig", mode === "reveal"); show("rise", mode === "reveal");
+    $("yn").parentElement.hidden = !(game.verdict && game.verdict.yours);
     slim = mode === "reveal" && edited;
     if (mode === "reveal" && !edited) $("sub").textContent += " Drag on the land to dig it or raise it.";
   }
@@ -760,7 +773,7 @@ function liveStats() {
   if ($("sl").textContent !== best) $("sl").textContent = best;
 }
 function setPaused(p) {
-  paused = p; $("pause").setAttribute("aria-label", p ? "Play" : "Pause"); $("iplay").hidden = !p; $("ipause").style.display = p ? "none" : "";
+  paused = p; $("pause").setAttribute("aria-label", p ? "Play" : "Pause"); $("iplay").toggleAttribute("hidden", !p); $("ipause").toggleAttribute("hidden", p);
 }
 
 // ---------- trails ----------
@@ -781,7 +794,7 @@ function swarmAt(f) {   // Hermite curves through the steps, so searchers glide 
 function update(dt) {
   ui += dt;
   const sdt = paused ? 0 : dt;
-  if (!reduced || !paused) fogT += reduced ? 0 : sdt;
+  if (!reduced) fogT += sdt;
   const land = game.land;
   if (mode === "wait") { timer -= sdt; if (timer <= 0) launch(); }
   else if (mode === "search") {
@@ -792,7 +805,6 @@ function update(dt) {
       const before = game.swarm.gf;
       game.step();
       if (game.swarm.gf < before) audio.best(game.swarm.gf);
-      if (game.swarm.done && game.phase === "reveal") { /* the last step still has to be played out */ }
     }
     if (mode === "search") {
       swarmAt(Math.min(1, acc / ITER_SECONDS));
@@ -836,14 +848,13 @@ function fillMap(dt) {
   if (!active && idle) for (let i = 0; i < idle.n; i++) stamp(2, sxp[i], syp[i], .035, .12, true);
   if (active) for (let i = 0; i < SWARM_N; i++) {
     if (lift < 1) stamp(1, sxp[i], syp[i], .04, 1);
-    stamp(2, sxp[i], syp[i], .085, .5, true);
+    stamp(2, sxp[i], syp[i], .085, .3, true);
   }
-  if (mode === "probe" && game.lanterns.length === 0 && cursor.hover) { /* the hover ring is drawn on the ink layer */ }
 }
 function brush(x, y, amount) {
   const a = tool * amount;
   game.land.push(x, y, a);
-  edited = true; lastPush = {x, y}; sculptAt = ui; lakeStale = true;
+  edited = true; lastPush = {x, y}; lakeStale = true;
   if (!$("card").classList.contains("slim")) hud();
 }
 
@@ -865,7 +876,7 @@ function draw() {
   gl.uniform2f(U.uDim, land.wide, land.tall); gl.uniform2f(U.uTexN, land.nx, land.ny); gl.uniform2f(U.uMapN, mapW, mapH);
   gl.uniform2f(U.uLiftAt, liftAt.x, liftAt.y);
   gl.uniform1f(U.uCell, land.cell); gl.uniform1f(U.uMapCell, mapCell); gl.uniform1f(U.uT, fogT); gl.uniform1f(U.uDay, ease(day)); gl.uniform1f(U.uLift, lift);
-  gl.uniform1f(U.uLake, lk); gl.uniform1f(U.uDpr, g); gl.uniform1f(U.uPulse, 0); gl.uniform1i(U.uQ, q);
+  gl.uniform1f(U.uLake, lk); gl.uniform1f(U.uDpr, g); gl.uniform1i(U.uQ, q);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   drawInk();
 }
@@ -923,7 +934,7 @@ function drawInk() {
     for (let i = 0; i < n; i++) {
       const x = toX(sxp[i]), y = toY(syp[i]);
       if (waiting) { glow("warm", x, y, 9 + 2 * Math.sin(fogT * 1.3 + i), a0 * .4); glow("core", x, y, 2.5, a0 * .5); continue; }
-      glow("warm", x, y, 15, .5 * (1 - dawn * .7)); glow("core", x, y, 4.5, .95 * (1 - dawn * .5));
+      glow("warm", x, y, 14, .3 * (1 - dawn * .7)); glow("core", x, y, 4, .8 * (1 - dawn * .5));
     }
   }
   ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
@@ -984,6 +995,11 @@ function drawMarks(k) {
     ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 10 + 30 * p, 0, 7); ctx.globalAlpha *= 1 - p; ctx.stroke(); ctx.globalAlpha = Math.max(0, Math.min(1, k));
     pill(`Lowest ${toMetres(low.h)} m`, x, y - 40, {bg: "rgba(10,60,80,.92)", edge: "rgba(160,240,255,.6)"});
   }
+  if (v.fooled && low && s && mode !== "search" && mode !== "resend") {   // from where the swarm settled to where the lowest ground is
+    const ax = toX(s.gx), ay = toY(s.gy), bx = toX(low.x), by = toY(low.y), mx = (ax + bx) / 2 - (by - ay) * .18, my = (ay + by) / 2 + (bx - ax) * .18;
+    ctx.setLineDash([7, 7]); ctx.lineCap = "round"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,246,222,.9)"; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = "rgba(90,28,70,.95)"; ctx.stroke(); ctx.setLineDash([]);
+  }
   if (s && mode !== "search") {
     const x = toX(s.gx), y = toY(s.gy);
     ctx.fillStyle = "rgba(255,214,140,.95)"; ctx.strokeStyle = "rgba(90,30,60,.95)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke();
@@ -1015,10 +1031,11 @@ ink.addEventListener("pointermove", e => {
   }
 });
 const up = e => { pointer.down = false; if (mode === "resend") resend = Math.min(resend, .8); };
+ink.addEventListener("contextmenu", e => e.preventDefault());
 ink.addEventListener("pointerup", up); ink.addEventListener("pointercancel", up);
 ink.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") cursor.hover = false; });
 ink.addEventListener("keydown", e => {
-  const stepk = (e.shiftKey ? .08 : .03), W = game.land.wide, Ht = game.land.tall; let used = true;
+  const stepk = (e.shiftKey ? .12 : .04), W = game.land.wide, Ht = game.land.tall; let used = true;
   if (e.key === "ArrowLeft") cursor.x = Math.max(0, cursor.x - stepk); else if (e.key === "ArrowRight") cursor.x = Math.min(W, cursor.x + stepk);
   else if (e.key === "ArrowUp") cursor.y = Math.max(0, cursor.y - stepk); else if (e.key === "ArrowDown") cursor.y = Math.min(Ht, cursor.y + stepk);
   else if (e.key === "Enter" || e.key === " ") { cursor.on = true; if (!e.repeat || canSculpt()) act({x: cursor.x, y: cursor.y}); pointer.down = false; }
@@ -1027,7 +1044,7 @@ ink.addEventListener("keydown", e => {
   if (used) { e.preventDefault(); if (e.key.startsWith("Arrow")) { cursor.on = true; cursor.hover = false; } }
   if (e.key === "Enter" || e.key === " ") { if (canSculpt()) { resend = 1.1; } }
 });
-ink.addEventListener("focus", () => { if (!pointer.down) { cursor.on = true; cursor.hover = false; } });
+ink.addEventListener("focus", () => { if (!pointer.down && ink.matches(":focus-visible")) { cursor.on = true; cursor.hover = false; } });
 ink.addEventListener("blur", () => { cursor.on = false; });
 $("go").addEventListener("click", () => { if (mode === "probe" || mode === "wait") launch(); });
 $("new").addEventListener("click", newCountry);
@@ -1052,7 +1069,7 @@ function setup() {
   if (!initGL()) { fail(); return; }
   const seed = +query.get("seed") || Math.floor(Math.random() * 900000) + 1;
   layout(); freshGame(seed);
-  new ResizeObserver(() => { layout(); }).observe(world);
+  new ResizeObserver(() => { layout(); draw(); }).observe(world);
   glc.addEventListener("webglcontextlost", e => { e.preventDefault(); progOK = false; });
   glc.addEventListener("webglcontextrestored", () => { initGL(); initMap(); uploadLand(true); });
   document.addEventListener("visibilitychange", () => {
@@ -1074,7 +1091,7 @@ function fail() {
   $("sub").textContent = "A recent Chrome, Edge, Firefox or Safari will run it.";
   for (const id of ["go", "dig", "rise", "new", "again", "pause", "snd"]) $(id).hidden = true;
 }
-$("sheet-fool").textContent = `The method cannot know about a valley it never visited. On this page, with these settings, it settles more than ${FOOL_M} metres too high in about 1 country in ${FOOLED_ONE_IN}.`;
+$("sheet-fool").textContent = `settles more than ${FOOL_M} metres too high in about 1 country in ${FOOLED_ONE_IN}.`;
 setup();
 
 </script>

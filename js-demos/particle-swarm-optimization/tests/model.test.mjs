@@ -183,8 +183,8 @@ test("after a change the swarm goes out again and answers for the new land", () 
 
 test("the words on the page match the numbers in the model", () => {
   assert.match(words, /Find the lowest valley\. You have 8 lanterns\./);
-  assert.match(words, /Each of the 30 searchers/); assert.equal(SWARM_N, 30);
-  assert.match(words, /inertia is fixed at 0\.8/); assert.match(words, /both pulls are 1\.5/); assert.match(words, /a fifth of the country/);
+  assert.match(words, /Each of the 30 searchers/); assert.match(words, /sound it eight times/); assert.equal(SWARM_N, 30);
+  assert.match(words, /inertia 0\.8/); assert.match(words, /both pulls 1\.5/); assert.match(words, /a fifth of the country/);
   assert.match(words, /24 of 30 are within a thirtieth of the country/); assert.equal(Math.floor(SWARM_N * .8), 24); assert.ok(Math.abs(PSO.settle - 1 / 30) < .004);
   assert.match(words, /after 25 seconds/); assert.match(words, /not a fair race/);
   assert.match(words, /10\.1109\/ICNN\.1995\.488968/);
