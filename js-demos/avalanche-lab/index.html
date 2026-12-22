@@ -99,7 +99,8 @@
       overflow: auto;
     }
     .controls { grid-area: controls; padding: 14px; }
-    .stage { grid-area: stage; padding: 12px; overflow: hidden; align-self: start; position: sticky; top: 14px; }
+    .stage { grid-area: stage; padding: 12px; overflow: hidden; align-self: start; }
+    @media (min-height: 640px) { .stage { position: sticky; top: 14px; } }
     .inspect { grid-area: inspect; padding: 14px; }
     footer { grid-area: footer; color: var(--muted); font-size: .76rem; text-align: center; padding: .25rem; }
 
@@ -811,9 +812,8 @@
   }
 
   function resizeCanvas() {
-    const rect = els.canvasWrap.getBoundingClientRect();
-    const width = Math.max(100, Math.floor(rect.width));
-    const height = Math.max(100, Math.floor(rect.height));
+    const width = Math.max(100, els.canvasWrap.clientWidth);     // inside the border, or the last row is cut off
+    const height = Math.max(100, els.canvasWrap.clientHeight);
     const dpr = sim.dpr;
     if (els.world.width !== Math.floor(width * dpr) || els.world.height !== Math.floor(height * dpr)) {
       els.world.width = Math.floor(width * dpr);

@@ -471,7 +471,7 @@
       html, body { overflow: auto; }
       .app {
         grid-template-columns: 1fr;
-        grid-template-rows: auto 66vh auto auto;
+        grid-template-rows: auto max(440px, 66vh) auto auto;
         height: auto;
         min-height: 100%;
       }
@@ -479,7 +479,7 @@
       .badges { display: none; }
       .subtitle { white-space: normal; }
       .left { grid-row: 3; }
-      main { grid-row: 2; min-height: 440px; }
+      main { grid-row: 2; }
       .right { display: block; grid-row: 4; }
       .panel { overflow: visible; }
       footer { grid-column: 1; }
