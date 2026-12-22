@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Under the fog: a swarm looks for the lowest valley Â· SwarmingLilMen</title>
+<title>Under the fog: a swarm looks for the lowest valley · SwarmingLilMen</title>
 <meta name="description" content="Sound the ground under a thick fog with eight lanterns, then watch thirty searchers try. Particle swarm optimisation, in your browser.">
 <meta name="theme-color" content="#0a0d2a">
 <style>
@@ -536,7 +536,7 @@ void main() {
   vec2 uv = uv0;
   res *= 1. - .42 * pow(length((uv - .5) * vec2(1., .9)) * 1.25, 2.4);
   res += (hash(px + uT) - .5) / 140.;
-  res += vec3(1., .55, .30) * uDay * (1. - uDay) * 0. + vec3(1., .62, .36) * smoothstep(.5, 1.1, uv.x) * uDay * .10;
+  res += vec3(1., .62, .36) * smoothstep(.5, 1.1, uv.x) * uDay * .10;
   res = res / (1. + res * .12);
   o = vec4(pow(max(res, 0.), vec3(.9)), 1.);
 }
@@ -848,7 +848,7 @@ function fillMap(dt) {
   if (!active && idle) for (let i = 0; i < idle.n; i++) stamp(2, sxp[i], syp[i], .035, .12, true);
   if (active) for (let i = 0; i < SWARM_N; i++) {
     if (lift < 1) stamp(1, sxp[i], syp[i], .04, 1);
-    stamp(2, sxp[i], syp[i], .085, .3, true);
+    stamp(2, sxp[i], syp[i], .085, .3 * Math.min(1, .2 + s.spread * 3), true);
   }
 }
 function brush(x, y, amount) {
@@ -920,21 +920,22 @@ function drawInk() {
     const k = Math.min(1, (ui - l.born) / .55), e = 1 - Math.pow(1 - k, 3) * Math.cos(k * 9) , fl = .9 + .1 * Math.sin(ui * 6 + l.x * 50);
     glow("warm", toX(l.x), toY(l.y), (34 + 10 * (1 - k)) * e * (1 - dawn * .5), (.95 - dawn * .5) * fl);
   }
-  // Searchers and their trails.
+  // Searchers and their trails. Thirty lights on one spot add up, so they dim as they gather.
+  const gather = swarmOn ? Math.min(1, .16 + s.spread * 3.2) : 1;
   if (swarmOn || (idle && (mode === "probe" || mode === "wait" || mode === "closing"))) {
     const n = SWARM_N, tl = QUAL[q].trail, waiting = !swarmOn, a0 = waiting ? .5 : 1;
     if (!waiting) {
       for (let i = 0; i < n; i++) {
         for (let k = 0; k < Math.min(tl, trailN); k++) {
           const idx = ((trailHead - 1 - k) % TRMAX + TRMAX) % TRMAX, f = 1 - k / tl;
-          glow("trail", toX(trailX[i * TRMAX + idx]), toY(trailY[i * TRMAX + idx]), 3 + 6 * f, .42 * f * f * (1 - dawn * .5));
+          glow("trail", toX(trailX[i * TRMAX + idx]), toY(trailY[i * TRMAX + idx]), 3 + 6 * f, .42 * f * f * (1 - dawn * .5) * gather);
         }
       }
     }
     for (let i = 0; i < n; i++) {
       const x = toX(sxp[i]), y = toY(syp[i]);
       if (waiting) { glow("warm", x, y, 9 + 2 * Math.sin(fogT * 1.3 + i), a0 * .4); glow("core", x, y, 2.5, a0 * .5); continue; }
-      glow("warm", x, y, 14, .3 * (1 - dawn * .7)); glow("core", x, y, 4, .8 * (1 - dawn * .5));
+      glow("warm", x, y, 14, .3 * (1 - dawn * .7) * gather); glow("core", x, y, 4, .8 * (1 - dawn * .5) * Math.max(.35, gather));
     }
   }
   ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
@@ -970,7 +971,7 @@ function drawPaths(k) {   // each searcher's route as a soft curve, and the best
   ctx.save();
   if (low) { const lx = toX(low.x), ly = toY(low.y), lr = .075 * view.S; ctx.beginPath(); ctx.rect(0, 0, view.w, view.h); ctx.moveTo(lx + lr, ly); ctx.arc(lx, ly, lr, 0, 7, true); ctx.clip("evenodd"); }   // the lake stays clear
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  ctx.strokeStyle = "rgba(70,24,70,.16)"; ctx.lineWidth = 1; ctx.globalAlpha = Math.min(1, k * 1.5);
+  ctx.strokeStyle = "rgba(70,24,70,.09)"; ctx.lineWidth = 1; ctx.globalAlpha = Math.min(1, k * 1.5);
   ctx.beginPath();
   for (let i = 0; i < s.n; i++) {
     let px = toX(s.trail[0][2 * i]), py = toY(s.trail[0][2 * i + 1]); ctx.moveTo(px, py);
