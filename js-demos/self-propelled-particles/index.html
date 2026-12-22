@@ -65,7 +65,7 @@ dialog .pill { margin-top: .4rem }
 @media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
 .pill[aria-disabled="true"] { opacity: .45; cursor: default }
 :focus-visible { outline-color: #fff; box-shadow: 0 0 0 6px var(--focus) } canvas#world:focus-visible { outline: 3px solid #fff; outline-offset: -3px } .veil { z-index: 0 }
-@media (max-width: 360px) { .row { gap: 6px } .pill { padding: 0 11px; font-size: .88rem } .hint p:first-child { font-size: 1.12rem } }
+@media (max-width: 360px) { .row { gap: 5px } .pill { padding: 0 8px; font-size: .88rem } .hint p:first-child { font-size: 1.12rem } }
 @media (max-height: 460px) { .hint { bottom: calc(var(--safe-b) + 66px) } }
 </style>
 </head>
@@ -91,9 +91,9 @@ dialog .pill { margin-top: .4rem }
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
   <p>About three times a second each locust looks at the others within twelve centimetres, takes the average of the ways they are heading, itself included, and turns that way with some error. That is the whole rule. Tamás Vicsek and others wrote it down in 1995.</p>
-  <p>With a few, the errors win. With many, the average does, and the whole band goes round one way. In between they march, lose it, and sometimes turn round together. Jerome Buhl and others saw the same three stages in 2006 with young desert locusts in a round arena.</p>
+  <p>With a few, the errors win. With many, the average does, and the whole band goes round one way. In between they march, lose it, and sometimes end up going the other way. Jerome Buhl and others saw the same three stages in 2006 with young desert locusts in a round arena.</p>
   <h3>What is simplified</h3>
-  <p>Here a locust errs more when those around it disagree, as Yates and others found in 2009. That it also errs more when few are near is this page's own addition. Without the two the change comes more slowly. The walls turn locusts along the track, and they keep a little elbow room. The number it takes depends on the size of the track and on how far they look, which were chosen for this page.</p>
+  <p>Here a locust errs more when those around it disagree. Yates and others tried such a rule in 2009, after measuring that locusts keep a less steady course when the group is less aligned. That it also errs more when few are near is this page's own addition. Without the two the change comes more slowly. The walls turn locusts along the track, and they keep a little elbow room. The number it takes depends on the size of the track and on how far they look, which were chosen for this page.</p>
   <p>Crowded locusts do turn from green to yellow and black, but over days or weeks, as they grow and moult. The wings come last: marching locusts are too young to fly, and 250 is only where this page lets them.</p>
   <h3>Sources</h3>
   <p class="src">Vicsek, Czirók, Ben-Jacob, Cohen and Shochet, "Novel Type of Phase Transition in a System of Self-Driven Particles", Physical Review Letters 75, 1226 (1995), doi 10.1103/PhysRevLett.75.1226.</p>
@@ -117,11 +117,11 @@ const LOCUST = {sees: 12, sure: .12, unsure: .62, doubt: 6, beat: .3, speed: 7, 
 
 function createBand({count = 8, seed = "dune", tall: standing = false} = {}) {
   let tall = standing;
-  const f = () => new Float32Array(MOST), rand = seeded(seed), x = f(), y = f(), a = f(), goal = f(), wait = f(), walk = f(), crowd = f(), pace = f(), leaving = f(), age = f(), HALF = TRACK.half;
+  const f = () => new Float32Array(MOST), rand = seeded(seed), x = f(), y = f(), a = f(), goal = f(), wait = f(), walk = f(), crowd = f(), pace = f(), leaving = f(), age = f(), sx = f(), sy = f(), HALF = TRACK.half;
   const spine = [0, 0, 0];                   // the way out from the spine at a point, and the distance
   function out(px, py) { const u = tall ? px : px - Math.max(-HALF, Math.min(HALF, px)), v = tall ? py - Math.max(-HALF, Math.min(HALF, py)) : py, d = Math.sqrt(u * u + v * v); if (d < 1e-6) { spine[0] = tall ? 1 : 0; spine[1] = tall ? 0 : 1; spine[2] = 0; return spine; } const k = 1 / d; spine[0] = u * k; spine[1] = v * k; spine[2] = d; return spine; }
   const band = {
-    n: 0, x, y, a, walk, crowd, leaving, age, pace, time: 0, march: 0, flips: 0, way: 0, get tall() { return tall; },
+    n: 0, x, y, a, walk, crowd, leaving, age, pace, goal, wait, time: 0, march: 0, flips: 0, way: 0, get tall() { return tall; },
     /** Lays the track along the other side of the window, with every locust where it was on it. */
     turn(on) { if (on === tall) return; tall = on; for (let i = 0; i < band.n; i++) { const q = x[i]; x[i] = y[i]; y[i] = q; a[i] = 1.5707963 - a[i]; goal[i] = 1.5707963 - goal[i]; } band.way = -band.way; band.measure(); },
     onTrack(px, py, edge = 1.5) { const [, , d] = out(px, py); return d > TRACK.inner + edge && d < TRACK.outer - edge; },
@@ -145,13 +145,20 @@ function createBand({count = 8, seed = "dune", tall: standing = false} = {}) {
           goal[i] = Math.atan2(s, c) + (rand() - .5) * 6.2832 * (LOCUST.unsure + (LOCUST.sure - LOCUST.unsure) * Math.sqrt(c * c + s * s) * (1 / (near + LOCUST.doubt)));      // the mean way of all within sight, itself included, and an error
           crowd[i] += (Math.min(1, near * (1 / 9)) - crowd[i]) * .05;
         }
-        let gx = Math.cos(goal[i]), gy = Math.sin(goal[i]); const o = out(x[i], y[i]), edge = Math.max(0, 1 - Math.min(o[2] - TRACK.inner, TRACK.outer - o[2]) * .3), wall = o[2] < (TRACK.inner + TRACK.outer) * .5 ? 1 : -1, into = -(gx * o[0] + gy * o[1]) * wall;
+      }
+      // Everyone looks first and turns after, so the order they are kept in makes no difference.
+      for (let i = 0; i < n; i++) {
+        if (leaving[i]) continue; let gx = Math.cos(goal[i]), gy = Math.sin(goal[i]); const o = out(x[i], y[i]), edge = Math.max(0, 1 - Math.min(o[2] - TRACK.inner, TRACK.outer - o[2]) * .3), wall = o[2] < (TRACK.inner + TRACK.outer) * .5 ? 1 : -1, into = -(gx * o[0] + gy * o[1]) * wall;
         if (edge > 0 && into > 0) { gx += o[0] * wall * into * edge; gy += o[1] * wall * into * edge; if (gx * gx + gy * gy < .02) { gx = -o[1]; gy = o[0]; } }      // along a wall, never into it
         let turn = Math.atan2(gy, gx) - a[i]; turn -= Math.round(turn * .15915494) * 6.2831853; a[i] += turn * Math.min(1, LOCUST.turn * STEP);
       }
       for (let i = 0; i < n; i++) {
         if (leaving[i]) continue; let px = 0, py = 0;
         for (let j = 0; j < n; j++) { if (j === i || leaving[j]) continue; const ex = x[i] - x[j], ey = y[i] - y[j], d = ex * ex + ey * ey; if (d < LOCUST.room * LOCUST.room && d > 1e-6) { const q = Math.sqrt(d), k = (LOCUST.room - q) * (1 / q); px += ex * k; py += ey * k; } }      // elbow room, not Vicsek's
+        sx[i] = px; sy[i] = py;
+      }
+      for (let i = 0; i < n; i++) {
+        if (leaving[i]) continue; const px = sx[i], py = sy[i];
         const v = LOCUST.speed * pace[i] * STEP; x[i] += Math.cos(a[i]) * v + Math.max(-.1, Math.min(.1, px * .08)); y[i] += Math.sin(a[i]) * v + Math.max(-.1, Math.min(.1, py * .08)); walk[i] += v; hold(i);
       }
       let k = 0; for (let i = 0; i < n; i++) { if (leaving[i] > 1.6) continue; if (k !== i) for (const q of [x, y, a, goal, wait, walk, crowd, pace, leaving, age]) q[k] = q[i]; k++; } band.n = k;
@@ -177,7 +184,7 @@ const mix = (a, b, k) => a + (b - a) * k, clamp = (v, lo, hi) => Math.max(lo, Ma
 const POUR = .15, FEW = 8, WINGS = 250;                                  // how many it opens with, and how many it takes before they fly
 const S = {
   band: null, paused: reduced, lost: false, clock: 0, cssW: 1, cssH: 1, dpr: 1, quality: 0, awake: 0, frames: 0, sound: false, seed: params.get("seed") || "dune",
-  scale: 8, midX: 0, midY: 0, held: null, pour: 0, keyed: false, steady: 0, told: "", way: 0, first: 0, fly: 0, shown: -1, rounds: 0
+  scale: 8, midX: 0, midY: 0, held: null, pour: 0, keyed: false, steady: 0, told: "", way: 0, fly: 0, shown: -1, rounds: 0
 };
 
 // ---- drawing -----------------------------------------------------------------------------------------------------------------
@@ -197,9 +204,9 @@ float stone(vec2 p, float size, float keep) { vec2 c = floor(p * size), f = frac
 void main() {
   vec2 p = mid + (uv - .5) * span; float d = fromSpine(p), wob = (fbm(p * .16 + 4.) - .5) * 7. + (fbm(p * .6) - .5) * 2., in1 = d - track.x + wob * wob * .42, out1 = track.y - d + (wob + .8) * (wob + .8) * .38;
   float warp = fbm(p * .055 + 2.) * 9., rip = sin(dot(p, vec2(.62, 1.05)) + warp), h = fbm(p * .045) * 5. + (rip * .5 + .5) * (rip * .5 + .5) * .30 * (.35 + fbm(p * .09 + 8.)) + fbm(p * 1.7) * .16;
-  float lump = fbm(p * .17 + 9.), crag = abs(fbm(p * .33 + 30.) - .5) * 2., a = smoothstep(.6, -1.6, in1), b = smoothstep(.6, -1.6, out1), rough = 3.6 + 7. * fbm(p * .085 + 21.) + 2.4 * lump - 1.7 * crag * crag + .7 * fbm(p * .9), step1 = floor(rough * .55) * 1.818 + smoothstep(.55, 1., fract(rough * .55)) * 1.818;
+  float lump = fbm(p * .17 + 9.), crag = abs(fbm(p * .33 + 30.) - .5) * 2., a = 1. - smoothstep(-1.6, .6, in1), b = 1. - smoothstep(-1.6, .6, out1), rough = 3.6 + 7. * fbm(p * .085 + 21.) + 2.4 * lump - 1.7 * crag * crag + .7 * fbm(p * .9), step1 = floor(rough * .55) * 1.818 + smoothstep(.55, 1., fract(rough * .55)) * 1.818;
   float back = smoothstep(4., 13., -out1), patchy = smoothstep(.42, .56, fbm(p * .07 + 3.)); rough = mix(rough, step1, .60) + .25 * fbm(p * 2.1);
-  h += a * (rough + 2. * smoothstep(0., -9., in1)); h += b * rough * .74 * mix(1., patchy, back);
+  h += a * (rough + 2. * (1. - smoothstep(-9., 0., in1))); h += b * rough * .74 * mix(1., patchy, back);
   float onSand = (1. - a) * (1. - b), lane = smoothstep(0., 5., in1) * smoothstep(0., 5., out1); h += onSand * (stone(p, .22, mix(.42, .05, lane)) * .9 + stone(p + 40., .75, mix(.34, .10, lane)) * .9);
   float rock = clamp(a + b * mix(1., patchy, back), 0., 1.), v = clamp(h * .025, 0., .9999) * 255.; o = vec4(floor(v) * .003921569, fract(v), rock, lane);
 }`;
@@ -242,7 +249,7 @@ void main() {
   if (shade > .5) { o = vec4(.16, .09, .10, .50 * mix(.12, 1., max(lit, step(1.2, vp.z))) * (kind > 1.5 && kind < 2.5 ? .55 : 1.)); return; }
   vec3 n = normalize(cross(dFdx(vp), dFdy(vp))); if (n.z < 0.) n = -n; float x = own.x, y = abs(own.y);
   vec3 alone = mix(vec3(.36, .47, .16), vec3(.55, .60, .27), smoothstep(-1.6, 1.8, x)), many = mix(vec3(.93, .58, .13), vec3(.98, .74, .25), seed);
-  float black = max(smoothstep(.16, .10, abs(y - .27)) * step(x, .9), max(step(.72, fract(x * 1.9 + .1)) * step(x, .2) * step(.10, y), smoothstep(.42, .30, y) * step(.62, x) * step(x, 1.12) * step(.12, y)));
+  float black = max((1. - smoothstep(.10, .16, abs(y - .27))) * step(x, .9), max(step(.72, fract(x * 1.9 + .1)) * step(x, .2) * step(.10, y), (1. - smoothstep(.30, .42, y)) * step(.62, x) * step(x, 1.12) * step(.12, y)));
   vec3 c = mix(alone, many, col); c = mix(c, mix(alone * .55, vec3(.07, .045, .04), col), black * mix(.35, .92, col));
   if (kind > .5 && kind < 1.5) c = mix(mix(alone * .85, vec3(.80, .42, .16), col), vec3(.10, .06, .05), step(.60, fract(own.z * 2.1 + y * .9)) * mix(.25, .8, col));
   float gauze = 0.; if (kind > 1.5 && kind < 2.5) { vec2 w = vec2(own.x - .3, y); float r = length(w), fan = atan(w.x, w.y), vein = smoothstep(.82, 1., cos(fan * 26.)) * smoothstep(.3, .9, r), spot = smoothstep(.45, .85, sin(own.x * 7. + y * 3.) * sin(y * 8.)) * step(-.25, own.x); c = mix(vec3(.97, .80, .50), vec3(.36, .19, .09), max(vein * .55, spot * .75)); gauze = max(vein, spot); }
@@ -317,16 +324,16 @@ function createRenderer(target) {
 let R = null; const drawable = () => { try { R = params.get("webgl") === "0" ? null : createRenderer(canvas); } catch (err) { console.warn(String(err)); R = null; } };
 
 // ---- what is drawn of each locust ----------------------------------------------------------------------------------------------
-const data = new Float32Array(MOST * 10), dust = new Float32Array(90 * 4), puffs = []; let puffWait = 0;
+const coat = q => clamp(q * 1.7 - .35, 0, 1), data = new Float32Array(MOST * 10), dust = new Float32Array(90 * 4), puffs = []; let puffWait = 0;
 function draw() {
   const B = S.band; if (!B || !R || S.lost) return; let n = 0, flying = false;
-  const put = (i, up, wing, size) => { const k = n++ * 10; data[k] = B.x[i]; data[k + 1] = B.y[i]; data[k + 2] = B.a[i]; data[k + 3] = 0; data[k + 4] = B.walk[i]; data[k + 5] = clamp(B.crowd[i] * 1.7 - .35, 0, 1); data[k + 6] = up; data[k + 7] = wing; data[k + 8] = size; data[k + 9] = B.pace[i] * 7.3 % 1; };
+  const put = (i, up, wing, size) => { const k = n++ * 10; data[k] = B.x[i]; data[k + 1] = B.y[i]; data[k + 2] = B.a[i]; data[k + 3] = 0; data[k + 4] = B.walk[i]; data[k + 5] = coat(B.crowd[i]); data[k + 6] = up; data[k + 7] = wing; data[k + 8] = size; data[k + 9] = B.pace[i] * 7.3 % 1; };
   for (let i = 0; i < B.n; i++) {
     const t = B.leaving[i], drop = Math.max(0, 1 - B.age[i] * 2.6);
     if (t && !S.fly) { const q = t * (1 / 1.6), far = q * 70; if (reduced) continue; const x = B.x[i], y = B.y[i]; B.x[i] += Math.cos(B.a[i]) * far; B.y[i] += Math.sin(B.a[i]) * far; put(i, 60 * q * (1.25 - q), 0, 1.15); B.x[i] = x; B.y[i] = y; }      // a hop, out of the picture
     else put(i, reduced ? 0 : drop * drop * 14, 0, 1.15);
   }
-  if (S.fly > 0) for (const w of swarm) { const t = S.fly - w.wait; if (t < 0 || n >= MOST) continue; const k = n++ * 10, go = w.speed * t * t * .5, up = Math.min(70, 9 * t * t); flying = true; data[k] = w.x + Math.cos(w.a + w.bend * t) * go; data[k + 1] = w.y + Math.sin(w.a + w.bend * t) * go; data[k + 2] = w.a + w.bend * t; data[k + 3] = 0; data[k + 4] = 0; data[k + 5] = 1; data[k + 6] = up; data[k + 7] = clamp(t * 3, 0, 1); data[k + 8] = 1.15; data[k + 9] = w.seed; }
+  if (S.fly > 0) for (const w of swarm) { const t = Math.max(0, S.fly - w.wait); if (n >= MOST) continue; const k = n++ * 10, go = w.speed * t * t * .5, up = Math.min(70, 9 * t * t); flying = true; data[k] = w.x + Math.cos(w.a + w.bend * t) * go; data[k + 1] = w.y + Math.sin(w.a + w.bend * t) * go; data[k + 2] = w.a + w.bend * t; data[k + 3] = 0; data[k + 4] = w.walk; data[k + 5] = w.coat; data[k + 6] = up; data[k + 7] = clamp(t * 3, 0, 1); data[k + 8] = 1.15; data[k + 9] = w.seed; }
   let m = 0; for (const p of puffs) { if (m >= 90) break; const k = m++ * 4; dust[k] = p.x; dust[k + 1] = p.y; dust[k + 2] = p.size; dust[k + 3] = p.k; }
   R.draw({data, n, dust, dustN: m, time: S.clock, flying});
 }
@@ -351,8 +358,8 @@ function frame(now) {
   raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
   if (S.awake > 0) S.awake--; if (S.paused && !S.awake) return;
   if (!S.paused) {
-    acc += dt; let n = 0; while (acc >= STEP && n < 6) { S.band.step(); acc -= STEP; n++; } if (acc >= STEP) acc = 0;
-    const gone = n * STEP; S.clock += gone; pourOn(gone); kick(gone); notice(gone); if (S.fly) { S.fly += gone; if (S.fly > 7) landed(); }
+    acc += dt; let n = 0; while (acc >= STEP && n < 6) { pourOn(STEP); S.band.step(); acc -= STEP; n++; } if (acc >= STEP) acc = 0;
+    const gone = n * STEP; S.clock += gone; kick(gone); notice(gone); if (S.fly) { S.fly += gone; if (S.fly > 7) landed(); }
   }
   tally(); draw();
 }
@@ -372,10 +379,10 @@ function tally() { const n = S.fly ? 0 : S.band.staying(); if (n === S.shown) re
 function notice(dt) {
   const B = S.band, n = B.staying(); if (S.fly) return; S.steady += (B.march - S.steady) * Math.min(1, dt * .9); const all = Math.abs(S.steady), way = Math.sign(S.steady);
   if (n >= 15 && all > .7) {
-    if (S.told !== "march") { const again = S.told === "loose" || S.first > 0; if (!S.first) S.first = n; S.told = "march"; S.way = way; setHint("They set off one way.", again ? "Nobody chose it." : `Nobody chose it. There are ${n} of them.`, 9000); say(`They set off one way. There are ${n} of them.`, true); sound.march(); }
-    else if (way !== S.way) { S.way = way; setHint("They changed their minds.", "Nobody chose that either.", 8000); say("They turned round, all of them, and nobody told them to.", true); sound.march(); }
+    if (S.told !== "march") { const [a, b] = !S.way ? ["They set off one way.", `Nobody chose it. There are ${n} of them.`] : way === S.way ? ["They agree again.", "The same way as before."] : ["Now they go the other way.", "Nobody chose that either."]; S.told = "march"; S.way = way; setHint(a, b, 9000); say(`${a} ${b}`, true); sound.march(); }
+    else if (way !== S.way) { S.way = way; setHint("Now they go the other way.", "Nobody chose that either.", 8000); say("Now they go the other way. Nobody chose that either.", true); sound.march(); }
   } else if (S.told === "march" && all < .4) { S.told = "loose"; setHint("They no longer agree.", n < 40 ? "Too few to hold a way." : "", 7000); say("They no longer agree on a way.", true); }
-  if (n >= WINGS) takeOff(); sound.follow(n, all);
+  if (n >= WINGS) takeOff(); else sound.follow(n, all);
 }
 
 // ---- what you can do ---------------------------------------------------------------------------------------------------------
@@ -389,12 +396,12 @@ canvas.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button > 0 |
 canvas.addEventListener("pointermove", e => { if (!S.held || S.held.id !== e.pointerId) return; [S.held.x, S.held.y] = toTrack(e.offsetX, e.offsetY); });
 const letGo = e => { if (S.held && S.held.id === e.pointerId) S.held = null; }; for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(k, letGo);
 function addTen() { if (stuck()) return; let k = 0; for (; k < 10; k++) { if (S.band.staying() >= WINGS || S.band.add() < 0) break; } sound.land(); wake(); const n = S.band.staying(); say(`${n} locusts.`); if (S.told === "" && n > 11) { S.told = "more"; setHint("Keep going.", "How many until they agree?", 9000); } }
-function thinOut() { if (stuck()) return; S.held = null; const k = S.band.thin(.5); wake(); sound.hop(); say(`${k} hopped away. ${S.band.staying()} are left.`); if (S.told !== "march") setHint("Half of them hopped away.", "", 4000); }
+function thinOut() { if (stuck()) return; S.held = null; const k = S.band.thin(.5); if (!k) { setHint("Only one is left.", "", 4000); say("Only one is left."); return; } wake(); sound.hop(); say(`${k} hopped away. ${S.band.staying()} are left.`); if (S.told !== "march") setHint(`${k} hopped away.`, "", 4000); }
 $("ten").addEventListener("click", addTen); $("thin").addEventListener("click", thinOut);
 /** Two hundred and fifty: they fly. */
 function takeOff() {
-  const B = S.band, r = seeded("up" + S.rounds); S.held = null; swarm = []; for (let i = 0; i < B.n; i++) if (!B.leaving[i] && !reduced) swarm.push({x: B.x[i], y: B.y[i], a: B.a[i], bend: (r() - .5) * .5 + .12, speed: 9 + r() * 7, wait: r() * 2.2, seed: r()});
-  S.fly = reduced ? 3 : STEP; B.n = 0; for (const b of ["ten", "thin"]) $(b).setAttribute("aria-disabled", "true"); setHint("And then they fly.", "", 6500); say("Two hundred and fifty. They have wings now, and the whole swarm takes off."); sound.fly();
+  const B = S.band, r = seeded("up" + S.rounds); S.held = null; swarm = []; for (let i = 0; i < B.n; i++) if (!B.leaving[i] && !reduced) swarm.push({x: B.x[i], y: B.y[i], a: B.a[i], bend: (r() - .5) * .5 + .12, speed: 9 + r() * 7, wait: r() * 2.2, seed: B.pace[i] * 7.3 % 1, walk: B.walk[i], coat: coat(B.crowd[i])});
+  S.fly = reduced ? 3 : STEP; B.n = 0; for (const b of ["ten", "thin"]) $(b).setAttribute("aria-disabled", "true"); setHint(reduced ? "And then they are gone." : "And then they fly.", "", 6500); say(reduced ? "Two hundred and fifty. And then they are gone." : "Two hundred and fifty. And then they fly, all of them."); sound.fly();
 }
 function landed() { S.rounds++; S.fly = 0; swarm = []; begin(); setHint("The sand is quiet again.", "Hold it to add locusts.", 0); say("The sand is quiet again. Eight are left."); }
 canvas.addEventListener("keydown", e => {
@@ -402,7 +409,7 @@ canvas.addEventListener("keydown", e => {
   if (k === "enter" || k === "+" || k === "=") { if (!stuck() && S.band.staying() < WINGS) { S.band.add(); sound.land(); wake(); if (once) say(`${S.band.staying()} locusts.`); } } else if (k === "-") { if (once) thinOut(); } else if (k === " ") { if (once) setPaused(!S.paused); } else used = false;
   if (used) e.preventDefault();
 });
-canvas.addEventListener("keyup", e => { if (e.key === "Enter" || e.key === "+" || e.key === "=") say(`${S.band.staying()} locusts.`); });
+canvas.addEventListener("keyup", e => { if (!S.fly && !S.lost && !S.paused && (e.key === "Enter" || e.key === "+" || e.key === "=")) say(`${S.band.staying()} locusts.`); });
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
 function setPaused(p) {
   S.paused = p; S.held = null; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12");
@@ -410,7 +417,7 @@ function setPaused(p) {
 }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
 function begin() {
-  S.band = createBand({count: FEW, seed: S.seed + S.rounds, tall: S.cssH > S.cssW}); for (let i = 0; i < FEW; i++) S.band.age[i] = 9; S.told = ""; S.steady = 0; S.way = 0; S.first = 0; S.fly = 0; S.shown = -1; S.held = null; swarm = []; puffs.length = 0; acc = 0;
+  S.band = createBand({count: FEW, seed: S.seed + S.rounds, tall: S.cssH > S.cssW}); for (let i = 0; i < FEW; i++) S.band.age[i] = 9; S.told = ""; S.steady = 0; S.way = 0; S.fly = 0; S.shown = -1; S.held = null; swarm = []; puffs.length = 0; acc = 0;
   for (const b of ["ten", "thin"]) $(b).removeAttribute("aria-disabled"); setHint("Hold the sand to add locusts."); wake();
 }
 $("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; begin(); say("Started again with eight locusts."); });
@@ -444,12 +451,14 @@ function resize() {
   if (S.band && S.band.tall !== tall) { S.band.turn(tall); S.steady = -S.steady; S.way = -S.way; for (const p of swarm) { [p.x, p.y] = [p.y, p.x]; p.a = 1.5707963 - p.a; p.bend = -p.bend; } puffs.length = 0; }
   S.held = null; sharpen(); wake(); if (S.band && !S.lost) draw();
 }
-function noPicture() { S.held = null; $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
+function onShow(yes) { $("nogl").hidden = yes; canvas.hidden = !yes; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = !yes; }
+function noPicture() { S.held = null; onShow(false); }
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; S.held = null; stop(); sound.suspend(); });
-canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { sharpen(); wake(); if (!document.hidden) { start(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the locusts again.</p></div>"; noPicture(); } });
+canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { onShow(true); if (!S.band) setUp(); else { resize(); wake(); } if (!document.hidden) { start(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the locusts again.</p></div>"; noPicture(); } });
+function setUp() { resize(); if (reduced) setPaused(true); begin(); tally(); draw(); new ResizeObserver(resize).observe(canvas); }
 function boot() {
   drawable(); if (!R) { noPicture(); return; }
-  resize(); if (reduced) setPaused(true); begin(); tally(); draw(); new ResizeObserver(resize).observe(canvas); start();
+  setUp(); start();
 }
 boot();
 </script>

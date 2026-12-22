@@ -45,6 +45,13 @@ test("a locust put down off the track lands on it, and there is room for no more
   while (b.n < MOST) b.add(); assert.equal(b.add(), -1); assert.equal(b.n, MOST);
 });
 
+test("the order the locusts are kept in makes no difference", () => {
+  const {sure, unsure} = LOCUST, keys = ["x", "y", "a", "goal", "wait", "walk", "crowd", "pace", "age"], b = run(createBand({count: 60, seed: "o"}), 20), c = createBand({count: 60, seed: "p"}); LOCUST.sure = LOCUST.unsure = 0;
+  for (const k of keys) for (let i = 0; i < 60; i++) c[k][i] = b[k][59 - i];
+  try { for (let q = 0; q < 30; q++) { b.step(); c.step(); } } finally { LOCUST.sure = sure; LOCUST.unsure = unsure; }
+  for (let i = 0; i < 60; i++) for (const k of ["x", "y"]) assert.ok(Math.abs(b[k][i] - c[k][59 - i]) < 1e-3, `${k} of ${i}: ${b[k][i]} and ${c[k][59 - i]}`);
+});
+
 test("an empty band is no trouble", () => { const b = createBand({count: 0}); run(b, 1); assert.equal(b.march, 0); assert.equal(b.thin(.5), 0); });
 
 test("turning the window lays the track along the other side and keeps every place on it", () => {
