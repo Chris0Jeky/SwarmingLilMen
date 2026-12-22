@@ -20,8 +20,10 @@ jobs:
           persist-credentials: false
       - name: Every demo with a marked model has its tests
         run: |
-          for page in $(grep -l '// MODEL START' js-demos/*/index.html); do
-            test -s "$(dirname "$page")/tests/model.test.mjs" || { echo "$page has no tests/model.test.mjs"; exit 1; }
+          for page in js-demos/*/index.html; do
+            if grep -q '// MODEL START' "$page" && ! test -s "$(dirname "$page")/tests/model.test.mjs"; then
+              echo "$page has no tests/model.test.mjs"; exit 1
+            fi
           done
       - name: Test every number the pages state
         run: node --test js-demos/*/tests/model.test.mjs
