@@ -111,7 +111,8 @@ const ANT = {
   reach: 2.4, fan: .62,     // how far ahead and how wide apart an ant's three feelers sit
   turn: .15, wobble: .04,   // radians of turn per tick, and a little noise on top
   k: .08, n: 2,             // the choice function (k + scent) to the power n, scent as a share of the most there can be
-  mark: .08, memory: 20,    // scent laid each tick, and how fast a mark weakens with the ant's time since home or food
+  mark: .08, floor: .5,      // a mark never weakens below this share of the first
+  memory: 12,               // seconds over which a mark weakens with the ant's time since home or food (and mark is the scent laid each tick)
   vanish: .035, fadeBy: 60, // share of scent lost each second, and how many times faster "Let the scent fade" makes it
   blur: .012,               // share of each cell's scent shared with its four neighbours, ten times a second
   most: 12,                 // scent a cell can hold
@@ -339,6 +340,8 @@ function createColony(o = {}) {
   let homeAngle = 0;
   /** An ant that meets a wall walks along it for a while. Which way: a laden ant leans towards home, the rest toss a coin. */
   function startHug(i) {
+    // The edge of the floor is not a wall worth following: an ant that meets it turns back in, so no highway runs round the border.
+    if (x[i] < 4 || y[i] < 4 || x[i] > w - 4 || y[i] > h - 4) { th[i] = Math.atan2(h * .5 - y[i], w * .5 - x[i]) + (rand() - .5) * 1.2; return; }
     hug[i] = A.hug * (.5 + rand());
     let turn = rand() < .5 ? -1 : 1;
     if (laden[i] || back[i]) { const home = Math.atan2(nest.y - y[i], nest.x - x[i]) + homeErr[i] - th[i]; turn = Math.sin(home) < 0 ? -1 : 1; }
@@ -363,7 +366,7 @@ function createColony(o = {}) {
     th[i] += Math.max(-.3, Math.min(.3, d));
   };
   function tickAnts() {
-    const step = A.speed * TICK, decay = Math.exp(-TICK / A.memory), nr2 = nest.r * nest.r, nearNest = (nest.r + A.smell) ** 2;
+    const markFloor = A.mark * A.floor, step = A.speed * TICK, decay = Math.exp(-TICK / A.memory), nr2 = nest.r * nest.r, nearNest = (nest.r + A.smell) ** 2;
     seenX.length = 0; seenY.length = 0; seenR.length = 0;
     for (const f of foods) if (f.amount > 0) { seenX.push(f.x); seenY.push(f.y); seenR.push((foodRadius(f) + A.smell) ** 2); }
     for (let i = 0; i < active; i++) {
@@ -406,7 +409,7 @@ function createColony(o = {}) {
       walked[i] += v;
       x[i] = nx; y[i] = ny;
       const c = (ny | 0) * w + (nx | 0);
-      if (lost[i] <= 0 && !near[c] && !back[i]) { const f = lad ? fieldF : fieldH; f[c] = Math.min(A.most, f[c] + mark[i]); }
+      if (lost[i] <= 0 && !near[c] && !back[i]) { const f = lad ? fieldF : fieldH; f[c] = Math.min(A.most, f[c] + (mark[i] > markFloor ? mark[i] : markFloor)); }
       if (nav) {
         if ((nx - nest.x) ** 2 + (ny - nest.y) ** 2 < nr2) {
           if (lad) {

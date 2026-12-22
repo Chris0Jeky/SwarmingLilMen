@@ -8,7 +8,7 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL2 a
   with its strength (the choice function of Deneubourg et al., 1990). Two scents, one for the way to
   fruit and one for the way home, evaporate and spread over a grid. No ant holds a map. The one
   cheat is a weak lean toward home on ants carrying a crumb, as if counting steps; the tests measure
-  what it adds. Ants walk round walls and are never inside one.
+  what it adds. Ants walk round walls and are never inside one: they follow a wall they meet for a while, turn back from the edge of the floor, and a mark never weakens below half of what it started as.
 - **The finding:** after a long detour has settled and the wall is lifted, the ants mostly keep to the
   long way, because its scent is strong and the reopened short way has none. The page measures this
   from the trips ants really make against the shortest open way (which only the page looks at, never
