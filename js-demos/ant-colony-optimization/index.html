@@ -573,13 +573,13 @@ void main() {
   // the nest: a ring of raised sand round a dark mouth with a lit rim, and ember light spilling out of it
   vec2 nd = p - uNest; float nr = length(nd);
   vec3 ember = vec3(1.0, 0.36, 0.07);
-  float ring = smoothstep(3.6, 2.7, nr) * smoothstep(1.3, 2.0, nr);
+  float ring = (1. - smoothstep(2.7, 3.6, nr)) * smoothstep(1.3, 2.0, nr);
   vec2 lv = normalize(uLamp - uNest);
   col += sand * ring * (0.2 + 1.0 * max(0.0, dot(normalize(nd + 0.001), lv))) * 1.1;
   col -= col * ring * 0.35 * max(0.0, -dot(normalize(nd + 0.001), lv));
   float mouth = 1.0 - smoothstep(1.15, 1.45, nr);
   col = mix(col, vec3(0.012, 0.006, 0.003), mouth);
-  col += ember * (smoothstep(1.9, 1.45, nr) * smoothstep(1.0, 1.4, nr)) * 1.1 * uNestGlow;
+  col += ember * ((1. - smoothstep(1.45, 1.9, nr)) * smoothstep(1.0, 1.4, nr)) * 1.1 * uNestGlow;
   col += ember * exp(-nr * 0.3) * 0.22 * uNestGlow;
   // the lantern itself, seen from above: glowing paper in a thin dark frame, with a warm halo
   float ll = length(p - uLamp);
