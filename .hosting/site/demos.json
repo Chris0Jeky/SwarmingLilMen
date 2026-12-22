@@ -55,10 +55,10 @@
         },
         {
           "path": "js-demos/particle-swarm-optimization/index.html",
-          "name": "Particle swarm optimisation",
-          "source": "Kennedy & Eberhart, 1995",
-          "what": "Particles search a 2D test function, pulled toward their own best find and the swarm's.",
-          "try": "Switch between Sphere, Rastrigin, Ackley, Rosenbrock and Himmelblau, then tune inertia.",
+          "name": "Under the fog",
+          "source": "Particle swarm, Kennedy & Eberhart, 1995",
+          "what": "Somewhere under the fog is the lowest valley. Thirty searchers look for it, each pulled toward its own best find and the swarm's.",
+          "try": "Look for the valley yourself with eight lanterns, then send the swarm. Now and then it is fooled.",
           "sim": "search"
         }
       ],

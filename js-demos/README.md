@@ -93,16 +93,12 @@ Artificial life with inherited controllers, trophic niches, disease, reproductio
 
 **[Launch demo](./ecogenesis/index.html)** · [Integration plan](./ecogenesis/docs/IMPLEMENTATION_PLAN.md) · [Verification](./ecogenesis/VERIFICATION.md)
 
-### [Particle Swarm Optimization](./particle-swarm-optimization/)
-Global optimization through velocity-based swarm search (Kennedy, Eberhart & Shi, 1995):
-- Five classic test functions (Rastrigin, Ackley, Rosenbrock, Himmelblau, Sphere)
-- Beautiful fitness landscape visualization with heatmap
-- Watch particles converge to optimal solutions
-- Adjust inertia weight, cognitive/social coefficients, max velocity
-- Real-time convergence tracking and statistics
-- Demonstrates continuous optimization vs ACO's discrete optimization
+### [Under the fog](./particle-swarm-optimization/)
+Particle swarm optimisation as a search for the lowest valley of a country hidden in fog. You sound the
+ground with eight lanterns, then 30 searchers look for the same valley. In about one country in five a
+second valley fools them. Afterwards you can dig and raise the land and send them out again.
 
-**[Launch Demo](./particle-swarm-optimization/index.html)**
+**[Launch demo](./particle-swarm-optimization/index.html)** · [About the model](./particle-swarm-optimization/README.md)
 
 ---
 
@@ -118,10 +114,10 @@ These JavaScript demos complement the main C# engine by providing:
 
 ## Technical Notes
 
-- Each demo is a single HTML file (HTML + CSS + JS). Bait ball also uses the two typefaces in `type/`
+- Each demo is a single HTML file (HTML + CSS + JS). The newer ones also use the two typefaces in `type/`
 - No build process or dependencies required
 - Vanilla JavaScript (no frameworks)
-- HTML5 Canvas for rendering; Bait ball uses WebGL 2
+- HTML5 Canvas for rendering; Bait ball and Under the fog use WebGL 2
 - Optimized for readability over performance
 
 ## Running Demos
