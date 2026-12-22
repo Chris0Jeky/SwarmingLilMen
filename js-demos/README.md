@@ -43,13 +43,9 @@ and ring coupling and the browser's other controls are outside that native subse
 
 **[Launch demo](./firefly-synchrony/index.html)** · [Integration plan](./firefly-synchrony/docs/IMPLEMENTATION_PLAN.md) · [Verification](./firefly-synchrony/VERIFICATION.md)
 
-### [Boids Basic](./boids-basic/)
-A beautiful implementation of Craig Reynolds' Boids algorithm with:
-- Real-time parameter adjustment
-- Multiple behavioral presets
-- Motion trails and debug visualization
-- Interactive spawning
-- No dependencies, runs in any browser
+### [Starlings](./boids-basic/)
+Craig Reynolds' three rules as a flock over a lake at dusk. Take a rule away and see what it was for, startle the
+birds, or ride along with one and see the seven it copies.
 
 **[Launch Demo](./boids-basic/index.html)**
 
@@ -121,7 +117,7 @@ These JavaScript demos complement the main C# engine by providing:
 - Each demo is a single HTML file (HTML + CSS + JS). The newer ones also use the two typefaces in `type/`
 - No build process or dependencies required
 - Vanilla JavaScript (no frameworks)
-- HTML5 Canvas for rendering; Bait ball, Under the fog, Night market and Night roads use WebGL 2
+- HTML5 Canvas for rendering; Bait ball, Starlings, Under the fog, Night market and Night roads use WebGL 2
 - Optimized for readability over performance
 
 ## Running Demos

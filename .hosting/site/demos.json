@@ -23,10 +23,10 @@
       "demos": [
         {
           "path": "js-demos/boids-basic/index.html",
-          "name": "Boids",
-          "source": "Reynolds, 1987",
-          "what": "Bird-like agents steer by three rules: keep apart, match heading, stay close.",
-          "try": "Click the canvas to add boids. Try the Chaotic and Tight flocks presets.",
+          "name": "Starlings",
+          "source": "Boids, Reynolds, 1987",
+          "what": "A flock over a lake at dusk, held together by three rules: keep apart, match your neighbours, stay close.",
+          "try": "Take a rule away and see what it was for. Then ride along with one bird.",
           "sim": "flock"
         },
         {
