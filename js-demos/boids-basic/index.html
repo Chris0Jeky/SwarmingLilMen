@@ -456,7 +456,7 @@ function frame(now) {
     acc += dt; let n = 0; while (acc >= STEP && n < 4) { S.flock.step(); acc -= STEP; n++; } if (acc >= STEP) acc = 0;
     S.clock += dt; notice(); followBird(dt);
   } else if (S.ride >= 0 && !cam.rp) followBird(0);
-  const quick = reduced ? 1 : dt * .55; S.rideMix = S.rideGoal > S.rideMix ? Math.min(1, S.rideMix + quick) : Math.max(0, S.rideMix - quick); if (!S.rideGoal && S.rideMix === 0) { S.ride = -1; cam.rp = null; }
+  const quick = reduced ? 1 : dt * .55; S.rideMix += clamp(S.rideGoal - S.rideMix, -quick, quick); if (!S.rideGoal && S.rideMix === 0) { S.ride = -1; cam.rp = null; }
   shine(dt); moveCamera(dt); draw();
 }
 function start() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
