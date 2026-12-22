@@ -45,7 +45,7 @@ class BuildSiteTests(unittest.TestCase):
         self.assertIn("Demo A", index)
 
     def test_a_demo_may_link_back_to_the_landing_page_only(self):
-        for target, ok in (("../index.html", True), ("../other.html", False), ("../../index.html", False), ("../../js-demos/index.html", False), ("../../js-demos/a/index.html", False), ("../a/index.html", True)):
+        for target, ok in (("../index.html", True), ("../other.html", False), ("../../index.html", False), ("../../js-demos/index.html", False), ("../../js-demos/a/index.html", False), ("../a/index.html", True), ("../index.html/", False)):
             with self.subTest(target=target):
                 _, errors = self.build(["js-demos/a/index.html"], {"js-demos/a/index.html": f'<a href="{target}">All demos</a>'})
                 self.assertEqual(errors == [], ok, errors)

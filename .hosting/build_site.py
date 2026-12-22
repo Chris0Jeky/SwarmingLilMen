@@ -675,6 +675,8 @@ def local_refs(rel, text):
             target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), clean))
             # js-demos/ is the root of the published site. A path that climbs out of it and back in by name exists here, not there.
             inside = posixpath.normpath(posixpath.join(posixpath.dirname(rel)[len(PREFIX):], clean)) if rel.startswith(PREFIX) else target
+            if clean.endswith("/") and clean.strip("./"):
+                target += "/"  # a folder, which a static file cannot answer for
             yield ref, "local", "../" + target if inside.startswith("..") and not target.startswith("..") else target
 
 

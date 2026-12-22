@@ -29,7 +29,7 @@ See `docs/SIMULATION_KERNEL.md` and `docs/VICSEK.md` for the bounded shared-kern
 Firefly is a global/noiseless oscillator subset, not a complete browser-port parity claim.
 Reaction diffusion is a bounded periodic Gray–Scott field model; it has zero kinematic agents,
 native concentration metrics and fixed-scale heatmap reports. See `docs/FIELD_OBSERVATIONS.md`.
-Every other browser demo, such as Avalanche Lab, PSO or Bait ball, is browser-only; `js-demos/README.md` lists them.
+Avalanche Lab, Ecogenesis, PSO, Crossing crowds and Phantom jam remain browser-only.
 A foundation is a different model with its own state and update rule, such as Vicsek particles or
 ACO ants. It gets its own `Core/<Name>/` and a registry entry in `SwarmSim.Cli/Engines.cs`.
 ACO, Vicsek, Firefly and reaction diffusion write schema 3 model-state profiles in addition to unchanged v1 kinematic
