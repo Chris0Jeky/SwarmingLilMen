@@ -48,6 +48,7 @@ canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4
 @keyframes nudge { 50% { box-shadow: 0 0 0 7px rgba(255, 179, 90, .3), 0 0 26px rgba(255, 179, 90, .55) } }
 .names { inset: 0; pointer-events: none; overflow: hidden }
 .names span { position: absolute; left: 0; top: 0; padding: 1px 7px 2px; border-radius: 9px; background: rgba(6, 9, 20, .8); color: #ffe9c8; font: 560 .74rem / 1.25 var(--body); white-space: nowrap; will-change: transform }
+.names span:empty { display: none }
 .note { left: 0; right: 0; bottom: calc(var(--safe-b) + 70px); text-align: center; padding: 0 20px; font: 450 .85rem / 1.3 var(--body); color: var(--muted); text-shadow: 0 1px 8px #000; pointer-events: none }
 .cursor { position: absolute; z-index: 2; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid var(--focus); box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 22px rgba(159, 216, 255, .55); pointer-events: none }
 .cursor::before, .cursor::after { content: ""; position: absolute; background: var(--focus); left: 50%; top: 50%; transform: translate(-50%, -50%) }
@@ -1068,8 +1069,10 @@ const cssToCell = (px, py) => {
   return [ux * w.w, uy * w.h];
 };
 const names = $("names");
+let named = [];                     // the towns the labels were made for, in the same order
 function syncLabels(rebuild) {
-  if (rebuild) { names.textContent = ""; if (S.layout === "tokyo") for (const t of S.world.towns) { const s = document.createElement("span"); s.textContent = t.name; names.appendChild(s); } }
+  const ts = S.world.towns;
+  if (rebuild || ts.length !== named.length || ts.some((t, i) => t !== named[i])) { named = ts.slice(); names.textContent = ""; if (S.layout === "tokyo") for (const t of S.world.towns) { const s = document.createElement("span"); s.textContent = t.name; names.appendChild(s); } }
   if (S.layout !== "tokyo") return;
   const spans = names.children;
   S.world.towns.forEach((t, i) => { const s = spans[i]; if (!s) return; const [x, y] = cellToCss(t.x, t.y), v = S.vt.find(q => q.ref === t); s.style.transform = `translate(${(x - s.offsetWidth / 2).toFixed(1)}px, ${(y + 14).toFixed(1)}px)`; s.style.opacity = v ? Math.min(1, v.lit * 1.2) * (1 - S.slime * .6) : 0; });
@@ -1243,7 +1246,7 @@ canvas.addEventListener("focus", () => { if (S.key.on) showCursor(); });
 function wake() { S.awake = 120; }
 // The graphics chip can drop the picture. The towns stay; the roads grow again from them.
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); stop(); S.lost = true; });
-canvas.addEventListener("webglcontextrestored", () => { S.lost = false; S.sim = null; R = createRenderer(canvas); R.resize(S.cssW, S.cssH, S.dpr); buildWorld(S.layout, true); if (S.owed) { S.owed(); S.owed = null; } wake(); if (!document.hidden) start(); });
+canvas.addEventListener("webglcontextrestored", () => { S.lost = false; letGo(); S.sim = null; R = createRenderer(canvas); R.resize(S.cssW, S.cssH, S.dpr); buildWorld(S.layout, true); if (S.owed) { S.owed(); S.owed = null; } wake(); if (!document.hidden) start(); });
 
 // ---- buttons ---------------------------------------------------------------------------------------------------------------
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
