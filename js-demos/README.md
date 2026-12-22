@@ -33,6 +33,12 @@ backwards, and fewer cars get through.
 
 **[Launch demo](./phantom-jam/index.html)** · [About the model](./phantom-jam/README.md)
 
+### [Fireflies](./fireflies/)
+A dark river with fireflies in the trees, each on its own beat. Show the lamp about once a second and they take the
+beat up, then hold most of it. Follow one to see its clock, and the flashes that move it.
+
+**[Launch demo](./fireflies/index.html)** · [About the model](./fireflies/README.md)
+
 ### [Firefly Synchrony](./firefly-synchrony/)
 Phase-coupled oscillators: global, spatial and ring coupling.
 
@@ -113,7 +119,7 @@ These JavaScript demos complement the main C# engine by providing:
 - Each demo is a single HTML file (HTML + CSS + JS). The newer ones also use the two typefaces in `type/`
 - No build process or dependencies required
 - Vanilla JavaScript (no frameworks)
-- HTML5 Canvas for rendering; Bait ball, Starlings, Marching locusts, Under the fog, Night market and Night roads use WebGL 2
+- HTML5 Canvas for rendering; Bait ball, Starlings, Marching locusts, Fireflies, Under the fog, Night market and Night roads use WebGL 2
 - Optimized for readability over performance
 
 ## Running Demos

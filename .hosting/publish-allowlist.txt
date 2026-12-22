@@ -8,6 +8,7 @@ js-demos/avalanche-lab/index.html
 js-demos/bait-ball/index.html
 js-demos/boids-basic/index.html
 js-demos/crossing-crowds/index.html
+js-demos/fireflies/index.html
 js-demos/firefly-synchrony/index.html
 js-demos/night-roads/index.html
 js-demos/phantom-jam/index.html
