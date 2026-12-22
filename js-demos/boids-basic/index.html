@@ -288,7 +288,7 @@ void main() {
   // the far shore: a low wood, taller here and there, and a church
   vec2 ring = vec2(sin(az), cos(az)); float wood = .010 + .022 * fbm(ring * 5. + 9.) + .012 * fbm(ring * 42.) + .008 * noise(ring * 190.) + .022 * smoothstep(.55, .8, noise(ring * 2.2 + 5.));
   float at = abs(az - .02), tower = (1. - smoothstep(.0060, .0075, at)) * step(el, .054), spire = 1. - smoothstep(-.0008, .0008, at - max(0., .092 - el) * .17), nave = (1. - smoothstep(.026, .0275, abs(az - .042))) * (1. - smoothstep(-.0010, .0010, el - .040 + max(0., abs(az - .042) - .006) * .5));
-  float land = max(1. - smoothstep(wood - .0012, wood + .0012, el), max(tower, max(spire * step(.054, el), nave))); vec3 ground = mix(vec3(.055, .045, .10), vec3(.15, .075, .11), pow(s, 3.)); ground += vec3(.10, .055, .06) * smoothstep(.035, .0, el) * s;
+  float land = max(1. - smoothstep(wood - .0012, wood + .0012, el), max(tower, max(spire * step(.054, el), nave))); vec3 ground = mix(vec3(.055, .045, .10), vec3(.15, .075, .11), pow(s, 3.)); ground += vec3(.10, .055, .06) * (1. - smoothstep(.0, .035, el)) * s;
   c = mix(c, ground, land); c = mix(c, vec3(1., .78, .42), (1. - smoothstep(.0012, .0024, abs(az - .046))) * (1. - smoothstep(.0028, .0040, abs(el - .0215))));
   o = vec4(c, 1.);
 }`;
@@ -303,7 +303,7 @@ void main() {
     vec2 n = vec2(noise(w * vec2(.55, 1.4) + time * vec2(.22, .5)) + .5 * noise(w * vec2(1.7, 3.8) - time * vec2(.3, .7)) - .75, noise(w * vec2(.8, 1.9) - time * vec2(.2, .4) + 7.) - .5) * vec2(.045, .16) * (.25 + calm);
     float lift = -d.y + n.y * (.30 - .5 * d.y) + .001; vec3 back = normalize(vec3(d.x + n.x, abs(lift), d.z));
     float shine = mix(.94, .34, smoothstep(.0, .62, -d.y)); c = at(back) * shine * vec3(.86, .84, .95) + vec3(.012, .014, .035);
-    c += vec3(.10, .055, .05) * smoothstep(.02, .0, -d.y);
+    c += vec3(.10, .055, .05) * (1. - smoothstep(.0, .02, -d.y));
   }
   c += (hash(gl_FragCoord.xy + fract(time)) - .5) * .012;                       // hides the steps between two shades
   o = vec4(c, 1.);
