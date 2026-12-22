@@ -446,8 +446,8 @@ function threads() {
   return n;
 }
 function shine(dt) {
-  const F = S.flock, i = S.ride, up = Math.min(1, dt * 5), down = Math.exp(-dt * 3), g = glow.of; for (let j = 0; j < F.n; j++) if (g[j] > 0) g[j] = g[j] < .004 ? 0 : g[j] * down;
-  if (i >= 0 && S.rideGoal) for (let q = 0; q < F.seen[i]; q++) { const j = F.watch[i * WATCHED + q]; g[j] += Math.max(0, F.force.match - g[j]) * up; }
+  const F = S.flock, i = S.ride, up = Math.min(1, dt * 5), down = Math.exp(-dt * 3), g = glow.of, full = S.paused ? Number(F.rules.match) : F.force.match; for (let j = 0; j < F.n; j++) if (g[j] > 0) g[j] = g[j] < .004 ? 0 : g[j] * down;
+  if (i >= 0 && S.rideGoal) for (let q = 0; q < F.seen[i]; q++) { const j = F.watch[i * WATCHED + q]; g[j] += Math.max(0, full - g[j]) * up; }
 }
 function frame(now) {
   raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
@@ -472,7 +472,7 @@ function say(text, aside = false) { const now = performance.now(); if (aside && 
 const PRESS = "Press Play to let them fly."; const hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"); let hintTimer = 0;
 function setHint(a, b = "", keep = 0) { h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
 const RULES = ["apart", "match", "close"];
-const GONE = new Map([["apart", ["Nobody keeps a distance.", "They crowd into a knot."]], ["match", ["Nobody copies a heading.", "A cloud of gnats, going nowhere."]], ["close", ["Nobody stays close.", "The flock comes loose."]]]);
+const GONE = new Map([["apart", ["Nobody keeps a distance.", "They crowd into a knot."]], ["match", ["Nobody copies a heading.", "They mill about like gnats."]], ["close", ["Nobody stays close.", "The flock comes loose."]]]);
 /** The second line is said only once the flock has really done it. */
 function notice() {
   const F = S.flock, off = RULES.filter(k => !F.rules[k]);
@@ -503,7 +503,7 @@ function setRide(on) {
   if (on) {
     if (S.ride < 0) { let d = 1e9; for (let i = 0; i < F.n; i++) { const e = [F.x[i] - F.cx, F.y[i] - F.cy, F.z[i] - F.cz], back = F.spread * .11, q = Math.hypot(e[0] + F.vx[i] * back, e[1] - 1, e[2] + F.vz[i] * back); if (q < d) { d = q; S.ride = i; } }   // one toward the back, with the flock ahead of it
     cam.rp = null; }
-    S.rideGoal = 1; if (F.rules.match) { setHint("It copies its nearest seven.", "The glowing ones.", 9000); say("You are riding one bird. The birds it copies are glowing."); } else { setHint("It copies nobody.", "Match is off.", 9000); say("You are riding one bird. Match is off, so it copies nobody."); }
+    S.rideGoal = 1; if (F.rules.match) { setHint(F.rules.apart ? "It copies its nearest seven." : "It copies seven birds near it.", "The glowing ones.", 9000); say("You are riding one bird. The birds it copies are glowing."); } else { setHint("It copies nobody.", "Match is off.", 9000); say("You are riding one bird. Match is off, so it copies nobody."); }
   } else { S.rideGoal = 0; setHint("Take a rule away.", "", 5000); say("Back on the shore."); }
   wake(); sound.follow();
 }
@@ -571,8 +571,8 @@ const sound = (() => {
 
 // ---- starting ----------------------------------------------------------------------------------------------------------------
 function resize() { const r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; S.cssW = r.width; S.cssH = r.height; sharpen(); wake(); if (S.flock && !S.lost) { moveCamera(0); draw(); } }
-canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; drag = null; stop(); sound.suspend(); });
-canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { sharpen(); wake(); if (!document.hidden) { start(); sound.resume(); } } else noPicture(); });
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; drag = null; canvas.style.cursor = ""; stop(); sound.suspend(); });
+canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { sharpen(); wake(); if (!document.hidden) { start(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the flock again.</p></div>"; noPicture(); } });
 function noPicture() { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
 function boot() {
   drawable(); if (!R) { noPicture(); return; }

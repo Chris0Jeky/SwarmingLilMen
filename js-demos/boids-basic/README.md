@@ -11,7 +11,7 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL 2 
   own. The page says so. In a tight crush a bird checks at most 24 birds in each grid cell round it, so its seven may
   not be the very nearest.
 - **What you see when a rule goes:** without "keep apart" the flock crowds into a knot, without "match" it turns into
-  a cloud that goes nowhere, without "stay close" it comes loose. The page says each of these only once it has
+  a cloud with no common heading, without "stay close" it comes loose. The page says each of these only once it has
   measured it in the flock on the screen.
 - **Fright:** a tap startles the birds along that line of sight. A frightened bird jinks one way and back, and its
   neighbours copy it a moment later, so a ripple crosses the flock (after Hemelrijk et al., 2015).
