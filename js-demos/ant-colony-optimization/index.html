@@ -87,7 +87,7 @@ dialog button.close { min-height: 44px; padding: 0 1.3rem; border: 0; border-rad
   <h2 id="sheet-title">How it works</h2>
   <p>Each ant feels the scent just ahead and turns toward it with a chance that grows with its strength, so a few stray. Seekers follow the scent carriers leave. Carriers follow the scent seekers leave. Scent evaporates.</p>
   <p>Nobody holds a map. The one cheat is gentle: a carrier leans slightly toward home, as an ant counting its steps might. Without it, about a third as much food arrived after a wall.</p>
-  <p>Lift a wall after a long detour and the short way has no scent, so ants rarely try it. The page measures real trips against the shortest open way before it says so. "Let the scent fade" makes scent evaporate <span id="fade-times">40</span> times faster for <span id="fade-secs">30</span> seconds.</p>
+  <p>Lift a wall after a long detour and the short way has no scent, so ants rarely try it. The page measures real trips against the shortest open way before it says so. "Let the scent fade" makes scent evaporate <span id="fade-times">60</span> times faster for <span id="fade-secs">30</span> seconds.</p>
   <p>Simplified: a flat floor, scent on a grid, ants that pass through each other, rules tuned by eye.</p>
   <p class="src">Deneubourg et al., Journal of Insect Behavior, 1990. Goss et al., "Self-organized shortcuts in the Argentine ant", Naturwissenschaften, 1989. Dorigo, Maniezzo, Colorni, "Ant System: optimization by a colony of cooperating agents", IEEE Trans. Systems, Man, and Cybernetics B, 1996.</p>
   <button class="close" id="close" type="button">Close</button>
@@ -111,12 +111,12 @@ const ANT = {
   reach: 2.4, fan: .62,     // how far ahead and how wide apart an ant's three feelers sit
   turn: .15, wobble: .04,   // radians of turn per tick, and a little noise on top
   k: .08, n: 2,             // the choice function (k + scent) to the power n, scent as a share of the most there can be
-  mark: .08, memory: 12,    // scent laid each tick, and how fast a mark weakens with the ant's time since home or food
-  vanish: .035, fadeBy: 40, // share of scent lost each second, and how many times faster "Let the scent fade" makes it
+  mark: .08, memory: 20,    // scent laid each tick, and how fast a mark weakens with the ant's time since home or food
+  vanish: .035, fadeBy: 60, // share of scent lost each second, and how many times faster "Let the scent fade" makes it
   blur: .012,               // share of each cell's scent shared with its four neighbours, ten times a second
   most: 12,                 // scent a cell can hold
   patience: 45, search: 30, // seconds an ant carries a crumb without reaching home before it drops it, and seconds it searches before it heads home empty
-  hug: 3.5,                 // seconds an ant walks along a wall it has run into, give or take half
+  hug: 10,                  // seconds an ant walks along a wall it has run into, give or take half
   home: .4, homeErr: .6,    // how much a laden ant leans towards home, and how wrong its sense of it can be, in radians
   lost: 1.1,                // seconds an ant ignores scent after walking into a wall
   smell: 2.4,               // from how far past its edge an ant sees a fruit it wants, or its nest

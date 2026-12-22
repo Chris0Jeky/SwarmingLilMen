@@ -12,7 +12,7 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL2 a
 - **The finding:** after a long detour has settled and the wall is lifted, the ants mostly keep to the
   long way, because its scent is strong and the reopened short way has none. The page measures this
   from the trips ants really make against the shortest open way (which only the page looks at, never
-  an ant) and says so. "Let the scent fade" makes scent evaporate 40 times faster for 30 seconds,
+  an ant) and says so. "Let the scent fade" makes scent evaporate 60 times faster for 30 seconds,
   after which they find the short way again.
 - **Controls:** drag to draw a wall of pebbles, tap a wall to lift it, tap bare ground for a crumb.
   Keyboard: arrow keys move a ring (Shift for bigger steps), Enter starts and ends a line, Space taps,
@@ -20,7 +20,7 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL2 a
 - **Reduced motion:** the page opens paused on a colony that has already been walking, with a Play button.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own
-(about four minutes) and check what the page states: a trail forms, food keeps arriving after a wall,
+(about five minutes) and check what the page states: a trail forms, food keeps arriving after a wall,
 the short of two gaps wins, the lock-in and the fade, no ant inside a wall, no pile-up, the home lean,
 fruit that shrinks and the same seed repeating exactly.
 

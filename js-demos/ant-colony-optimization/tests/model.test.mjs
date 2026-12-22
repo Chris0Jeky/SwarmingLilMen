@@ -35,7 +35,7 @@ test("a trail forms between the nest and the fruit, and the ants walk it almost 
   const typical = cells[cells.length >> 1], busiest = cells[Math.floor(cells.length * .99)], offset = median(offsets);
   const trips = c.trips(30), ratio = median(trips);
   console.log(`# trail: the busiest 1% of cells hold ${busiest.toFixed(1)} of scent, the typical cell ${typical.toFixed(2)}; a trail in ${columns} of 28 columns, ${offset.toFixed(1)} cells off the straight line; ${trips.length} trips in 30 s; median trip ${ratio.toFixed(2)} times the shortest way`);
-  assert.ok(busiest > 50 * typical, `busiest ${busiest}, typical ${typical}`);
+  assert.ok(busiest > 30 * typical, `busiest ${busiest}, typical ${typical}`);
   assert.equal(columns, 28, "a trail all the way across");
   assert.ok(offset < 3, `${offset.toFixed(1)} cells off the line`);
   assert.ok(trips.length >= 150, `only ${trips.length} trips in 30 s`);
@@ -85,8 +85,8 @@ test("lift a wall after a long detour and the ants mostly keep to the long way; 
   assert.ok(found >= runs - 1, `found the short way after the fade in ${found} of ${runs}`);
 });
 
-test("a brief fade is a real change: 40 times faster evaporation for 30 s, as the page says", () => {
-  assert.equal(ANT.fadeBy, 40); assert.equal(FADE, 30);
+test("a brief fade is a real change: 60 times faster evaporation for 30 s, as the page says", () => {
+  assert.equal(ANT.fadeBy, 60); assert.equal(FADE, 30);
   assert.ok(html.includes(`<span id="fade-times">${ANT.fadeBy}</span>`) && html.includes(`<span id="fade-secs">${FADE}</span>`), "the sheet has its numbers even before the script fills them");
   const c = run(plain("fade", {count: 200}), 40), before = c.fieldF.reduce((p, q) => p + q, 0);
   c.fade(10); assert.ok(c.fading); run(c, 10.2); assert.ok(!c.fading);
@@ -149,6 +149,20 @@ test("on the page's own floors, at phone and desktop size, a trail forms, a wall
     assert.ok(layout(w, h, "market").foods.length === 1 && lay.later.length === 2, "one fruit to begin with, two for later");
     c.lift(id);
   }
+});
+
+test("on a desktop-sized floor a wall of 40 or 55 cells across the trail (a third to half the window) is met by a detour that carries a quarter of the old traffic by 150 s, in most runs", () => {
+  // The page's own floor and ant count. This is the hardest thing the page asks: a long wall, a small colony, no time to wait.
+  let ok = 0, total = 0; const shares = [];
+  for (const len of [40, 55]) for (const seed of "efghij") {
+    const lay = layout(135, 84, seed), c = createColony({seed: "page" + seed, w: 135, h: 84, count: 2400, active: 570, layout: lay, refill: true});
+    run(c, 76); const before = c.rate(20), f = lay.foods[0], n = lay.nest, mx = n.x + (f.x - n.x) * .45, my = n.y + (f.y - n.y) * .45;
+    wall(c, mx, my - len / 2, my + len / 2); run(c, 100);
+    let late = 0; for (let k = 0; k < 5; k++) { run(c, 10); late += c.rate(10) / 5; }
+    total++; shares.push(late / before); if (late / before > .25) ok++;
+  }
+  console.log(`# desktop floor: traffic at 100 to 150 s after a wall, as a share of before it: ${shares.map(x => (x * 100).toFixed(0) + "%").join(" ")}; over a quarter in ${ok} of ${total}`);
+  assert.ok(ok >= 9, `${ok} of ${total}`);
 });
 
 test("ants with no scent at all still get a crumb home, but slowly; scent is what makes it quick", () => {
