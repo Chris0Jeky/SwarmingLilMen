@@ -8,7 +8,8 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL 2 
 - **The three rules:** keep apart (turn from a bird nearer than 1.7 metres), match (fly the way your seven nearest
   birds fly, after Ballerini et al., 2008) and stay close (lean toward the middle of the birds around you).
 - **What is added:** a weak pull to the roost, a height and a speed to keep, and a little wandering of each bird's
-  own. The page says so.
+  own. The page says so. In a tight crush a bird checks at most 24 birds in each grid cell round it, so its seven may
+  not be the very nearest.
 - **What you see when a rule goes:** without "keep apart" the flock crowds into a knot, without "match" it turns into
   a cloud that goes nowhere, without "stay close" it comes loose. The page says each of these only once it has
   measured it in the flock on the screen.
@@ -18,7 +19,7 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL 2 
   rules, arrow keys to look, Enter to startle, R to ride, Escape to come back, Space to pause. Sound is off until you
   turn it on.
 - **Reduced motion:** the page opens paused, cuts to the bird instead of flying there, and keeps the horizon level.
-- **Size of the flock:** 1,200 to 3,000 birds, set by the size of the window when the page opens. On a slow device the
+- **Size of the flock:** 1,200 to 3,000 birds, set by the size of the window when the page opens or starts again. On a slow device the
   picture gets coarser, never the flock smaller.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own (two to three minutes) and

@@ -43,7 +43,7 @@ test("without 'keep apart' they crowd into a knot", () => {
 
 test("without 'match' they stop agreeing on a way, and the cloud goes nowhere much", () => {
   everyFlock((f, who) => {
-    f.rules.match = false; const t = when(f, 15, () => f.order < .5); assert.ok(t !== null, who); run(f, 5); let order = 0, n = 0, x = f.cx, z = f.cz, went = 0; run(f, 10, () => { order += f.order; n++; went += Math.hypot(f.cx - x, f.cz - z); x = f.cx; z = f.cz; });
+    f.rules.match = false; const t = when(f, 20, () => f.order < .35); assert.ok(t !== null, who); run(f, 5); let order = 0, n = 0, x = f.cx, z = f.cz, went = 0; run(f, 10, () => { order += f.order; n++; went += Math.hypot(f.cx - x, f.cz - z); x = f.cx; z = f.cz; });
     assert.ok(order / n < .4, `${who}: order ${order / n}`); assert.ok(went / 10 < 4, `${who}: the middle moved ${went / 10} metres a second`);
   });
 });

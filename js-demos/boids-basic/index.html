@@ -106,7 +106,7 @@ dialog .pill { margin-top: .4rem }
   <p><b>Keep apart:</b> turn away from a bird nearer than 1.7 metres. <b>Match:</b> fly the way your seven nearest birds are flying. <b>Stay close:</b> lean toward where most of the birds around you are.</p>
   <p>Seven comes from filmed starlings over Rome: each seemed to follow its nearest six or seven, however far off they were. Startle them and a ripple runs through the flock: birds jink in turn, each copying a neighbour, and tipped wings look darker.</p>
   <h3>What is simplified</h3>
-  <p>Besides the three rules, every bird is pulled weakly back to its roost, keeps a height and a speed, and wanders a little. Without that they would leave the lake. So with all three rules off you see birds that share a place and nothing else. There is no air, no hawk and no tiredness. From the shore the birds are drawn larger than life. The strengths were set by eye and by the tests, not fitted to real birds.</p>
+  <p>Besides the three rules, every bird is pulled weakly back to its roost, keeps a height and a speed, and wanders a little. Without that they would leave the lake. So with all three rules off you see birds that share a place and nothing else. In a tight crush a bird checks some of the birds around it, not all, so its seven may not be the very nearest. There is no air, no hawk and no tiredness. From the shore the birds are drawn larger than life. The strengths were set by eye and by the tests, not fitted to real birds.</p>
   <h3>Sources</h3>
   <p class="src">Craig Reynolds, "Flocks, herds and schools: A distributed behavioral model", Computer Graphics 21, 25 (1987), doi 10.1145/37402.37406.</p>
   <p class="src">Ballerini and others, "Interaction ruling animal collective behavior depends on topological rather than metric distance", PNAS 105, 1232 (2008), doi 10.1073/pnas.0711437105.</p>
@@ -147,8 +147,8 @@ function createFlock({count = 2000, seed = "dusk"} = {}) {
   function look(i, g) {
     const cx = Math.floor(x[i] * g.inv) + 512, cy = Math.floor(y[i] * g.inv) + 512, cz = Math.floor(z[i] * g.inv) + 512, far = g.size * g.size; let n = 0;
     for (let dz = -1; dz < 2; dz++) for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
-      const key = cx + dx + (cy + dy) * 1024 + (cz + dz) * 1048576; let left = 24;     // in a crush, a bird looks at so many and no more
-      for (let j = g.head[hash(key)]; j >= 0 && left > 0; j = g.next[j]) {
+      const key = cx + dx + (cy + dy) * 1024 + (cz + dz) * 1048576; let left = 24, hops = 400;     // in a crush, a bird looks at so many and no more
+      for (let j = g.head[hash(key)]; j >= 0 && left > 0 && hops > 0; j = g.next[j], hops--) {
         if (g.key[j] !== key || j === i) continue;
         left--;
         const ex = x[j] - x[i], ey = y[j] - y[i], ez = z[j] - z[i], d = ex * ex + ey * ey + ez * ez;
@@ -433,7 +433,7 @@ function draw() {
   const F = S.flock; if (!F || !R || S.lost) return;
   const n = F.n; if (!data || data.length < n * 12) data = new Float32Array(F.count * 12);
   for (let i = 0, k = 0; i < n; i++, k += 12) { data[k] = F.x[i]; data[k + 1] = F.y[i]; data[k + 2] = F.z[i]; data[k + 3] = i * .6180339 % 1; data[k + 4] = F.vx[i]; data[k + 5] = F.vy[i]; data[k + 6] = F.vz[i]; data[k + 7] = 1; data[k + 8] = F.ax[i]; data[k + 9] = F.ay[i]; data[k + 10] = F.az[i]; data[k + 11] = glow.of[i] * S.rideMix; }
-  R.draw({data, n, time: S.clock, lead: acc, size: mix(.66, .44, S.rideMix), net, netN: threads()});
+  R.draw({data, n, time: S.clock + acc, lead: acc, size: mix(.66, .44, S.rideMix), net, netN: threads()});
 }
 /** Thin ribbons from your bird to the ones it copies. */
 function threads() {
@@ -450,11 +450,12 @@ function shine(dt) {
   if (i >= 0 && S.rideGoal) for (let q = 0; q < F.seen[i]; q++) { const j = F.watch[i * WATCHED + q]; g[j] += Math.max(0, F.force.match - g[j]) * up; }
 }
 function frame(now) {
-  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; adapt(ms);
+  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
   if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !drag && S.rideMix === S.rideGoal) return;
   if (!S.paused) {
-    acc += dt; let n = 0; while (acc >= STEP && n < 4) { S.flock.step(); acc -= STEP; n++; } if (acc >= STEP) acc = 0;
-    S.clock += dt; notice(); followBird(dt);
+    acc += dt; let n = 0; while (acc >= STEP && n < 6) { S.flock.step(); acc -= STEP; n++; } if (acc >= STEP) acc = 0;
+    S.clock += n * STEP;                                  // the flock, the wings and the water share one clock, however slow the device
+    notice(); followBird(dt);
   } else if (S.ride >= 0 && !cam.rp) followBird(0);
   const quick = reduced ? 1 : dt * .55; S.rideMix += clamp(S.rideGoal - S.rideMix, -quick, quick); if (!S.rideGoal && S.rideMix === 0) { S.ride = -1; cam.rp = null; }
   shine(dt); moveCamera(dt); draw();
@@ -462,7 +463,7 @@ function frame(now) {
 function start() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
 function stop() { cancelAnimationFrame(raf); raf = 0; }
 function wake() { S.awake = 120; }
-document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); sound.suspend(); } else { if (!S.lost && R) start(); sound.resume(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); sound.suspend(); } else if (!S.lost && R) { start(); sound.resume(); } });
 
 // ---- words -------------------------------------------------------------------------------------------------------------------
 const live = $("live"); let sayAt = 0;
@@ -476,7 +477,7 @@ const GONE = new Map([["apart", ["Nobody keeps a distance.", "They crowd into a 
 function notice() {
   const F = S.flock, off = RULES.filter(k => !F.rules[k]);
   if (off.length === 1) {
-    const [k] = off, done = k === "apart" ? F.spread < S.was.spread * .55 : k === "match" ? F.order < .5 : F.gap > S.was.gap * 1.3;
+    const [k] = off, done = k === "apart" ? F.spread < S.was.spread * .55 : k === "match" ? F.order < .35 : F.gap > S.was.gap * 1.3;
     if (done && S.told !== k) { S.told = k; const [a, b] = GONE.get(k); setHint(a, b, 9000); say(b, true); }
   } else if (off.length === 0 && S.told && S.told !== "whole" && F.order > .6 && F.gap < S.was.gap * 1.25 && F.gap > S.was.gap * .8) {
     S.told = "whole"; if (S.rideGoal) return; setHint("A flock again.", S.hintStep < 2 ? "Now see it from inside." : "", 8000); say("A flock again.", true);
@@ -502,7 +503,7 @@ function setRide(on) {
   if (on) {
     if (S.ride < 0) { let d = 1e9; for (let i = 0; i < F.n; i++) { const e = [F.x[i] - F.cx, F.y[i] - F.cy, F.z[i] - F.cz], back = F.spread * .11, q = Math.hypot(e[0] + F.vx[i] * back, e[1] - 1, e[2] + F.vz[i] * back); if (q < d) { d = q; S.ride = i; } }   // one toward the back, with the flock ahead of it
     cam.rp = null; }
-    S.rideGoal = 1; setHint("It copies its nearest seven.", "The glowing ones.", 9000); say("You are riding one bird. The seven birds it copies are glowing.");
+    S.rideGoal = 1; if (F.rules.match) { setHint("It copies its nearest seven.", "The glowing ones.", 9000); say("You are riding one bird. The birds it copies are glowing."); } else { setHint("It copies nobody.", "Match is off.", 9000); say("You are riding one bird. Match is off, so it copies nobody."); }
   } else { S.rideGoal = 0; setHint("Take a rule away.", "", 5000); say("Back on the shore."); }
   wake(); sound.follow();
 }
@@ -522,16 +523,17 @@ canvas.addEventListener("pointermove", e => {
   if (drag.far) { const k = cam.tan * 2 * (1 / S.cssH); look((drag.lx - e.offsetX) * k, (e.offsetY - drag.ly) * k); } drag.lx = e.offsetX; drag.ly = e.offsetY;
 });
 function letGo(e) { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; canvas.style.cursor = ""; if (e.type === "pointerup" && !d.far && !S.lost) clap(sight(e.offsetX, e.offsetY)); }
-canvas.addEventListener("pointerup", letGo); canvas.addEventListener("pointercancel", letGo);
+canvas.addEventListener("pointerup", letGo); canvas.addEventListener("pointercancel", letGo); canvas.addEventListener("lostpointercapture", letGo);
 function look(a, b) { S.yaw = clamp(S.yaw + a, -3.1, 3.1); S.pitch = clamp(S.pitch + b, -.7, .9); S.lookAt = S.clock; wake(); }
 canvas.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey || S.lost) return; const k = e.key.toLowerCase(), once = !e.repeat; let used = true;
   if (k === "arrowleft") look(-.09, 0); else if (k === "arrowright") look(.09, 0); else if (k === "arrowup") look(0, .06); else if (k === "arrowdown") look(0, -.06);
   else if (k === "1" || k === "2" || k === "3") { if (once) $(RULES[Number(k) - 1]).click(); }
   else if (k === "enter") { if (once) { const F = S.flock; clap(norm([F.cx - cam.p[0], F.cy - cam.p[1], F.cz - cam.p[2]])); } }
-  else if (k === " ") { if (once) setPaused(!S.paused); } else if (k === "r") { if (once) setRide(!S.rideGoal); } else if (k === "escape" && S.rideGoal) setRide(false); else used = false;
+  else if (k === " ") { if (once) setPaused(!S.paused); } else if (k === "r") { if (once) setRide(!S.rideGoal); } else used = false;
   if (used) e.preventDefault();
 });
+addEventListener("keydown", e => { if (e.key === "Escape" && S.rideGoal && !S.lost && !$("sheet").open) setRide(false); });      // from the buttons too
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
 function setPaused(p) {
   S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12");
@@ -569,10 +571,11 @@ const sound = (() => {
 
 // ---- starting ----------------------------------------------------------------------------------------------------------------
 function resize() { const r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; S.cssW = r.width; S.cssH = r.height; sharpen(); wake(); if (S.flock && !S.lost) { moveCamera(0); draw(); } }
-canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; drag = null; stop(); });
-canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { sharpen(); wake(); if (!document.hidden) start(); } });
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; drag = null; stop(); sound.suspend(); });
+canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { sharpen(); wake(); if (!document.hidden) { start(); sound.resume(); } } else noPicture(); });
+function noPicture() { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
 function boot() {
-  drawable(); if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; return; }
+  drawable(); if (!R) { noPicture(); return; }
   resize(); if (reduced) setPaused(true); begin(); moveCamera(9); draw(); new ResizeObserver(resize).observe(canvas); start();
 }
 boot();
