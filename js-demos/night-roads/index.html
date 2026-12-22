@@ -1243,7 +1243,7 @@ canvas.addEventListener("focus", () => { if (S.key.on) showCursor(); });
 function wake() { S.awake = 120; }
 // The graphics chip can drop the picture. The towns stay; the roads grow again from them.
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); stop(); S.lost = true; });
-canvas.addEventListener("webglcontextrestored", () => { S.lost = false; S.sim = null; R = createRenderer(canvas); R.resize(S.cssW, S.cssH, S.dpr); buildWorld(S.layout, true); wake(); if (!document.hidden) start(); });
+canvas.addEventListener("webglcontextrestored", () => { S.lost = false; S.sim = null; R = createRenderer(canvas); R.resize(S.cssW, S.cssH, S.dpr); buildWorld(S.layout, true); if (S.owed) { S.owed(); S.owed = null; } wake(); if (!document.hidden) start(); });
 
 // ---- buttons ---------------------------------------------------------------------------------------------------------------
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
@@ -1253,8 +1253,9 @@ function setPaused(p) {
   if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p);
 }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
-/** Fade out, change the scene, fade in. Nothing else is taken meanwhile: it would be lost with the old scene. */
-function fadeTo(then) { S.busy = true; letGo(); S.fadeGoal = 0; setTimeout(() => { if (!S.lost) then(); S.busy = false; S.fadeGoal = 1; }, 520); }
+/** Fade out, change the scene, fade in. Nothing else is taken meanwhile: it would be lost with the old scene.
+ *  If the picture was lost during the fade, the change is made when it comes back. */
+function fadeTo(then) { S.busy = true; letGo(); S.fadeGoal = 0; setTimeout(() => { if (S.lost) S.owed = then; else then(); S.busy = false; S.fadeGoal = 1; }, 520); }
 $("again").addEventListener("click", () => S.busy || S.lost || fadeTo(() => { S.vt.length = 0; S.lit = 0; S.cuts = 0; S.hintStep = 0; buildWorld(S.layout, false); S.prevBiggest = 0; setHint("Tap to light a town."); say("Started again."); }));
 const revealBtn = $("reveal");
 revealBtn.addEventListener("click", () => {
