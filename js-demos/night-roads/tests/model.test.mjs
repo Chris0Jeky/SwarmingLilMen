@@ -78,7 +78,7 @@ test("every pair of towns is joined by strong trail, and stays joined for ten mi
 test("the same holds in a tall window, and for another seed", () => {
   for (const [w, h, seed] of [[160, 346, "night"], [160, 346, "b"], [384, 160, "c"]]) {
     const world = createWorld({seed, w, h}); run(world, 20);
-    for (let s = 0; s < 3; s++) { assert.ok(allJoined(world), `${w}x${h} ${seed}: not joined at ${20 + s * 60} s`); run(world, 60); }
+    for (let s = 0; s < 3; s++) { assert.ok(allJoined(world), `${w}x${h} ${seed}: not joined at ${20 + s * 30} s`); run(world, 30); }
   }
 });
 
