@@ -78,7 +78,7 @@ dialog .pill { margin-top: .4rem }
 <a class="back" href="../index.html">SwarmingLilMen</a>
 <h1 class="title">Night roads<small id="sub">Nobody planned these.</small></h1>
 <div class="tools">
-  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg></button>
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
   <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
 </div>
@@ -477,7 +477,7 @@ float fbm2(vec2 p) { return .6 * vn(p) + .4 * vn(p * 2.1 + 7.3); }
 
 // Trail to a soft light: R is lanes and roads, G is trunks. Averages the nine bilinear taps that cover each output cell.
 const FS_CURVE = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uTrail; uniform float uGain; uniform vec2 uStep;
 void main() {
@@ -488,7 +488,7 @@ void main() {
 }`;
 
 const FS_BLUR = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uSrc; uniform vec2 uDir;
 void main() {
@@ -499,7 +499,7 @@ void main() {
 }`;
 
 const FS_MAIN = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 in vec2 vUv; out vec4 o;
 uniform vec2 uRes, uMapScale, uGrid; uniform float uDpr, uGain, uTime, uSlime, uQuality, uFade;
 uniform sampler2D uTrail, uTerrain, uField, uGlowA, uGlowB;
@@ -644,7 +644,7 @@ void main() {
 }`;
 
 const VS_POINTS = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 uniform sampler2D uTrail; uniform float uGain, uPx, uSlime, uTime, uAsp; uniform vec2 uGrid, uMapScale, uFront;
 #ifdef FROMTEX
 uniform sampler2D uAgents; uniform int uAgentsW;
@@ -671,15 +671,15 @@ void main() {
   gl_PointSize = a > .01 ? uPx * mix(2.3, 1.9, us) : 0.;
 }`;
 const FS_POINTS = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 in vec4 vCol; out vec4 o;
 void main() { float d = length(gl_PointCoord - .5) * 2.; o = vec4(vCol.rgb * vCol.a * smoothstep(1., .15, d), 1.); }`;
 const VS_PLANE = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 uniform vec4 uPlane; uniform float uPx;
 void main() { gl_Position = vec4(uPlane.x * 2. - 1., 1. - uPlane.y * 2., 0., 1.); gl_PointSize = uPx * 3.2 * step(.5, uPlane.w); }`;
 const FS_PLANE = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 uniform vec4 uPlane; out vec4 o;
 void main() { float d = length(gl_PointCoord - .5) * 2.; o = vec4(mix(vec3(1., .2, .15), vec3(1.), uPlane.z) * smoothstep(1., .1, d) * (.45 + .55 * uPlane.z), 1.); }`;
 
@@ -796,7 +796,7 @@ function createRenderer(canvas) {
 }
 // ---- the graphics card path: the same rules, on a grid SC times finer with SC squared times the agents ------------------------------
 const GPU_COMMON = `
-precision highp float; precision highp int;
+precision highp float; precision highp sampler2D; precision highp int;
 uniform sampler2D uTerrain, uField, uTrail; uniform vec2 uGrid;
 float sense(vec2 p) {                      // p in cells of the model grid; -1 where an agent may not go
   if (p.x < 2. || p.y < 2. || p.x >= uGrid.x - 2. || p.y >= uGrid.y - 2.) return -1.;
@@ -851,7 +851,7 @@ void main() {
   o = vec4(p, a, 0.);
 }`;
 const VS_DEPOSIT = `#version 300 es
-precision highp float; precision highp int;
+precision highp float; precision highp sampler2D; precision highp int;
 uniform sampler2D uAgents, uField; uniform int uAW; uniform vec2 uGrid; uniform float uSize, uDep;
 out float vDep;
 void main() {
@@ -859,7 +859,7 @@ void main() {
   gl_Position = vec4(uv * 2. - 1., 0., 1.); gl_PointSize = uSize; vDep = uDep * texture(uField, uv).g;
 }`;
 const FS_DEPOSIT = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 in float vDep; out vec4 o;
 void main() { float d = length(gl_PointCoord - .5) * 2.; o = vec4(vDep * max(0., 1. - d * d), 0., 0., 1.); }`;
 const FS_DIFFUSE = `#version 300 es
@@ -877,7 +877,7 @@ void main() {
 }`;
 // for the page's own reading of the network: the biggest trail and the average trail in each cell of the model grid, as bytes
 const FS_READ = `#version 300 es
-precision highp float; precision highp int;
+precision highp float; precision highp sampler2D; precision highp int;
 uniform sampler2D uTrail; uniform int uSC; uniform vec2 uGrid;
 in vec2 vUv; out vec4 o;
 void main() {
@@ -990,7 +990,7 @@ const S = {
   lit: 0, cuts: 0, hintStep: 0, level: 6, gain: 1 / 6, biggest: 0, prevBiggest: 0, steady: 0, quality: 0, sound: false, key: {on: false, x: 0, y: 0, knife: false, carry: -1},
   map: [1, 1], cssW: 1, cssH: 1, dpr: 1, seed: params.get("seed") || "night", frames: 0
 };
-const R = params.get("webgl") === "0" ? null : createRenderer(canvas);   // ?webgl=0 shows what a browser without WebGL 2 sees
+let R = params.get("webgl") === "0" ? null : createRenderer(canvas);   // ?webgl=0 shows what a browser without WebGL 2 sees
 const rand = seeded("looks");       // for what is only drawn: aircraft, the size of towns
 
 // ---- the processor path: the model itself, stepped here --------------------------------------------------------------------
@@ -1029,7 +1029,6 @@ function buildWorld(layout, keepTowns) {
   for (const t of world.towns) if (!S.vt.some(v => v.ref === t)) S.vt.push({ref: t, x: t.x, y: t.y, lit: 0, goal: 1, size: rand(), name: t.name});
   S.vt = S.vt.filter(v => world.towns.includes(v.ref));
   for (const v of S.vt) v.lit = 1;
-  for (let i = 0; i < world.count; i++) { /* agents were placed by the model */ }
   sim.setActive(1 - S.quality * .17);
   sim.warm(reduced ? 1400 : 900, reduced ? 520 : 360);
   syncLabels(true);
@@ -1076,7 +1075,7 @@ function syncLabels(rebuild) {
 }
 
 function draw() {
-  if (!S.world || !R) return;
+  if (!S.world || !R || S.lost) return;
   const nt = syncTowns(0);
   const age = S.ping ? (performance.now() - S.ping.t0) / 1000 : -1;
   const ping = S.ping && age < 1.6 ? [S.ping.x * S.dpr, (S.cssH - S.ping.y) * S.dpr, age, S.ping.s] : [0, 0, -1, 0];
@@ -1102,7 +1101,7 @@ function frame(now) {
   const ms = now - last; last = now; const dt = Math.min(.1, ms / 1000);
   adapt(ms);
   S.frames++; if (S.awake > 0) S.awake--;
-  const idle = S.paused && !S.awake && S.slime === S.slimeGoal && S.fade === S.fadeGoal && !S.world.cutting;
+  const idle = S.paused && !S.awake && S.vt.every(v => v.lit === v.goal) && S.slime === S.slimeGoal && S.fade === S.fadeGoal && !S.world.cutting;
   if (idle) { last = now; return; }
   if (!S.paused) {
     acc += dt; let n = 0; const most = S.quality > 2 ? 1 : 2;
@@ -1116,6 +1115,7 @@ function frame(now) {
   if (S.world.cutting || S.cutDirty) { S.sim.fieldChanged(); S.cutDirty = false; }
   if (S.clock - statsAt > .5 || statsAt > S.clock) { statsAt = S.clock; readStats(); }
   if (!reduced) planes(dt);
+  syncTowns(dt);                                        // new towns light up, old ones go out
   syncLabels(false);
   draw();
 }
@@ -1123,7 +1123,7 @@ function readStats() {
   const s = S.sim.stats();
   S.level += (Math.max(1, s.level || S.level) - S.level) * .5; S.gain = 1 / S.level;
   S.steady = s.biggest === S.biggest ? S.steady + 1 : 0;
-  if (s.biggest > S.prevBiggest && S.steady >= 1 && S.world.towns.length > 1) { sound.join(s.biggest); say(`${s.biggest} towns are joined by roads.`); }
+  if (s.biggest > S.prevBiggest && S.steady >= 1 && S.world.towns.length > 1) { sound.join(s.biggest); say(`${s.biggest} towns are joined by roads.`, true); }
   if (S.steady >= 1) S.prevBiggest = s.biggest;
   S.biggest = s.biggest; sound.hum(s.biggest, S.world.towns.length);
 }
@@ -1140,15 +1140,17 @@ function start() { cancelAnimationFrame(raf); last = performance.now(); raf = re
 function stop() { cancelAnimationFrame(raf); raf = 0; }
 document.addEventListener("visibilitychange", () => {
   S.hidden = document.hidden;
-  if (document.hidden) { stop(); sound.suspend(); } else { start(); sound.resume(); }
+  if (document.hidden) { stop(); sound.suspend(); } else { if (!S.lost) start(); sound.resume(); }
 });
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
 const live = $("live"); let sayAt = 0;
-function say(text) { const now = performance.now(); if (now - sayAt < 4000) return; sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+/** Answers to the visitor are always read out. The page's own remarks (`aside`) wait their turn. */
+function say(text, aside = false) { const now = performance.now(); if (aside && now - sayAt < 4000) return; sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+const PRESS = "Press Play to let the roads move.";
 const hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"); let hintTimer = 0;
 function setHint(a, b = "", keep = 0) {
-  h1.textContent = a; h2.textContent = b; hint.classList.remove("quiet"); clearTimeout(hintTimer);
+  h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer);
   if (keep) hintTimer = setTimeout(() => { if (S.hintStep === 0 && !S.slimeGoal) setHint("Tap to light a town."); else hint.classList.add("quiet"); }, keep);
 }
 function nextHint(kind) {
@@ -1171,7 +1173,8 @@ function actAt(cx, cy, px, py) {
     S.lit++; sound.light(); say(`Town lit. ${W.towns.length} towns.`);
     nextHint("lit"); if (S.lit >= 5) nextHint("five");
   } else if (!W.onLand(cx, cy)) { setHint("That is the sea.", "Try the land.", 2200); }
-  else if (W.towns.length >= MAX_TOWNS) setHint("That is enough towns.", "", 2200);
+  else if (W.towns.length >= MAX_TOWNS) setHint("That is enough towns.", "Tap one to put it out.", 2200);
+  else setHint("Too close to another town.", "", 2200);
 }
 canvas.addEventListener("pointerdown", e => {
   if (G || !e.isPrimary) return;
@@ -1203,6 +1206,7 @@ canvas.addEventListener("contextmenu", e => e.preventDefault());
 
 // ---- keys: arrows move a cursor, Enter acts, X held cuts, M carries a town ------------------------------------------------------
 const cursor = $("cursor");
+function putDown() { const i = S.key.carry; S.key.carry = -1; if (S.sim.burst) S.sim.burst(i); else S.world.launch(i, Math.round(S.world.count * RULE.burst)); say("Town put down."); }
 function showCursor() {
   const k = S.key; k.on = true; cursor.hidden = false; const [x, y] = cellToCss(k.x, k.y);
   cursor.style.transform = `translate(${x}px, ${y}px)`; cursor.classList.toggle("knife", k.knife); cursor.classList.toggle("carry", k.carry >= 0);
@@ -1217,12 +1221,12 @@ canvas.addEventListener("keydown", e => {
     else if (k.knife) { W.cutLine(ox, oy, k.x, k.y); S.cutDirty = true; k.cut = true; }
     showCursor(); wake();
   } else if (name === "Enter" || name === " ") {
-    e.preventDefault(); if (k.carry >= 0) { k.carry = -1; say("Town put down."); } else { const [px, py] = cellToCss(k.x, k.y); ping(px, py, 1); actAt(k.x, k.y, px, py); }
+    e.preventDefault(); if (k.carry >= 0) putDown(); else { const [px, py] = cellToCss(k.x, k.y); ping(px, py, 1); actAt(k.x, k.y, px, py); }
     showCursor(); wake();
   } else if (name === "x") { e.preventDefault(); k.knife = true; showCursor(); }
   else if (name === "m") {
     e.preventDefault();
-    if (k.carry >= 0) { k.carry = -1; say("Town put down."); }
+    if (k.carry >= 0) putDown();
     else { const i = W.townAt(k.x, k.y, 12); if (i >= 0) { k.carry = i; const t = W.towns[i]; k.x = t.x; k.y = t.y; say("Town picked up. Arrow keys move it, M puts it down."); } else say("No town here to pick up."); }
     showCursor();
   } else if (name === "Escape") { k.carry = -1; k.knife = false; showCursor(); }
@@ -1231,13 +1235,16 @@ canvas.addEventListener("keyup", e => { if (e.key.toLowerCase() === "x") { S.key
 canvas.addEventListener("blur", () => { cursor.hidden = true; S.key.on = false; S.key.knife = false; S.key.carry = -1; });
 canvas.addEventListener("focus", () => { if (S.key.on) showCursor(); });
 function wake() { S.awake = 120; }
+// The graphics chip can drop the picture. The towns stay; the roads grow again from them.
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); stop(); S.lost = true; });
+canvas.addEventListener("webglcontextrestored", () => { S.lost = false; S.sim = null; R = createRenderer(canvas); R.resize(S.cssW, S.cssH, S.dpr); buildWorld(S.layout, true); if (!document.hidden) start(); });
 
 // ---- buttons ---------------------------------------------------------------------------------------------------------------
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
 function setPaused(p) {
   S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause");
   pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12");
-  if (!p) { last = performance.now(); } sound.pause(p);
+  if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p);
 }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
 function fadeTo(then) { S.fadeGoal = 0; setTimeout(() => { then(); S.fadeGoal = 1; }, 520); }
@@ -1258,7 +1265,7 @@ const sheet = $("sheet");
 $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close());
 sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 const soundBtn = $("sound");
-soundBtn.addEventListener("click", () => { S.sound = !S.sound; soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
 soundBtn.setAttribute("aria-label", "Sound off. Turn on");
 
 // ---- sound: a hum that thickens as towns join, a soft note for each new join -------------------------------------------------
@@ -1316,8 +1323,7 @@ function boot() {
   new ResizeObserver(resize).observe(canvas);
   const r = canvas.getBoundingClientRect(); S.cssW = r.width; S.cssH = r.height; S.dpr = dprFor(); R.resize(S.cssW, S.cssH, S.dpr);
   buildWorld("country", false);
-  if (reduced) { setPaused(true); setHint("Tap to light a town.", "Press Play to let the roads move."); }
-  setHint("Tap to light a town.");
+  setHint("Tap to light a town."); if (reduced) setPaused(true);
   S.fade = 0; S.fadeGoal = 1; S.clock = 3;
   draw(); start();
   window.nightRoads = {S, sim: () => S.sim};
