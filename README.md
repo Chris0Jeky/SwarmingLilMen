@@ -314,10 +314,15 @@ effects see [`docs/PARAMETER_GUIDE.md`](docs/PARAMETER_GUIDE.md).
 
 For quick prototyping, demonstrations, and learning, we provide standalone browser-based implementations:
 
-The ten studies are independent browser implementations. Native foundations cover boids,
+These studies are independent browser implementations. Native foundations cover boids,
 Vicsek, bounded ant foraging, the global/noiseless Firefly subset and periodic Gray–Scott fields;
 shared names do not imply matching controls or trajectories. Avalanche Lab, Ecogenesis, Particle
 Swarm Optimization, Crossing crowds and Phantom jam remain browser-only. See the [integration map](docs/SIMULATION_CATALOG.md).
+
+### [Fireflies](js-demos/fireflies/)
+
+Hundreds of fireflies in the trees along a dark river, each on its own beat. Show them one with a lamp and they keep
+it. The clocks nudge each other after Winfree (1967).
 
 ### [Firefly Synchrony](js-demos/firefly-synchrony/)
 
@@ -424,6 +429,7 @@ SwarmingLilMen/
 │   ├── boids-basic/        # Interactive boids simulation
 │   ├── self-propelled-particles/  # Vicsek model (phase transitions)
 │   ├── ant-colony-optimization/   # ACO pathfinding (stigmergy)
+│   ├── fireflies/         # Fireflies that find one beat (browser-only)
 │   ├── firefly-synchrony/  # Phase-coupled oscillators
 │   ├── turing-morphogenesis/ # Independent Gray–Scott demo; periodic native subset available
 │   ├── avalanche-lab/     # Integer sandpiles (browser-only)

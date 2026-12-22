@@ -102,11 +102,11 @@
       "blurb": "Simple interactions that settle into rhythms, cascades and shapes.",
       "demos": [
         {
-          "path": "js-demos/firefly-synchrony/index.html",
-          "name": "Firefly synchrony",
-          "source": "Kuramoto–Sakaguchi oscillators",
-          "what": "Flashing oscillators nudge each other's phase until they flash together, or fail to.",
-          "try": "Pick a scenario preset, change the coupling topology, double-click to disturb a region.",
+          "path": "js-demos/fireflies/index.html",
+          "name": "Fireflies",
+          "source": "Clocks that nudge each other, Winfree, 1967",
+          "what": "A dark river, and hundreds of fireflies in the trees. Each flashes to its own beat, about once a second.",
+          "try": "Tap a tree about once a second until they take up your beat. Then look at the water.",
           "sim": "fireflies"
         },
         {
@@ -124,6 +124,14 @@
           "what": "Two diffusing chemicals react and form spots, stripes and dividing blobs.",
           "try": "Drag on the field to inject chemical B. Double-click to seed a ring.",
           "sim": "reaction"
+        },
+        {
+          "path": "js-demos/firefly-synchrony/index.html",
+          "name": "Firefly lab",
+          "source": "Kuramoto–Sakaguchi oscillators",
+          "what": "The same idea as a workbench: flashing oscillators nudge each other's phase until they flash together, or fail to.",
+          "try": "Pick a scenario preset, change the coupling topology, double-click to disturb a region.",
+          "sim": "fireflies"
         }
       ],
       "look": "deep",
