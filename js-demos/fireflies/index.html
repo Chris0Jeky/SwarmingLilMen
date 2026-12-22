@@ -70,7 +70,7 @@ canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -3
 </style>
 </head>
 <body>
-<canvas id="world" tabindex="0" role="application" aria-label="Trees along a dark river, full of fireflies. Enter shows a lamp in a tree, left and right choose the tree, F follows one firefly, Space pauses."></canvas>
+<canvas id="world" tabindex="0" role="application" aria-label="Trees along a dark river, full of fireflies. Enter shines a lamp in a tree, left and right choose the tree, F follows one firefly, Space pauses."></canvas>
 <canvas id="ring" aria-hidden="true" hidden></canvas>
 <div class="veil"></div>
 <a class="back" href="../index.html">SwarmingLilMen</a>
@@ -82,7 +82,7 @@ canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -3
 </div>
 <div class="hint" id="hint" aria-hidden="true"><p id="hint1">Tap a tree. They answer.</p><p id="hint2"></p></div>
 <div class="row">
-  <button class="pill main" id="lamp" type="button">Show the lamp</button>
+  <button class="pill main" id="lamp" type="button">Shine</button>
   <button class="pill" id="follow" type="button">Follow one</button>
   <button class="pill" id="how" type="button">How it works</button>
 </div>
@@ -131,7 +131,7 @@ function createBank({half = 12, count = 700, seed = "river"} = {}) {
     let pick = rand() * whole, t = 0; while (t < trees.length - 1 && pick > area[t]) { pick -= area[t]; t++; }
     const {clumps} = trees[t]; let c = 0; while (c < clumps.length - 1 && pick > clumps[c].r * clumps[c].r) { pick -= clumps[c].r * clumps[c].r; c++; }
     const a = rand() * 6.2832, q = Math.sqrt(rand()) * clumps[c].r * 1.02; tree[i] = t; x[i] = clumps[c].x + Math.cos(a) * q; y[i] = Math.max(.5, clumps[c].y + Math.sin(a) * q * .85);
-    clock[i] = rand(); beat[i] = FIREFLY.beat * (1 + FIREFLY.spread * (rand() + rand() + rand() - 1.5) * 2); pace[i] = 1 / beat[i]; since[i] = 9;
+    clock[i] = rand(); beat[i] = FIREFLY.beat * (1 + FIREFLY.spread * (rand() + rand() + rand() - 1.5) * 2); pace[i] = 1 / beat[i]; since[i] = clock[i] * beat[i];
   }
   // They sit still, so who watches whom is worked out once: each picks up to MOST lights from those within sight.
   for (let i = 0; i < count; i++) watchers.push([]);
@@ -146,7 +146,7 @@ function createBank({half = 12, count = 700, seed = "river"} = {}) {
     n: count, half, trees, x, y, tree, clock, beat, since, links, start, watch, lit, time: 0, together: 0, share: 0, phase: 0,
     /** A lamp shown once. Near it clocks jump most of the way to a flash, far off only a little. Gives how many were moved most of the way. */
     lamp(px, py) { let k = 0; for (let i = 0; i < count; i++) { const d = ((x[i] - px) ** 2 + (y[i] - py) ** 2) * (1 / (FIREFLY.lamp * FIREFLY.lamp)), s = FIREFLY.faint + (.92 - FIREFLY.faint) * Math.exp(-d); if (s > .5) k++; nudge(i, -turn(clock[i]) * s); } return k; },
-    scatter() { for (let i = 0; i < count; i++) { clock[i] = rand(); since[i] = 9; } bank.measure(); },
+    scatter() { for (let i = 0; i < count; i++) { clock[i] = rand(); since[i] = clock[i] * beat[i]; } bank.measure(); },
     step() {
       bank.time += STEP; lit.length = 0;
       for (let i = 0; i < count; i++) { since[i] += STEP; clock[i] += STEP * pace[i]; if (clock[i] >= 1) { clock[i] -= 1; since[i] = 0; lit.push(i); pace[i] = 1 / (beat[i] * (1 + FIREFLY.wobble * (rand() + rand() - 1) * 2)); } }
@@ -220,7 +220,7 @@ void main() {
 }`;
 const FLY = `#version 300 es
 precision highp float; layout(location = 0) in vec4 at; layout(location = 1) in vec4 tint; uniform vec2 mid, span; uniform float px; out vec2 q; out vec4 t; flat out vec2 d; flat out float m; ${CORNER}
-void main() { float size = max(.30, 7. / px); q = corner() * size; t = tint; m = px; d = vec2(cos(at.w), sin(at.w)); gl_Position = vec4((at.xy + q - mid) * (2. / span), 0., 1.); }`;
+void main() { float size = max(.30, 7. / px) * (tint.w > 1.05 ? 3. : 1.); q = corner() * size; t = tint; m = px; d = vec2(cos(at.w), sin(at.w)); gl_Position = vec4((at.xy + q - mid) * (2. / span), 0., 1.); }`;
 const SPARK = `#version 300 es
 precision highp float; in vec2 q; in vec4 t; flat in vec2 d; flat in float m; out vec4 o;
 void main() {
@@ -297,7 +297,7 @@ function createRenderer(target) {
       size(light, Math.max(32, Math.round(target.width * .125)), Math.max(32, Math.round(target.height * .125))); into(light); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); use(glow); gl.uniform1f(glow.u("big"), 1); gl.uniform1f(glow.u("gain"), .72 * (1 / GAIN));
       gl.bindVertexArray(flies.vao); gl.bindBuffer(gl.ARRAY_BUFFER, flies.data); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * 8); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n); gl.bindTexture(gl.TEXTURE_2D, light.tex); gl.generateMipmap(gl.TEXTURE_2D);
       size(stage, target.width, target.height); into(stage); gl.disable(gl.BLEND); use(scene, near, far, light); gl.uniform1i(scene.u("near"), 0); gl.uniform1i(scene.u("far"), 1); gl.uniform1i(scene.u("light"), 2); gl.uniform1f(scene.u("gain"), GAIN); gl.uniform1f(scene.u("time"), S.clock); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use(fly); gl.uniform1f(fly.u("px"), px); gl.bindVertexArray(flies.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, S.bank.n);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use(fly); gl.uniform1f(fly.u("px"), px); gl.bindVertexArray(flies.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
       gl.disable(gl.BLEND); into(null); use(water, stage, light); gl.uniform1i(water.u("scene"), 0); gl.uniform1i(water.u("light"), 1); gl.uniform1f(water.u("gain"), GAIN); gl.uniform1f(water.u("time"), S.clock); gl.uniform1f(water.u("all"), S.glow); gl.uniform1f(water.u("eye"), S.eye); gl.uniform1f(water.u("sunk"), Math.max(S.sunk, .52 * (1 - S.rise))); gl.uniform1f(water.u("dip"), 1 - S.dip);
       const b = beast(); gl.uniform4f(water.u("beast"), b.x, b.y, b.long, 1); gl.uniform4fv(water.u("rings"), rings()); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -318,7 +318,7 @@ function draw() {
   const B = S.bank; if (!B || !R || S.lost) return; let sum = 0, k = 0;
   for (let i = 0; i < B.n; i++) { const f = B.since[i] < 4 ? flash(B.since[i]) : 0, dim = .45 + .55 * (i * .618 % 1); sum += f; data[k] = B.x[i]; data[k + 1] = B.y[i]; data[k + 2] = .68; data[k + 3] = i * 2.4 % 6.28; data[k + 4] = .72; data[k + 5] = 1; data[k + 6] = .20; data[k + 7] = f * (i === S.follow ? 1.2 : dim); k += 8; }
   S.glow = sum * (1 / B.n); let n = B.n;
-  for (const l of S.lamps) { const t = S.clock - l.at; if (l.wet || t > 1.6) continue; const f = t < .06 ? t * 16.7 : Math.exp((.06 - t) * 3.4); data[k] = l.x; data[k + 1] = l.y; data[k + 2] = 4.6; data[k + 3] = 0; data[k + 4] = 1; data[k + 5] = .62; data[k + 6] = .24; data[k + 7] = f * (reduced ? .5 : .95); k += 8; n++; }
+  for (const l of S.lamps) { const t = S.clock - l.at; if (l.wet || t > 1.6) continue; const f = t < .06 ? t * 16.7 : Math.exp((.06 - t) * 3.4); data[k] = l.x; data[k + 1] = l.y; data[k + 2] = 4.6; data[k + 3] = 0; data[k + 4] = 1; data[k + 5] = .62; data[k + 6] = .24; data[k + 7] = f * (reduced ? 1.1 : 2.4); k += 8; n++; }
   R.draw(data, n); dial();
 }
 
@@ -367,9 +367,10 @@ function stuck() { if (S.lost || travel) return true; if (S.paused) { setHint("T
 const ripple = (x, y) => { S.lamps.push({x, y, wet: true, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); };
 /** Shows the lamp once, at a place in the trees. Never more than five times in three seconds: with the flashes that keeps the window below three a second. */
 function shine(x, y) {
-  if (stuck() || S.clock - S.lampAt < .6) return; const gap = S.clock - S.lampAt; S.lampAt = S.clock; S.lamps.push({x, y, wet: false, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); if (S.follow >= 0) S.dots.push({c: S.bank.clock[S.follow], at: S.clock, lamp: true}); S.bank.lamp(x, y); sound.lamp(); wake(); if (S.follow >= 0) return;
+  if (stuck() || S.clock - S.lampAt < .6) return; const gap = S.clock - S.lampAt; S.lampAt = S.clock; S.lamps.push({x, y, wet: false, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); if (S.follow >= 0) S.dots.push({c: S.bank.clock[S.follow], at: S.clock, lamp: true}); const near = S.bank.lamp(x, y); sound.lamp(); wake(); if (S.follow >= 0) return;
   S.gaps = gap < 3 ? [...S.gaps.slice(-2), gap] : []; const pace = S.gaps.length > 2 ? S.gaps.reduce((s, q) => s + q, 0) * (1 / 3) : 0;
-  if (S.told === "") { S.told = "tap"; setHint("They answered.", "Again, about once a second."); say("They answered. Again, about once a second."); }
+  if (near < 5 && S.told !== "all" && S.told !== "seen") { setHint("Too far from them.", "Tap a tree."); say("Too far from them. Tap a tree."); }
+  else if (S.told === "") { S.told = "tap"; setHint("They answered.", "Again, about once a second."); say("They answered. Again, about once a second."); }
   else if ((S.told === "tap" || S.told === "half") && pace) { if (pace < .8) setHint("A little slower.", "About once a second."); else if (pace > 1.45) setHint("A little faster.", "About once a second."); else if (S.told === "tap") setHint("That is the beat.", "Keep going."); }
 }
 canvas.addEventListener("pointerdown", e => {

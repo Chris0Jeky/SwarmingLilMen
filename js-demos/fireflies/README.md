@@ -16,12 +16,13 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL 2 
 - **What the page says** about the beat it has measured in the clocks on the screen: how many are on one beat, that more
   than half are, that all are, that they are losing it.
 - **The surprise** is drawn, not modelled.
-- **Controls:** tap a tree, or "Show the lamp". "Follow one" goes close to a single firefly and draws its clock, with a
-  dot for each flash it sees. Keyboard: Enter shows the lamp, left and right choose the tree, F follows one, Escape
+- **Controls:** tap a tree, or "Shine". "Follow one" goes close to a single firefly and draws its clock, with a
+  dot for each flash it sees. Keyboard: Enter shines the lamp, left and right choose the tree, F follows one, Escape
   goes back, Space pauses. Sound is off until you turn it on.
-- **Flashing light:** each firefly flashes about once a second and the lamp works at most once in 0.6 seconds, so that the
-  window as a whole stays below three flashes a second. This was reasoned from the numbers, not measured with a
-  photosensitivity tool.
+- **Flashing light:** each firefly flashes about once a second and the lamp works at most once in 0.6 seconds. Measured
+  in Chrome over ten seconds at 390 and 1280 pixels, with all on one beat and the lamp as fast as it goes, no part of the
+  window made more than 2.5 flashes in a second (a flash being a rise and fall of a tenth in relative luminance, as in
+  WCAG 2.3.1, whose limit is three). It has not been through a dedicated photosensitivity tool.
 - **Reduced motion:** the page opens paused, flashes are dimmer and fade more slowly, and views change at once.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own and check what the page
