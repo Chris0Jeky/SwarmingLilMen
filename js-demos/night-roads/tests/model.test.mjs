@@ -27,7 +27,7 @@ function loneliest(w) {
   return {at: best, away: bd};
 }
 
-test("the same seed gives the same run, another seed does not, and starting again returns to the start", () => {
+test("the same seed gives the same run, another seed does not, and building it again returns to the same start", () => {
   const [a, b, c] = ["one", "one", "two"].map(seed => run(createWorld({seed, w: 200, h: 160}), 6));
   assert.deepEqual([...a.trail()], [...b.trail()]); assert.deepEqual([...a.ax.subarray(0, a.count)], [...b.ax.subarray(0, b.count)]);
   assert.notDeepEqual([...a.trail()], [...c.trail()]);
@@ -117,6 +117,13 @@ test("after a cut across the only road the towns are joined again within 30 seco
     const took = untilJoined(world, 30); assert.ok(took <= 30, `${seed}: not joined again 30 s after the cut`);
     run(world, 23); let storm = 0; for (let k = 0; k < world.cut.length; k++) storm += world.cut[k]; assert.equal(storm, 0, "the storm has not healed after 22 s");
   }
+});
+
+test("a storm is still there after 21 seconds and gone after 22 and a bit", () => {
+  const world = createWorld({seed: "heal", w: 256, h: 160}); world.cutLine(150, 60, 200, 90);
+  const left = () => { let c = 0; for (let k = 0; k < world.cut.length; k++) if (world.cut[k] > 0) c++; return c; };
+  const whole = left(); assert.ok(whole > 100); run(world, 21); assert.equal(left(), whole, "healed early"); assert.ok(world.cutting);
+  run(world, 1.2); assert.equal(left(), 0, "not healed after 22 s"); assert.equal(world.cutting, 0);
 });
 
 test("a cut across the whole width heals and the towns join again afterwards", () => {

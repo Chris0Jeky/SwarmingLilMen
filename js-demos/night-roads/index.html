@@ -20,7 +20,7 @@ body { position: fixed; inset: 0 }
 canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline: none; background: var(--night) }
 a, button { -webkit-tap-highlight-color: transparent }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
-canvas#world:focus-visible { outline-offset: -4px; border-radius: 0 }
+canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
 .veil { position: absolute; inset: 0; pointer-events: none; background:
   linear-gradient(to bottom, rgba(3, 5, 12, .62), rgba(3, 5, 12, 0) 22%),
   linear-gradient(to top, rgba(3, 5, 12, .78), rgba(3, 5, 12, 0) 34%) }
@@ -96,7 +96,7 @@ dialog .pill { margin-top: .4rem }
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
   <p>Thousands of blind agents. Each reads the trail ahead at three points, turns toward the strongest, steps and leaves trail. Trail spreads and fades. A lit town adds trail round itself, like food, and some agents leave it facing another town. Sea and storms are walls.</p>
-  <p>Nobody told an agent about roads. They are where many agents happen to follow each other. A cut heals in 22 seconds and the towns are joined again within 30 seconds. A new town is joined within 20 seconds. The tests check these times.</p>
+  <p>Nobody told an agent about roads. They are where many agents happen to follow each other. A cut heals in 22 seconds. In the tests the towns are joined again within 30 seconds, and a new town on the same land within 20 seconds. A slow device takes longer.</p>
   <h3>What is simplified</h3>
   <p>The glow is paint over the same agents. Towns are placed by hand. Tokyo puts ten cities (eleven on a phone) roughly where they lie, with the bay as a wall. It is not the rail map. The rail experiment by Tero and others (below) used a different model, of flow through tubes. This one is simpler. On a graphics card the same rules run on a finer grid, so it is not step for step the version the tests run.</p>
   <h3>Sources</h3>
@@ -1042,6 +1042,7 @@ function resize() {
   const r = canvas.getBoundingClientRect(); S.cssW = Math.max(2, r.width); S.cssH = Math.max(2, r.height);
   S.dpr = dprFor(); R.resize(S.cssW, S.cssH, S.dpr);
   if (!S.world) return;
+  letGo();                                               // a stroke or a carried town ends here: the ground under it is about to move
   const [w, h] = dimsFor(S.cssW, S.cssH), ratio = (w / h) / (S.world.w / S.world.h);
   if (ratio > 1.14 || ratio < .88) buildWorld(S.layout, true); else applyMap();
   syncLabels(true); draw();
@@ -1103,6 +1104,7 @@ function frame(now) {
   S.frames++; if (S.awake > 0) S.awake--;
   const idle = S.paused && !S.awake && S.vt.every(v => v.lit === v.goal) && S.slime === S.slimeGoal && S.fade === S.fadeGoal && !S.world.cutting;
   if (idle) { last = now; return; }
+  const storm = S.world.cutting;                         // the step that heals the last of a storm must still be shown to the graphics card
   if (!S.paused) {
     acc += dt; let n = 0; const most = S.quality > 2 ? 1 : 2;
     while (acc >= 1 / TICK_HZ && n < most) { acc -= 1 / TICK_HZ; n++; }
@@ -1112,7 +1114,7 @@ function frame(now) {
   }
   S.slime += Math.sign(S.slimeGoal - S.slime) * Math.min(Math.abs(S.slimeGoal - S.slime), dt / (reduced ? 1.4 : 3.2));
   S.fade += Math.sign(S.fadeGoal - S.fade) * Math.min(Math.abs(S.fadeGoal - S.fade), dt / .5);
-  if (S.world.cutting || S.cutDirty) { S.sim.fieldChanged(); S.cutDirty = false; }
+  if (storm || S.world.cutting || S.cutDirty) { S.sim.fieldChanged(); S.cutDirty = false; }
   if (S.clock - statsAt > .5 || statsAt > S.clock) { statsAt = S.clock; readStats(); }
   if (!reduced) planes(dt);
   syncTowns(dt);                                        // new towns light up, old ones go out
@@ -1161,9 +1163,11 @@ function nextHint(kind) {
 
 // ---- touching --------------------------------------------------------------------------------------------------------------
 let G = null;
+function letGo() { G = null; Object.assign(S.key, {on: false, knife: false, cut: false, carry: -1}); $("cursor").hidden = true; }
 const cellPxCss = () => S.cssW / (S.world.w * S.map[0]);
 function pointAt(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 function ping(px, py, s = 1) { S.ping = {x: px, y: py, t0: performance.now(), s}; }
+function tell(a, b = "") { setHint(a, b, 2600); say(`${a} ${b}`.trim()); }
 function actAt(cx, cy, px, py) {
   const W = S.world, i = W.townAt(cx, cy, Math.max(5, 26 / cellPxCss()));
   if (i >= 0) { W.putOut(i); sound.out(); say("Town put out."); return; }
@@ -1171,13 +1175,14 @@ function actAt(cx, cy, px, py) {
   if (k >= 0) {
     if (S.sim.burst) S.sim.burst(k);
     S.lit++; sound.light(); say(`Town lit. ${W.towns.length} towns.`);
-    nextHint("lit"); if (S.lit >= 5) nextHint("five");
-  } else if (!W.onLand(cx, cy)) { setHint("That is the sea.", "Try the land.", 2200); }
-  else if (W.towns.length >= MAX_TOWNS) setHint("That is enough towns.", "Tap one to put it out.", 2200);
-  else setHint("Too close to another town.", "", 2200);
+    if (!W.mainland(cx, cy) && S.layout === "country") tell("That is an island.", "No road can cross the sea to it.");
+    else { nextHint("lit"); if (S.lit >= 5) nextHint("five"); }
+  } else if (!W.onLand(cx, cy)) tell("That is the sea.", "Try the land.");
+  else if (W.towns.length >= MAX_TOWNS) tell("That is enough towns.", "Tap one to put it out.");
+  else tell("Too close to another town.");
 }
 canvas.addEventListener("pointerdown", e => {
-  if (G || !e.isPrimary) return;
+  if (G || S.busy || !e.isPrimary) return;
   canvas.setPointerCapture(e.pointerId); const [px, py] = pointAt(e), [cx, cy] = cssToCell(px, py);
   G = {id: e.pointerId, sx: px, sy: py, lx: cx, ly: cy, moved: false, mode: "", town: S.world.townAt(cx, cy, Math.max(5, 26 / cellPxCss()))};
   ping(px, py, 1); S.key.on = false; $("cursor").hidden = true; wake();
@@ -1185,7 +1190,7 @@ canvas.addEventListener("pointerdown", e => {
 canvas.addEventListener("pointermove", e => {
   if (!G || e.pointerId !== G.id) return;
   const [px, py] = pointAt(e), [cx, cy] = cssToCell(px, py);
-  if (!G.moved && Math.hypot(px - G.sx, py - G.sy) > 9) { G.moved = true; G.mode = G.town >= 0 ? "drag" : "cut"; if (G.mode === "cut") { S.world.cutLine(G.lx, G.ly, cx, cy); S.cutDirty = true; } }
+  if (!G.moved && Math.hypot(px - G.sx, py - G.sy) > 9) { G.moved = true; G.mode = G.town >= 0 ? "drag" : "cut"; if (G.mode === "drag") S.world.moveTown(G.town, cx, cy); else { S.world.cutLine(G.lx, G.ly, cx, cy); S.cutDirty = true; } }
   else if (G.moved) {
     if (G.mode === "drag") S.world.moveTown(G.town, cx, cy); else { S.world.cutLine(G.lx, G.ly, cx, cy); S.cutDirty = true; }
     G.lx = cx; G.ly = cy;
@@ -1212,6 +1217,7 @@ function showCursor() {
   cursor.style.transform = `translate(${x}px, ${y}px)`; cursor.classList.toggle("knife", k.knife); cursor.classList.toggle("carry", k.carry >= 0);
 }
 canvas.addEventListener("keydown", e => {
+  if (S.busy || S.lost) return;
   const k = S.key, W = S.world, name = e.key.length === 1 ? e.key.toLowerCase() : e.key, dirs = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
   if (!k.on && (dirs[name] || name === "Enter" || name === " ")) { k.x = W.w / 2; k.y = W.h / 2; }
   if (dirs[name]) {
@@ -1237,7 +1243,7 @@ canvas.addEventListener("focus", () => { if (S.key.on) showCursor(); });
 function wake() { S.awake = 120; }
 // The graphics chip can drop the picture. The towns stay; the roads grow again from them.
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); stop(); S.lost = true; });
-canvas.addEventListener("webglcontextrestored", () => { S.lost = false; S.sim = null; R = createRenderer(canvas); R.resize(S.cssW, S.cssH, S.dpr); buildWorld(S.layout, true); if (!document.hidden) start(); });
+canvas.addEventListener("webglcontextrestored", () => { S.lost = false; S.sim = null; R = createRenderer(canvas); R.resize(S.cssW, S.cssH, S.dpr); buildWorld(S.layout, true); wake(); if (!document.hidden) start(); });
 
 // ---- buttons ---------------------------------------------------------------------------------------------------------------
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
@@ -1247,8 +1253,9 @@ function setPaused(p) {
   if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p);
 }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
-function fadeTo(then) { S.fadeGoal = 0; setTimeout(() => { then(); S.fadeGoal = 1; }, 520); }
-$("again").addEventListener("click", () => fadeTo(() => { S.vt.length = 0; S.lit = 0; S.cuts = 0; S.hintStep = 0; buildWorld(S.layout, false); S.prevBiggest = 0; setHint("Tap to light a town."); say("Started again."); }));
+/** Fade out, change the scene, fade in. Nothing else is taken meanwhile: it would be lost with the old scene. */
+function fadeTo(then) { S.busy = true; letGo(); S.fadeGoal = 0; setTimeout(() => { if (!S.lost) then(); S.busy = false; S.fadeGoal = 1; }, 520); }
+$("again").addEventListener("click", () => S.busy || S.lost || fadeTo(() => { S.vt.length = 0; S.lit = 0; S.cuts = 0; S.hintStep = 0; buildWorld(S.layout, false); S.prevBiggest = 0; setHint("Tap to light a town."); say("Started again."); }));
 const revealBtn = $("reveal");
 revealBtn.addEventListener("click", () => {
   S.slimeGoal = S.slimeGoal ? 0 : 1; revealBtn.textContent = S.slimeGoal ? "Back to night" : "Show who built it"; revealBtn.classList.remove("nudge"); sound.reveal(S.slimeGoal);
@@ -1258,6 +1265,7 @@ revealBtn.addEventListener("click", () => {
 });
 const tokyoBtn = $("tokyo"), sub = $("sub");
 tokyoBtn.addEventListener("click", () => {
+  if (S.busy || S.lost) return;
   const on = tokyoBtn.getAttribute("aria-pressed") !== "true"; tokyoBtn.setAttribute("aria-pressed", String(on)); tokyoBtn.textContent = on ? "Country" : "Tokyo"; tokyoBtn.setAttribute("aria-label", on ? "Back to the country" : "Tokyo");
   fadeTo(() => { S.vt.length = 0; buildWorld(on ? "tokyo" : "country", false); S.prevBiggest = 0; sub.textContent = on ? "Hand placed, roughly. Not the rail map." : "Nobody planned these."; setHint(on ? "Round Tokyo Bay." : "Tap to light a town.", "", on ? 4000 : 0); say(on ? `Tokyo. ${S.world.towns.length} towns, placed by hand, with the bay as a wall.` : "Back to the country."); });
 });
@@ -1319,7 +1327,7 @@ const sound = (() => {
 
 // ---- starting --------------------------------------------------------------------------------------------------------------
 function boot() {
-  if (!R) { $("nogl").hidden = false; return; }
+  if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; return; }
   new ResizeObserver(resize).observe(canvas);
   const r = canvas.getBoundingClientRect(); S.cssW = r.width; S.cssH = r.height; S.dpr = dprFor(); R.resize(S.cssW, S.cssH, S.dpr);
   buildWorld("country", false);
