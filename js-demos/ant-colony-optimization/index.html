@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Night market: ants find the short way by scent · SwarmingLilMen</title>
-<meta name="description" content="An ant colony at a night market. Draw a wall across their trail and watch the colony find another way by scent alone.">
+<meta name="description" content="An ant colony at a night market. Draw a wall across their trail and watch the colony find another way by scent.">
 <meta name="theme-color" content="#0b0705">
 <style>
 @font-face { font-family: "National Park"; src: url("../type/national-park.woff2") format("woff2"); font-weight: 200 800; font-display: swap }
@@ -58,7 +58,7 @@ dialog button.close { min-height: 44px; padding: 0 1.3rem; border: 0; border-rad
 </style>
 </head>
 <body>
-<canvas id="stage" tabindex="0" aria-label="A desert floor at night, seen from above. Ants carry fruit to a nest along a glowing trail. Draw a wall across the trail with a finger or the pointer; with the keyboard, move the ring with the arrow keys, press Enter to start and stop drawing, and Space to tap."></canvas>
+<canvas id="stage" tabindex="0" role="application" aria-label="A desert floor at night, seen from above. Ants carry fruit to a nest along a glowing trail. Draw a wall across the trail with a finger or the pointer; with the keyboard, move the ring with the arrow keys, press Enter to start and stop drawing, and Space to tap."></canvas>
 <div class="ui">
   <div class="top">
     <div>
@@ -86,7 +86,7 @@ dialog button.close { min-height: 44px; padding: 0 1.3rem; border: 0; border-rad
 <dialog id="sheet" aria-labelledby="sheet-title">
   <h2 id="sheet-title">How it works</h2>
   <p>Each ant feels the scent just ahead and turns toward it with a chance that grows with its strength, so a few stray. Seekers follow the scent carriers leave. Carriers follow the scent seekers leave. Scent evaporates.</p>
-  <p>Nobody holds a map. The one cheat is gentle: a carrier leans slightly toward home, as an ant counting its steps might. Without it, about an eighth as much food arrived after a wall.</p>
+  <p>Nobody holds a map. The one cheat: ants heading home lean roughly toward it, as ants that count their steps can. Without that lean, about an eighth as much food arrived after a wall.</p>
   <p>Lift a wall after a long detour and the short way has no scent, so ants rarely try it. The page measures real trips against the shortest open way before it says so. "Let the scent fade" makes scent evaporate <span id="fade-times">60</span> times faster for <span id="fade-secs">30</span> seconds.</p>
   <p>Simplified: a flat floor, scent on a grid, ants that pass through each other, rules tuned by eye.</p>
   <p class="src">Deneubourg et al., Journal of Insect Behavior, 1990. Goss et al., "Self-organized shortcuts in the Argentine ant", Naturwissenschaften, 1989. Dorigo, Maniezzo, Colorni, "Ant System: optimization by a colony of cooperating agents", IEEE Trans. Systems, Man, and Cybernetics B, 1996.</p>
@@ -515,8 +515,10 @@ const canvas = $("stage"), note = $("note"), live = $("live"), sheet = $("sheet"
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 const gl = canvas.getContext("webgl2", {antialias: false, alpha: false, powerPreference: "high-performance"});
 $("fade-times").textContent = ANT.fadeBy; $("fade-secs").textContent = FADE;
+/** Without WebGL 2 there is only the text: nothing behind it can be reached with Tab. */
+function noPicture() { document.body.classList.add("nogl"); canvas.hidden = true; document.querySelector(".ui").hidden = true; }
 if (!gl) {
-  document.body.classList.add("nogl");
+  noPicture();
   $("words-text").textContent = "This page draws with WebGL 2, and your browser or device does not offer it here. Another browser may. In short: a colony of ants carries fruit home along a glowing trail of scent, you draw a wall across it, and the ants find another way.";
 }
 
@@ -858,7 +860,7 @@ function prepare() {
   try {
     progs = {ground: build(GROUND_VS, GROUND_FS), ant: build(ANT_VS, ANT_FS), blob: build(BLOB_VS, BLOB_FS), grass: build(GRASS_VS, GRASS_FS), fx: build(FX_VS, FX_FS)};
   } catch (e) {
-    document.body.classList.add("nogl");
+    noPicture();
     $("words-text").textContent = "This page draws with WebGL 2, and something in your graphics setup would not run it here. Another browser may. In short: a colony of ants carries fruit home along a glowing trail of scent, you draw a wall across it, and the ants find another way.";
     progs = null; return;
   }
@@ -898,7 +900,7 @@ function freshColony() {
   colony.warm(76);
   for (const f of lay.later) colony.fruit(f.kind, f.x, f.y, f.amount);
   for (let n = 0; n < (still.matches ? 40 : 4) * 30; n++) colony.step();
-  rocks = []; fx = []; pen = null; phase = "none"; deliveredSeen = colony.delivered; drewOnce = false;
+  rocks = []; fx = []; pen = null; down = null; cursor.on = false; phase = "none"; checkAt = 0; deliveredSeen = colony.delivered; drewOnce = false;
   for (const s of colony.stones) rocks.push({x: s.x, y: s.y, r: s.r, seed: hashSeed(s.x + s.y * 5.3), born: -9, die: 0, rot: hashSeed(s.x * 2.1) * 6.28, stroke: 0, lamp: !!s.lamp});
   makeGrass(lay);
   fit(true);
@@ -934,7 +936,10 @@ function fit(force) {
   canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
   if (!colony) return;
   const size = worldFor(W, H);
-  if (Math.abs(size.w / colony.w - 1) > .14 || Math.abs(size.h / colony.h - 1) > .14) { colony.resample(size.w, size.h); wantAnts = antsFor(size.w, size.h); colony.setActive(Math.min(colony.active, wantAnts)); rocks = rocks.filter(q => q.stroke === 0 || colony.strokes.some(s => s.id === q.stroke)); syncRocks(); makeGrass({foods: colony.foods, later: [], lamp: colony.stones[0]}); scentFor = [0, 0]; }
+  if (Math.abs(size.w / colony.w - 1) > .14 || Math.abs(size.h / colony.h - 1) > .14) {
+    if (pen) endStroke(); down = null;                         // a line being drawn ends here: its last point is about to move
+    cursor.x *= size.w / colony.w; cursor.y *= size.h / colony.h;
+    colony.resample(size.w, size.h); wantAnts = antsFor(size.w, size.h); colony.setActive(Math.min(colony.active, wantAnts)); rocks = rocks.filter(q => q.stroke === 0 || colony.strokes.some(s => s.id === q.stroke)); syncRocks(); makeGrass({foods: colony.foods, later: [], lamp: colony.stones[0]}); scentFor = [0, 0]; }
   // The world fills the window edge to edge: it is scaled to cover, and the little that overhangs is cropped.
   cell = Math.max(W / colony.w, H / colony.h);
   offX = (W - colony.w * cell) / 2; offY = (H - colony.h * cell) / 2;
@@ -978,15 +983,14 @@ function moveStroke(p) {
 }
 function endStroke() {
   if (!pen) return;
-  const first = !drewOnce; drewOnce = true; pen = null;
+  const first = !drewOnce; drewOnce = true; pen = null; watchAgain();
   if (first) { setNote("Tap a wall to lift it. Tap bare ground for a crumb.", 9000); say("Wall placed. The ants will look for a way round."); }
-  phase = phase === "locked" ? "none" : phase; if (phase === "none") hideActions();
   dirty = true;
 }
 function liftStroke(id, announce = true) {
   const now = clockNow();
   for (const q of rocks) if (q.stroke === id && q.die === 0) { q.die = now; }
-  colony.lift(id);
+  colony.lift(id); watchAgain();
   setTimeout(() => { rocks = rocks.filter(q => !(q.stroke === id && q.die > 0)); dirty = true; }, 600);
   if (announce) say("Wall lifted.");
   dirty = true;
@@ -994,8 +998,8 @@ function liftStroke(id, announce = true) {
 function tapAt(p) {
   const id = colony.strokeAt(p.x, p.y, 1.6);
   if (id >= 0) { fx.push({x: p.x, y: p.y, r0: .5, r1: 4, t0: clockNow(), dur: .5, kind: 0, a: 1}); liftStroke(id); }
-  else if (colony.crumb(p.x, p.y) >= 0) { fx.push({x: p.x, y: p.y, r0: .4, r1: 3.4, t0: clockNow(), dur: .6, kind: 0, a: 1}, {x: p.x, y: p.y, r0: 1.4, r1: 2.2, t0: clockNow(), dur: .5, kind: 1, a: 1}); }
-  else fx.push({x: p.x, y: p.y, r0: .3, r1: 1.6, t0: clockNow(), dur: .35, kind: 0, a: .5});
+  else if (colony.crumb(p.x, p.y) >= 0) { fx.push({x: p.x, y: p.y, r0: .4, r1: 3.4, t0: clockNow(), dur: .6, kind: 0, a: 1}, {x: p.x, y: p.y, r0: 1.4, r1: 2.2, t0: clockNow(), dur: .5, kind: 1, a: 1}); say("Crumb put down."); }
+  else { say("No room for a crumb here."); fx.push({x: p.x, y: p.y, r0: .3, r1: 1.6, t0: clockNow(), dur: .35, kind: 0, a: .5}); }
   dirty = true;
 }
 let down = null;
@@ -1018,19 +1022,39 @@ const release = e => {
 };
 canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release);
 
+// Where the keyboard ring is, in words, for anyone who cannot see it.
+let whereTimer = 0;
+function where() {
+  const px = cursor.x, py = cursor.y, f = colony.foods.find(q => q.amount > 0 && Math.hypot(px - q.x, py - q.y) < radiusOf(q.amount) + 1);
+  if (colony.strokeAt(px, py, 1.6) >= 0) return "On a wall.";
+  if (Math.hypot(px - colony.nest.x, py - colony.nest.y) < 3) return "On the nest.";
+  if (f) return `On a ${f.kind}.`;
+  let best = null, near = 1e9;
+  for (let j = 1; j < colony.h - 1; j++) for (let i = 1; i < colony.w - 1; i++) if (colony.fieldF[j * colony.w + i] > ANT.most * .35) { const d = Math.hypot(i + .5 - px, j + .5 - py); if (d < near) { near = d; best = [i + .5 - px, j + .5 - py]; } }
+  if (!best) return "Open ground. No strong trail yet.";
+  if (near < 1.6) return "On the trail.";
+  const [dx, dy] = best, across = Math.abs(dx) > Math.abs(dy), n = Math.max(1, Math.round(Math.abs(across ? dx : dy) / 1.4));
+  return `Open ground. The trail is ${n} ${n === 1 ? "step" : "steps"} ${across ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down")}.`;
+}
+/** Which way the first trail runs, so a line can be drawn across it. */
+function lay() {
+  const f = colony.foods.find(q => q.amount > 0); if (!f) return "";
+  const dx = f.x - colony.nest.x, dy = f.y - colony.nest.y;
+  return Math.abs(dx) > Math.abs(dy) ? `The trail runs from the nest on the ${dx > 0 ? "left" : "right"} to a ${f.kind} on the ${dx > 0 ? "right" : "left"}. Draw up or down to cross it.` : `The trail runs from the nest at the ${dy < 0 ? "bottom" : "top"} to a ${f.kind} at the ${dy < 0 ? "top" : "bottom"}. Draw left or right to cross it.`;
+}
 // Keys do what touch does: arrows move a ring, Space taps, Enter starts and stops drawing.
 canvas.addEventListener("keydown", e => {
   if (!colony) return;
   const step = e.shiftKey ? 4 : 1.4, move = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[e.key];
-  if (!cursor.on) { cursor = {on: true, x: colony.nest.x + (colony.foods[0] ? (colony.foods[0].x - colony.nest.x) * .5 : 10), y: colony.nest.y + (colony.foods[0] ? (colony.foods[0].y - colony.nest.y) * .5 : 0)}; dirty = true; if (move) { e.preventDefault(); return; } }
+  if (!cursor.on) { cursor = {on: true, x: colony.nest.x + (colony.foods[0] ? (colony.foods[0].x - colony.nest.x) * .5 : 10), y: colony.nest.y + (colony.foods[0] ? (colony.foods[0].y - colony.nest.y) * .5 : 0)}; dirty = true; if (move) { e.preventDefault(); say(`${where()} ${lay()}`); return; } }
   if (move) {
     e.preventDefault(); cursor.x = Math.max(1.5, Math.min(colony.w - 1.5, cursor.x + move[0])); cursor.y = Math.max(1.5, Math.min(colony.h - 1.5, cursor.y + move[1]));
-    if (pen) moveStroke(cursor); dirty = true;
+    if (pen) moveStroke(cursor); dirty = true; clearTimeout(whereTimer); whereTimer = setTimeout(() => say(where()), 350);
   } else if (e.key === "Enter") {
     e.preventDefault();
     if (pen) { endStroke(); say("Stopped drawing."); } else { startStroke(cursor); say("Drawing. Move with the arrow keys, press Enter to stop."); }
   } else if (e.key === " ") { e.preventDefault(); tapAt({x: cursor.x, y: cursor.y}); }
-  else if (e.key === "Escape") { if (pen) endStroke(); cursor.on = false; dirty = true; }
+  else if (e.key === "Escape") { if (pen) { const id = pen.id; endStroke(); liftStroke(id, false); say("Line cancelled."); } cursor.on = false; dirty = true; }
 });
 canvas.addEventListener("blur", () => { cursor.on = false; if (pen && !down) endStroke(); dirty = true; });
 
@@ -1042,15 +1066,18 @@ function setNote(text, quietAfter = 0, action = null) {
   if (action) { const b = document.createElement("button"); b.type = "button"; b.textContent = action; b.addEventListener("click", letFade); note.appendChild(b); }
   if (quietAfter) noteTimer = setTimeout(() => note.classList.add("quiet"), quietAfter);
 }
-function hideActions() { for (const b of note.querySelectorAll("button")) b.remove(); }
+/** The walls have changed, so whatever the note said about the last ones is over. */
+function watchAgain() { if (phase !== "none") { phase = "none"; note.classList.add("quiet"); for (const b of note.querySelectorAll("button")) b.remove(); } }
 function letFade() {
   if (!colony) return;
-  colony.fade(); phase = "fading"; setNote("The scent is fading. Watch for the short way.", 0); say("The scent is fading.");
+  colony.fade(); phase = "fading"; giveUpAt = colony.time + FADE + 75; setNote("The scent is fading. Watch for the short way.", 0); say("The scent is fading.");
 }
+let giveUpAt = 0;
 /** Once a second: has the colony kept the long way after a wall came up? The numbers come from the ants' own trips. */
 function watch() {
   const now = colony.time; if (now < checkAt) return; checkAt = now + 1;
   const r = colony.afterLift();
+  if (phase === "fading" && now > giveUpAt) watchAgain();       // they never settled on the short way: look afresh
   if (!r) { if (phase === "locked") { phase = "none"; } return; }
   if (r.long && phase === "none") { phase = "locked"; setNote("The short way is open again, but most ants keep to the long way round.", 0, "Let the scent fade"); say("The short way is open again, but most ants keep to the long way round. A button lets the scent fade."); }
   else if (r.short && (phase === "locked" || phase === "fading")) { phase = "found"; setNote("They found the short way again.", 8000); say("They found the short way again."); }
@@ -1181,7 +1208,7 @@ function frame(t) {
     watch();
     if (sound) sound.traffic(colony.rate(6));
     draw(owed / TICK);
-  } else if (dirty || fx.length) { draw(owed / TICK); }
+  } else if (dirty || fx.length) { scentAge = 0; draw(owed / TICK); }
   dirty = fx.length > 0 || cursor.on;
 }
 

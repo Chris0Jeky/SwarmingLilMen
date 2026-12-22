@@ -88,6 +88,7 @@ test("a brief fade is a real change: 60 times faster evaporation for 30 s, as th
   assert.equal(ANT.fadeBy, 60); assert.equal(FADE, 30);
   assert.ok(html.includes(`<span id="fade-times">${ANT.fadeBy}</span>`) && html.includes(`<span id="fade-secs">${FADE}</span>`), "the sheet has its numbers even before the script fills them");
   const c = run(plain("fade", {count: 200}), 40), before = c.fieldF.reduce((p, q) => p + q, 0);
+  c.fade(); assert.equal(c.fadeLeft, FADE, "the button's fade lasts as long as the page says");
   c.fade(10); assert.ok(c.fading); run(c, 10.2); assert.ok(!c.fading);
   const quick = c.fieldF.reduce((p, q) => p + q, 0);
   assert.ok(quick < before * .2, `${(quick / before * 100).toFixed(0)}% of the scent left after ten seconds of fading`);
@@ -189,6 +190,7 @@ test("a tap on bare ground puts down a crumb, a crumb is eaten, and none lands i
   const c = plain("crumb", {count: 300}); wall(c, 36, 10, 50);
   assert.equal(c.crumb(36, 30), -1, "not in a wall"); assert.equal(c.crumb(NEST.x, NEST.y), -1, "not in the nest"); assert.equal(c.crumb(FIG.x, FIG.y), -1, "not on a fruit");
   const k = c.crumb(20, 45); assert.ok(k >= 0 && c.foods[k].amount === FRUIT.crumb);
+  run(c, 60); assert.ok(c.foods[k].amount < FRUIT.crumb, "nobody ate the crumb");
   assert.equal(c.strokeAt(36, 30), c.strokes[0].id); assert.equal(c.strokeAt(10, 5), -1);
 });
 

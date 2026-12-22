@@ -79,7 +79,7 @@ Integer sandpiles with threshold cascades, dissipative sinks and exact mass acco
 **[Launch demo](./avalanche-lab/index.html)** · [Integration plan](./avalanche-lab/docs/IMPLEMENTATION_PLAN.md) · [Verification](./avalanche-lab/VERIFICATION.md)
 
 ### [Night market](./ant-colony-optimization/)
-An ant colony carrying fruit home at night by scent alone. Draw a wall across the trail and the ants find
+An ant colony carrying fruit home at night by scent. Draw a wall across the trail and the ants find
 a way round. Lift it again and most of them keep to the long way, because the short one has no scent, until
 you let the scent fade.
 

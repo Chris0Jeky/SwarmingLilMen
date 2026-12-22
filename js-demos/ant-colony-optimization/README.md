@@ -7,8 +7,8 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL2 a
 - **Model:** each ant feels the scent a little way ahead and turns toward it with a chance that grows
   with its strength (the choice function of Deneubourg et al., 1990). Two scents, one for the way to
   fruit and one for the way home, evaporate and spread over a grid. No ant holds a map. The one
-  cheat is a weak lean toward home on ants carrying a crumb, as if counting steps; the tests measure
-  what it adds. Ants walk round walls and are never inside one: they follow a wall they meet for a while,
+  cheat is a rough sense of where home is, as if counting steps: ants carrying a crumb, or giving up a
+  search, lean that way and turn that way at a wall. The tests measure what the lean adds. Ants walk round walls and are never inside one: they follow a wall they meet for a while,
   turn back from the edge of the floor, and a mark never weakens below half of what it started as.
 - **Before you arrive:** the colony has already run for 76 seconds with a calmer choice and slower
   evaporation, which make one straight trail. From the first frame on it uses the settings in `ANT`,
@@ -20,7 +20,7 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL2 a
   after which they find the short way again.
 - **Controls:** drag to draw a wall of pebbles, tap a wall to lift it, tap bare ground for a crumb.
   Keyboard: arrow keys move a ring (Shift for bigger steps), Enter starts and ends a line, Space taps,
-  Escape cancels. Buttons for sound, pause and starting again. Sound is off until you turn it on.
+  Escape takes back the line you are drawing. Buttons for sound, pause and starting again. Sound is off until you turn it on.
 - **Reduced motion:** the page opens paused on a colony that has already been walking, with a Play button.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own
