@@ -31,10 +31,10 @@
         },
         {
           "path": "js-demos/self-propelled-particles/index.html",
-          "name": "Self-propelled particles",
+          "name": "Marching locusts",
           "source": "Vicsek model, 1995",
-          "what": "Constant-speed particles copy their neighbours' heading, plus random noise.",
-          "try": "Raise the noise slider and watch the order parameter fall as alignment breaks up.",
+          "what": "Locusts on desert sand. Each one turns the way its neighbours are heading, with some error.",
+          "try": "Hold the sand to add more, until they set off one way though none of them leads.",
           "sim": "order"
         }
       ],

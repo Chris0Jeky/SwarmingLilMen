@@ -356,12 +356,9 @@ Cars on a ring road. One car too many, and a jam appears by itself and rolls bac
 A flock over a lake at dusk, held together by Reynolds' three rules. Take a rule away and see what it was for,
 then ride along with one bird and see the seven it copies.
 
-### [Self-Propelled Particles (Vicsek Model)](js-demos/self-propelled-particles/)
-An interactive demonstration of phase transitions in active matter:
-- 🔬 Watch order-disorder phase transitions in real-time
-- 📊 Live order parameter tracking (measure of collective alignment)
-- 🎨 Multiple visualization modes (arrows, trails, density heatmap)
-- 🎓 Educational tool for statistical mechanics
+### [Marching locusts](js-demos/self-propelled-particles/)
+A few locusts wander on desert sand, each its own way. Add more until they set off one way, though none of them
+leads. The rule is Vicsek's (1995), the question from Buhl and others (2006).
 
 ### [Night market](js-demos/ant-colony-optimization/)
 An ant colony that finds its way by scent. Draw a wall across the trail, watch the ants find a way round,

@@ -59,15 +59,11 @@ policy are outside that bounded native subset.
 
 **[Launch demo](./turing-morphogenesis/index.html)** · [Integration plan](./turing-morphogenesis/docs/IMPLEMENTATION_PLAN.md) · [Verification](./turing-morphogenesis/VERIFICATION.md)
 
-### [Self-Propelled Particles (Vicsek Model)](./self-propelled-particles/)
-An interactive demonstration of the Vicsek model showing phase transitions in active matter:
-- Real-time order-disorder phase transitions
-- Order parameter tracking and visualization
-- Multiple visualization modes (arrows, dots, trails, density heatmap)
-- Explore critical noise levels and collective motion
-- Educational tool for statistical mechanics and emergent behavior
+### [Marching locusts](./self-propelled-particles/)
+A few locusts wander on desert sand, each its own way. Hold the sand to add more until they set off one way, though
+none of them leads. The rule is Vicsek's (1995), the question from Buhl and others (2006).
 
-**[Launch Demo](./self-propelled-particles/index.html)**
+**[Launch demo](./self-propelled-particles/index.html)** · [About the model](./self-propelled-particles/README.md)
 
 ### [Night roads](./night-roads/)
 A dark country seen from the air. Tap to light a town and a road grows to it, though nobody drew one. One
@@ -117,7 +113,7 @@ These JavaScript demos complement the main C# engine by providing:
 - Each demo is a single HTML file (HTML + CSS + JS). The newer ones also use the two typefaces in `type/`
 - No build process or dependencies required
 - Vanilla JavaScript (no frameworks)
-- HTML5 Canvas for rendering; Bait ball, Starlings, Under the fog, Night market and Night roads use WebGL 2
+- HTML5 Canvas for rendering; Bait ball, Starlings, Marching locusts, Under the fog, Night market and Night roads use WebGL 2
 - Optimized for readability over performance
 
 ## Running Demos
