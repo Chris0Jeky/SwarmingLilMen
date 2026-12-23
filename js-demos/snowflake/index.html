@@ -57,6 +57,7 @@ dialog h2 { margin: 0 0 .6rem; font: 700 1.6rem / 1.1 var(--display) }
 dialog p { margin: 0 0 .8rem; font-size: 1.02rem; line-height: 1.5 }
 dialog h3 { margin: 1.1rem 0 .3rem; font: 650 1rem var(--display); color: var(--ice) }
 dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 }
+.pill:disabled { opacity: .42; cursor: default }
 dialog .pill { margin-top: .4rem; width: 100% }
 #link { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge); background: #071226; color: var(--ink); font: 400 1rem var(--body) }
 .noscript { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 28px; text-align: center; background: var(--night) }
@@ -65,7 +66,7 @@ dialog .pill { margin-top: .4rem; width: 100% }
   .hint { right: auto; width: 38%; text-align: left; padding: 0 0 0 28px; bottom: calc(var(--safe-b) + 112px) }
   .row { display: flex; gap: 12px; right: auto; padding-left: 28px; bottom: calc(var(--safe-b) + 24px) }
 }
-@media (max-width: 360px) { .pill { padding: 0 9px; font-size: .92rem } }
+@media (max-width: 360px) { .back { font-size: .88rem } .tools { gap: 3px } .pill { padding: 0 9px; font-size: .92rem } }
 @media (max-height: 520px) {
   .title { font-size: 1.7rem } .title small { font-size: .95rem; margin-top: .25rem } .title, .back { left: calc(var(--safe-l) + 28px) }
   .hint { left: 0; right: auto; width: 42%; text-align: left; padding: 0 0 0 28px; bottom: calc(var(--safe-b) + 84px) } .hint p { font-size: 1.4rem }
@@ -341,7 +342,7 @@ let R = null; const drawable = () => { try { R = params.get("webgl") === "0" ? n
 // ---- time --------------------------------------------------------------------------------------------------------------------
 /** Where the crystal is, how large, and how the light falls on it. */
 function view() {
-  const tall = S.cssH > S.cssW * .9, low = S.cssH < 520, x = tall ? S.cssW * .5 : S.cssW * (low ? .68 : .64), free = S.cssH - 362, y = tall ? 112 + free * .5 : S.cssH * .5, room = tall ? Math.min(S.cssW * .47, free * .5) : Math.min(S.cssH * .43, S.cssW * .33);
+  const tall = S.cssH > S.cssW * .9, low = S.cssH < 520, x = tall ? S.cssW * .5 : S.cssW * (low ? .71 : .64), free = S.cssH - 362, y = tall ? 112 + free * .5 : S.cssH * .5, room = tall ? Math.min(S.cssW * .47, free * .5) : Math.min(S.cssH * .43, S.cssW * .33);
   const span = clamp(S.near * 1.3 + 8, 30, 250), t = reduced ? 0 : S.clock, sway = Math.sin(t * .33) * .55 + Math.sin(t * .21 + 1) * .3;
   return {x, y, scale: room / S.near, span, turn: .16 + sway * .10, wind: S.wind, sway: Math.sin(t * .13) * .012, blow: S.blow, tell: S.tell, time: t, light: [-.55 + sway * .55, .62 + Math.cos(t * .27) * .18, .62 - sway * .4, -.55]};
 }
@@ -391,7 +392,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { let
 const live = $("live"); let sayAt = 0, later = 0;
 /** Answers to the visitor are read out at once. The page's own remarks (`aside`) wait their turn. */
 function say(text, aside = false) { const now = performance.now(); clearTimeout(later); if (aside && now - sayAt < 2500) { later = setTimeout(() => say(text), 2500 - now + sayAt); return; } sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
-const PRESS = "Press Play to let it grow.", hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"), gustBtn = $("gust"), warmBtn = $("warm"), nextBtn = $("next"), cursor = $("cursor"); let hintTimer = 0;
+const PRESS = "Press Play to let it grow.", STILL_NOW = "It stands still.", hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"), gustBtn = $("gust"), warmBtn = $("warm"), nextBtn = $("next"), cursor = $("cursor"); let hintTimer = 0;
 function setHint(a, b = "", keep = 0) { h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
 /** The page speaks when something first happens, then keeps quiet. */
 function notice() {
@@ -408,7 +409,7 @@ function finish() {
 }
 
 // ---- what you can do ---------------------------------------------------------------------------------------------------------
-function stuck() { if (S.lost) return true; if (S.paused) { setHint("It stands still.", PRESS, 4000); say("Paused. " + PRESS); return true; } return false; }
+function stuck() { if (S.lost) return true; if (S.paused) { setHint(STILL_NOW, PRESS, 4000); say("Paused. " + PRESS); return true; } return false; }
 function setGust(on) {
   if (S.gust === on || S.done || S.plan || S.lost || (on && S.events.length > 860)) return; const e = S.events[S.events.length - 1]; S.gust = on; S.since = S.steps; gustBtn.classList.toggle("on", on); wake();
   if (e && e.at === S.steps && (e.kind === "g" || e.kind === "s")) S.events.pop(); else S.events.push({kind: on ? "g" : "s", at: S.steps}); sound.gust(on);
@@ -446,7 +447,7 @@ canvas.addEventListener("keydown", e => {
 canvas.addEventListener("keyup", e => { if (e.key === " " && !holder) setGust(false); else if (e.key === "Enter" && !holder) S.finger = null; });
 canvas.addEventListener("blur", () => { if (!holder) { if (S.gust && !S.plan) setGust(false); S.finger = null; S.key.on = false; cursor.hidden = true; } });
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
-function setPaused(p) { if (p) letGo(); S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p); wake(); }
+function setPaused(p) { if (p) letGo(); S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); if (h1.textContent === STILL_NOW) setHint("Hold anywhere. Let go.", "", 4000); else if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p); wake(); }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
 const sheet = $("sheet"), sendBox = $("sendBox"), link = $("link"), copyBtn = $("copy"), shareBtn = $("share"); $("how").addEventListener("click", () => { letGo(); sheet.showModal(); }); $("closeSheet").addEventListener("click", () => sheet.close()); $("closeSend").addEventListener("click", () => sendBox.close());
 for (const box of [sheet, sendBox]) box.addEventListener("click", e => { if (e.target === box) box.close(); });
@@ -483,7 +484,7 @@ function begin(plan = null) {
   Object.assign(S, {steps: 0, events: [], plan, at: 0, gust: false, since: 0, done: false, telling: 0, tell: 0, reach: 4, near: plan ? 60 : 46, rush: plan ? 0 : S.opened ? OPENED : OPENING, warmed: -99, nudged: false, rang: 0}); S.opened = true; acc = 0; R.seed(); setWarm(false);
   warmBtn.hidden = false; nextBtn.hidden = true; gustBtn.textContent = "Hold for a gust"; for (const q of [warmBtn, gustBtn]) q.disabled = !!plan;
   if (plan) { setHint("Someone sent you a snowflake.", S.paused ? PRESS : "Watch it grow."); say("Someone sent you a snowflake. Watch it grow."); } else if (S.told === "both") setHint("Another one.", S.paused ? PRESS : "It will not be the same.", 4000); else { S.told = ""; setHint("Hold anywhere. Let go.", S.paused ? PRESS : "A gust makes ferns. Still air makes plates."); }
-  if (S.paused && !plan) { while (S.steps < S.rush) stepOnce(); S.reach = 40; S.near = 40; } wake();
+  if (S.paused) { const first = plan ? 900 : S.rush; while (S.steps < first && stepOnce()); S.reach = S.near = plan ? 60 : 40; } wake();
 }
 /** The graphics card forgot everything: grow the crystal again from its story, up to the step it had reached. */
 function regrow() { const {steps, gust} = S; let i = 0; R.seed(); S.gust = false; const list = S.plan || S.events; for (S.steps = 0; S.steps < steps; S.steps++) { if (i >= 0) i = follow(list, i); R.step(S.gust); } S.gust = S.plan && !S.done ? gust : false; }
