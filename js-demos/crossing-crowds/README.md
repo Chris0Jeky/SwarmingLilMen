@@ -1,7 +1,8 @@
 # Crossing crowds
 
 Two crowds of umbrellas cross a rainy street seen from above. The warm crowd is light and the cool
-crowd is dark. Nobody is told about stripes, and stripes form anyway. Turn the cool crowd with a
+crowd is dark. Nobody is told about stripes, and stripes form anyway. The page opens on crowds that
+are already sorted; "Start again" mixes everyone up, and they sort themselves. Turn the cool crowd with a
 finger and the stripes turn with it.
 
 Open `index.html`. It is one file with no dependencies and no network use. The two fonts in

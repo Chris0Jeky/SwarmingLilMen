@@ -7,9 +7,9 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const model = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
 assert.ok(model.length > 2000, "the model markers are missing");
 // A module of its own, not a vm context: a vm context makes the model several times slower.
-const names = "createCrowd stripeLine halfwayLine between floorFor pixelsAMetre WARM_WAY MIN_TURN TURN BODY VISITOR_SPEED STEP_ROUND wrap line CROWDING";
+const names = "createCrowd stripeLine halfwayLine between floorFor pixelsAMetre WARM_WAY MIN_TURN TURN BODY VISITOR_SPEED STEP_ROUND wrap line CROWDING MOST";
 const m = await import("data:text/javascript;base64," + Buffer.from(model + `\nexport {${names.split(" ").join(", ")}};`).toString("base64"));
-const {createCrowd, stripeLine, halfwayLine, between, floorFor, pixelsAMetre, WARM_WAY, MIN_TURN, TURN, BODY, VISITOR_SPEED, STEP_ROUND, wrap, line, CROWDING} = m;
+const {createCrowd, stripeLine, halfwayLine, between, floorFor, pixelsAMetre, WARM_WAY, MIN_TURN, TURN, BODY, VISITOR_SPEED, STEP_ROUND, wrap, line, CROWDING, MOST} = m;
 const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
 const run = (c, seconds) => { for (let n = 0; n < Math.round(seconds * 30); n++) c.step(); return c; };
 const closest = c => { let least = Infinity; for (let i = 0; i < c.count; i++) for (let j = i + 1; j < c.count; j++) { let dx = Math.abs(c.x[i] - c.x[j]), dy = Math.abs(c.y[i] - c.y[j]); dx = Math.min(dx, c.wide - dx); dy = Math.min(dy, c.tall - dy); least = Math.min(least, Math.hypot(dx, dy)); } return least; };
@@ -32,6 +32,15 @@ test("the page's floors are a little larger than the window, with the crowd the 
     assert.ok(Math.abs(c.count / f.wide / f.tall / CROWDING - 1) < .05);
     assert.ok(1.05 * k >= 40, "an umbrella 1.05 m across is at least 40 px");
   }
+});
+
+test("a very large window shows larger umbrellas, not more people than the page can draw", () => {
+  for (const [w, h] of [[2560, 1440], [3440, 1440], [3840, 2160], [7680, 4320]]) {
+    const f = floorFor(w, h), n = createCrowd(f).count, k = pixelsAMetre(w, h);
+    assert.ok(n <= MOST + 5 && n > MOST * .9, `${w} by ${h}: ${n} people`);
+    assert.ok(f.wide >= w / k + 2 && f.tall >= h / k + 2, "the floor must hold the window with room to spare");
+  }
+  assert.ok(MOST + 5 < 700, "the page draws at most 700");
 });
 
 test("the rule: stripes lie along the difference of the two ways, at right angles to the line halfway between", () => {
@@ -61,7 +70,6 @@ test("order is 1 for pure stripes and the finder finds their direction", () => {
     assert.ok(o > .5, `${deg(phi)}: ${o.toFixed(2)}`);
     assert.ok(deg(between(found.angle, phi)) < 8, `${deg(phi)} found at ${deg(found.angle).toFixed(0)}`);
   }
-  for (let i = 0; i < c.count; i++) { c.x[i] = c.group[i] ? 3 : 9; c.y[i] = (i * 7.3) % 20; c.group[i] = i % 2; }
   const pure = createCrowd({density: .2, wide: 20, tall: 20}); for (let i = 0; i < pure.count; i++) { pure.group[i] = i % 2; pure.x[i] = pure.group[i] ? 3 : 13; pure.y[i] = (Math.floor(i / 2) + .5) * 20 / (pure.count / 2); }
   assert.ok(Math.abs(pure.order(Math.PI / 2) - 1) < 1e-9, `${pure.order(Math.PI / 2)}`);
 });

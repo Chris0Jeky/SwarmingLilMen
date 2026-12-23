@@ -87,19 +87,19 @@ dialog .pill { margin-top: .4rem }
   <button class="pill" id="headon" type="button" aria-pressed="false">Head on</button>
   <button class="pill" id="square" type="button" aria-pressed="false">Square</button>
   <button class="pill" id="slant" type="button" aria-pressed="false">Slanting</button>
-  <button class="pill main" id="rain" type="button" aria-pressed="false">Let it stop</button>
+  <button class="pill main" id="rain" type="button">Let it stop</button>
   <button class="pill" id="how" type="button">How it works</button>
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 <div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the crossing cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
 <noscript><div class="noscript"><div><h2>Crossing crowds</h2><p>Two crowds of umbrellas cross a wet street at night. Nobody tells them to make stripes, and they do. Turn one crowd and the stripes turn with it. It needs JavaScript to run.</p></div></div></noscript>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
-  <h2 id="sheetTitle">How it works</h2>
+  <h2 id="sheetTitle" tabindex="-1">How it works</h2>
   <p>Each person walks the way they want and looks a few seconds ahead. If they would bump into someone, they lean away, harder the sooner the bump. That is the whole rule.</p>
   <p>Behind somebody of your own crowd there is no bump coming. Bumps come from the other crowd. So people drift to where fewer come, and each crowd gathers in stripes. Turn one crowd and the old stripes break up. New ones stand within about 15 seconds.</p>
   <p>Mullick and others had real crowds cross at different angles. The stripes always stood at right angles to the line halfway between the two ways. They do here too. Why that holds so exactly is still an open question.</p>
   <h3>What is simplified</h3>
-  <p>Everyone has the same body, and in the model umbrellas touch nothing. They are only drawn. When the rain stops the people are only drawn too, and the walking does not change. The dial stops at 60 degrees, where narrower stripes are too faint to see. Do not use this to plan a building.</p>
+  <p>The page opens on crowds already sorted into stripes. Start again mixes everyone up, and you can watch them do it. Everyone has the same body, and in the model umbrellas touch nothing. They are only drawn. When the rain stops the people are only drawn too, and the walking does not change. The dial stops at 60 degrees, where narrower stripes are too faint to see. Do not use this to plan a building.</p>
   <h3>Sources</h3>
   <p class="src">Karamouzas, Skinner and Guy, 2014, "Universal power law governing pedestrian interactions", Phys. Rev. Lett. 113, 238701, doi 10.1103/PhysRevLett.113.238701.</p>
   <p class="src">Mullick and others, 2022, "Analysis of emergent patterns in crossing flows of pedestrians reveals an invariant of 'stripe' formation in human data", PLoS Comput. Biol. 18, e1010210, doi 10.1371/journal.pcbi.1010210.</p>
@@ -296,9 +296,13 @@ function createCrowd({wide = 22, tall = 22, density = CROWDING, hurry = 1.3, ahe
   return crowd;
 }
 
-const FLOOR_MARGIN = 2.4;
+const FLOOR_MARGIN = 2.4, MOST = 500;   // MOST: the most people on one floor
 /** How many pixels make a metre in a window w by h: big enough that an umbrella 1.05 m across is about 50 px on a phone. */
-const pixelsAMetre = (w, h) => Math.max(38, Math.min(58, Math.min(w, h) * .095 + 3));
+const pixelsAMetre = (w, h) => {
+  let k = Math.max(38, Math.min(58, Math.min(w, h) * .095 + 3));
+  while (CROWDING * (w / k + FLOOR_MARGIN) * (h / k + FLOOR_MARGIN) > MOST) k *= 1.02;   // a very large window shows larger umbrellas, not more of them
+  return k;
+};
 /** A floor a little larger than the window, so nobody appears or vanishes in view. */
 const floorFor = (w, h) => { const k = pixelsAMetre(w, h); return {wide: +Math.max(10, w / k + FLOOR_MARGIN).toFixed(2), tall: +Math.max(10, h / k + FLOOR_MARGIN).toFixed(2)}; };
 // MODEL END
@@ -608,7 +612,7 @@ function createRenderer(target) {
     draw(data, n, st) {
       if (gl.isContextLost()) return;
       const res = (p) => { gl.uniform2f(p.u("res"), S.cssW, S.cssH); };
-      if (sizeBase() || st.again) {
+      if (sizeBase()) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, bw, bh); gl.disable(gl.BLEND); gl.useProgram(still.p); res(still); gl.uniform1f(still.u("S"), S.k); gl.uniform4fv(still.u("pud[0]"), S.puddles); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, target.width, target.height); gl.disable(gl.BLEND);
@@ -640,7 +644,7 @@ function layout() {
 function build(mixed) {
   const f = floorFor(S.cssW, S.cssH);
   S.crowd = createCrowd({...f, angle: S.crowd ? S.crowd.angle : OPENING, seed: S.seed + S.rounds, striped: !mixed}); S.built = [S.cssW, S.cssH];
-  people(S.crowd); layout(); S.formed = !mixed; S.lineSeen = 0; S.hold = 0; S.checkAt = 0; S.warm = mixed ? 0 : 240; S.warmUntil = performance.now() + 1500; S.stepped = 0; S.held = null; S.drag = "";
+  people(S.crowd); layout(); S.formed = !mixed; S.lineSeen = 0; S.hold = 0; S.checkAt = 0; S.warm = mixed ? 0 : 240; S.warmUntil = performance.now() + 1500; S.stepped = 0; S.held = null; S.drag = ""; S.keyUser = false; S.glowAt = -99;
 }
 
 // ---- the loop --------------------------------------------------------------------------------------------------------------
@@ -653,7 +657,7 @@ function signal(t) {
   for (let j = 0; j < 3; j++) sigNow[j] = mix(a[j], b[j], s) * .55;
   return sigNow;
 }
-let frac = 0, wavev = new Float32Array(3), stage = {time: 0, rain: 1, sig: sigNow, wave: wavev, again: false, dial: false, dialFrom: null, glowK: 0};
+let frac = 0, wavev = new Float32Array(3), stage = {time: 0, rain: 1, sig: sigNow, wave: wavev, dial: false, dialFrom: null, glowK: 0};
 /** Packs the people who are on the screen. Between two steps of the model they are placed between where they were and where they are. */
 function pack() {
   const c = S.crowd, k = S.k; let n = 0;
@@ -672,7 +676,7 @@ function pack() {
 }
 /** Between steps: how each person faces and leans, from where they go and how they are being pushed. */
 function settle(dt) {
-  const c = S.crowd, q = 1 - Math.exp(-dt * 9), kk = S.k;
+  const c = S.crowd, q = 1 - Math.exp(-dt * 9);
   for (let i = 0; i < c.count; i++) {
     const sp = Math.hypot(c.vx[i], c.vy[i]), want = sp > .25 ? Math.atan2(c.vy[i], c.vx[i]) : c.way[c.group[i]];
     let d = want - face[i]; d -= 6.2831853 * Math.round(d / 6.2831853); face[i] += d * q;
@@ -680,9 +684,8 @@ function settle(dt) {
     const tx = clamp(c.vx[i] * .07 + c.fx[i] * .012, -.2, .2), ty = clamp(c.vy[i] * .07 + c.fy[i] * .012, -.2, .2);
     lean[2 * i] += (tx - lean[2 * i]) * q; lean[2 * i + 1] += (ty - lean[2 * i + 1]) * q;
     if (kindOf[i] === 3) {
-      const x = (c.x[i] - S.left) * kk, y = (c.y[i] - S.north) * kk; let inside = false;
+      let inside = false;
       for (let j = 0; j < S.nPud; j++) { const px = (S.puddles[j * 4] - (c.x[i] - S.left)) / S.puddles[j * 4 + 2], py = (S.puddles[j * 4 + 1] - (c.y[i] - S.north)) / S.puddles[j * 4 + 3]; if (px * px + py * py < .8) inside = true; }
-      void x; void y;
       if (inside) jumpPhase[i] += dt * 7; else jumpPhase[i] = Math.ceil(jumpPhase[i] / Math.PI) * Math.PI;
       jumpOf[i] = inside ? Math.abs(Math.sin(jumpPhase[i])) : ease(jumpOf[i], 0, dt * 3);
     }
@@ -693,13 +696,13 @@ function advance() {
   for (let i = 0; i < c.count; i++) { prevX[i] = c.x[i]; prevY[i] = c.y[i]; }
   c.step(); S.clock += TICK;
   for (let i = 0; i < c.count; i++) walk[i] += Math.hypot(c.vx[i], c.vy[i]) * TICK * 8.4;
-  if (c.visitor) S.stepped = c.stepped;
+  if (c.visitor && c.stepped !== S.stepped) { const n = S.stepped = c.stepped; if (S.drag === "stand" && n > 0) h2.textContent = `${n} ${n === 1 ? "person has" : "people have"} stepped round you.`; }
 }
 function draw() {
   const c = S.crowd; if (!c || !R || S.lost) return;
   const n = pack(); wavev[0] = S.wave[0]; wavev[1] = S.wave[1]; wavev[2] = S.rainT;
   { const gl = S.glowAt >= 0 && !reduced ? S.clock - S.glowAt : 99; stage.glowK = gl >= 0 && gl < 3.4 ? Math.min(1, gl / .45) * (1 - clamp((gl - 2.2) / 1.2, 0, 1)) : 0; }
-  stage.time = S.clock; stage.rain = S.rainAmt; stage.sun = S.sun; stage.sig = signal(S.clock + 4); stage.again = false;
+  stage.time = S.clock; stage.rain = S.rainAmt; stage.sun = S.sun; stage.sig = signal(S.clock + 4);
   stage.dialFrom = dialCv; stage.dial = paintDial(false); R.draw(instance, n, stage); overlay();
 }
 
@@ -711,7 +714,7 @@ function adapt(ms) {
   if (ema > target + 2) { if (++slow > 40 && S.quality < 3) { S.quality++; slow = 0; holdUp = 240; sharpen(); } } else slow = 0;
   if (holdUp > 0) holdUp--; else if (ema < floorMs * 1.2 + 1.5 && S.quality > 0) { if (++fast > 600) { S.quality--; fast = 0; holdUp = 1200; sharpen(); } } else fast = 0;
 }
-function sharpen() { S.dpr = dprFor(); const d = Math.min(S.dpr, 2); if (R) R.resize(S.cssW, S.cssH, S.dpr); over.width = Math.round(S.cssW * Math.min(window.devicePixelRatio || 1, 2)); over.height = Math.round(S.cssH * Math.min(window.devicePixelRatio || 1, 2)); void d; }
+function sharpen() { S.dpr = dprFor(); if (R) R.resize(S.cssW, S.cssH, S.dpr); over.width = Math.round(S.cssW * Math.min(window.devicePixelRatio || 1, 2)); over.height = Math.round(S.cssH * Math.min(window.devicePixelRatio || 1, 2)); }
 /** A little of the opening's walk, a slice at a time, so that the page shows something at once. */
 function warmSome() {
   const until = performance.now() + 18; while (S.warm > 0 && performance.now() < until) { advance(); S.warm--; }
@@ -760,7 +763,8 @@ function notice(dt) {
     if (deg(between(r.angle, c.expected())) < 15 && r.order > .2) S.hold++; else S.hold = 0;
   } else S.hold = 0;
   if (S.hold >= 2) {
-    S.formed = true; const r = c.stripes(), half = c.halfway(), a = Math.round(deg(between(r.angle, half)));
+    S.formed = true; const r = c.stripes(), half = c.halfway(), a = Math.round(deg(between(r.angle, half))), moved = !S.lineSeen || deg(between(r.angle, S.lineAngle)) > 8;
+    if (!moved) { S.lineAngle = r.angle; S.lineHalf = half; setHint("The stripes lean with them.", "", 4000); return; }
     S.lineAt = S.clock; S.glowAt = S.clock; S.lineAngle = r.angle; S.lineHalf = half; S.lineSeen = 1;
     const words = "New stripes, all by themselves.";
     setHint(words, S.tipped ? `They lie at ${a} degrees to the line halfway between the two ways.` : S.keyed ? "Press Enter to step in." : "Hold anywhere to step in.", 9000); S.tipped = true; say(words, true); sound.chirp();
@@ -769,9 +773,14 @@ function notice(dt) {
 
 // ---- what you can do ---------------------------------------------------------------------------------------------------------
 function stuck() { if (S.lost) return true; if (S.paused) { setHint("The crossing stands still.", PRESS, 4000); say("Paused. " + PRESS); return true; } return false; }
+/** Gives the cool crowd a new way. Stripes are looked for again only if that way is a different one. */
+function aim(a) {
+  const c = S.crowd, before = c.angle; c.turn(a); if (Math.abs(wrap(c.angle - before)) < 1e-6) return;
+  S.formed = false; S.hold = 0; S.warm = 0; S.checkAt = S.clock + 2;
+}
 /** Turns the cool crowd to `a` from the warm one's way. They swing round at once; the page then waits for new stripes. */
 function turnTo(a) {
-  if (stuck()) return; const c = S.crowd; c.turn(a); S.formed = false; S.hold = 0; S.checkAt = S.clock + 2; S.turned = true; wake(); syncButtons();
+  if (stuck()) return; aim(a); wake(); syncButtons();
 }
 function syncButtons() { const a = Math.round(Math.abs(deg(S.crowd.angle))); $("headon").setAttribute("aria-pressed", String(a === 180)); $("square").setAttribute("aria-pressed", String(a === 90)); $("slant").setAttribute("aria-pressed", String(a === 120)); }
 const sign = () => (S.crowd.angle < 0 ? -1 : 1);
@@ -779,35 +788,35 @@ function preset(name, angle, words) { if (stuck()) return; turnTo(angle * sign()
 $("headon").addEventListener("click", () => preset("headon", Math.PI, ["Head on.", "Watch the lanes."]));
 $("square").addEventListener("click", () => preset("square", Math.PI / 2, ["A right angle.", "Watch the stripes slant."]));
 $("slant").addEventListener("click", () => preset("slant", rad(120), ["Slanting.", "Watch them sort themselves."]));
-function aimAt(x, y) { const c = S.crowd, a = Math.atan2(y - ring.y, x - ring.x); S.handleSeen = true; const prev = c.angle; c.turn(wrapAngle(a - c.way[0])); if (prev !== c.angle) { S.formed = false; S.hold = 0; S.checkAt = S.clock + 2; S.turned = true; syncButtons(); } }
+function aimAt(x, y) { const c = S.crowd, a = Math.atan2(y - ring.y, x - ring.x); S.handleSeen = true; aim(a - c.way[0]); syncButtons(); }
 const wrapAngle = a => a - 6.2831853 * Math.round(a / 6.2831853);
 const floorAt = (x, y) => [x / S.k + S.left, y / S.k + S.north];
 function standAt(x, y) { const [fx, fy] = floorAt(x, y); S.crowd.stand(fx, fy); }
 /** A press on the ring or its handle turns the cool crowd. A drag from anywhere turns it too. A press that stays still for a moment stands your own umbrella in the crowd. */
 let press = null, pressTimer = 0;
 function startTurn(x, y) { S.drag = "turn"; aimAt(x, y); setHint("They turn.", "Watch for new stripes.", 0); sound.nudge(); }
-function startStand(x, y) { S.drag = "stand"; standAt(x, y); S.stepped = 0; setHint("That is you, in red.", "", 0); sound.nudge(); wake(); }
+function startStand(x, y) { S.drag = "stand"; S.keyUser = false; standAt(x, y); S.stepped = 0; setHint("That is you, in red.", "", 0); sound.nudge(); wake(); }
 canvas.addEventListener("pointerdown", e => {
   if (!e.isPrimary || e.button > 0 || S.lost || !S.crowd) return;
   if (stuck()) return;
   canvas.setPointerCapture(e.pointerId); const x = e.offsetX, y = e.offsetY, a1 = S.crowd.way[1];
-  press = {x, y, nowX: x, nowY: y}; clearTimeout(pressTimer);
+  press = {id: e.pointerId, x, y, nowX: x, nowY: y}; clearTimeout(pressTimer);
   if (Math.hypot(x - ring.x - Math.cos(a1) * ring.r, y - ring.y - Math.sin(a1) * ring.r) < 50 || Math.abs(Math.hypot(x - ring.x, y - ring.y) - ring.r) < ring.band) startTurn(x, y);
   else { S.drag = "pending"; pressTimer = setTimeout(() => { if (S.drag === "pending") startStand(press.nowX, press.nowY); }, 280); }
   wake();
 });
 canvas.addEventListener("pointermove", e => {
-  if (!S.drag || !S.crowd) return; const x = e.offsetX, y = e.offsetY;
+  if (!S.drag || !S.crowd || e.pointerId !== press.id) return; const x = e.offsetX, y = e.offsetY;
   if (S.drag === "pending") { if (Math.hypot(x - press.x, y - press.y) > 12) { clearTimeout(pressTimer); startTurn(x, y); } else { press.nowX = x; press.nowY = y; } }
   else if (S.drag === "turn") aimAt(x, y);
-  else { standAt(x, y); const n = S.crowd.stepped; if (n > 0) h2.textContent = `${n} ${n === 1 ? "person has" : "people have"} stepped round you.`; }
+  else standAt(x, y);
   wake();
 });
-const letGo = () => {
-  if (!S.drag || !S.crowd) return; const was = S.drag; S.drag = ""; clearTimeout(pressTimer);
+const letGo = e => {
+  if (!S.drag || !S.crowd || e.pointerId !== press.id) return; const was = S.drag; S.drag = ""; clearTimeout(pressTimer);
   if (was === "pending") { setHint("Press and hold to stand in the crowd.", "Or drag to turn one crowd.", 5000); }
   else if (was === "stand") { const n = S.crowd.stepped; S.crowd.leave(); if (n > 0) { const w = `${n} ${n === 1 ? "person" : "people"} stepped round you.`; setHint(w, "", 6000); say(w); } else { setHint("Nobody had to step round you.", "", 4000); say("Nobody had to step round you."); } }
-  else { const a = Math.round(Math.abs(deg(S.crowd.angle))); setHint(`The crowds walk ${a} degrees apart.`, "New stripes soon.", 0); say(`The crowds now walk ${a} degrees apart.`); }
+  else { const a = Math.round(Math.abs(deg(S.crowd.angle))); setHint(`The crowds walk ${a} degrees apart.`, S.formed ? "" : "New stripes soon.", S.formed ? 4000 : 0); say(`The crowds now walk ${a} degrees apart.`); }
   wake();
 };
 canvas.addEventListener("pointerup", letGo); canvas.addEventListener("pointercancel", letGo);
@@ -833,14 +842,15 @@ function toggleKeyUser() {
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
 function setPaused(p) { S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); acc = 0; if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p); wake(); }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
-$("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; S.keyUser = false; S.dry = false; S.rainT = 0; S.rainAmt = 1; S.sun = 0; S.crowd.angle = OPENING; build(true); syncButtons(); setHint("Everyone mixed up.", "Watch them find stripes.", 8000); say("Started again. The two crowds are mixed up, and stripes will form."); sound.restart(); wake(); });
+$("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; setDry(false); weather(99); S.crowd.angle = OPENING; build(true); syncButtons(); setHint("Everyone mixed up.", S.paused ? "" : "Watch them find stripes.", 8000); say("Started again. The two crowds are mixed up, and stripes will form."); sound.restart(); wake(); });
 const rainBtn = $("rain");
+function setDry(yes) { S.dry = yes; S.wave = yes ? [.6, .8] : [-.6, -.8]; rainBtn.textContent = yes ? "Bring the rain" : "Let it stop"; }
 rainBtn.addEventListener("click", () => {
-  if (S.lost) return; S.dry = !S.dry; S.wave = S.dry ? [.6, .8] : [-.6, -.8]; rainBtn.textContent = S.dry ? "Bring the rain" : "Let it stop"; rainBtn.setAttribute("aria-pressed", String(S.dry));
+  if (S.lost) return; setDry(!S.dry); if (S.paused) weather(99);
   if (S.dry) { setHint("The rain has stopped.", "Same people, same stripes.", 8000); say("The rain stops. The umbrellas close, and the same people walk on in the same stripes."); } else { setHint("Rain again.", "", 3000); say("The rain comes back and the umbrellas open."); }
   sound.weather(); wake();
 });
-const sheet = $("sheet"); $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+const sheet = $("sheet"); $("how").addEventListener("click", () => { sheet.showModal(); $("sheetTitle").focus(); sound.suspend(); }); sheet.addEventListener("close", () => sound.resume()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 const soundBtn = $("sound");
 soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
 
@@ -894,7 +904,7 @@ function overlay() {
   pen.beginPath(); for (const sg of [-1, 1]) { pen.moveTo(hx + sg * ux * 15 + nx * 6 * -1 + nx * 0, hy + sg * uy * 15 - ny * 6); pen.lineTo(hx + sg * ux * 10 + nx * 0, hy + sg * uy * 10); pen.lineTo(hx + sg * ux * 15 + nx * 6, hy + sg * uy * 15 + ny * 6); } pen.stroke();
   // How far apart they walk.
   const da = wrapAngle(a1 - a0), mid = a0 + da / 2, lab = Math.round(Math.abs(deg(da))) + "°"; pen.font = "650 16px 'Sofia Sans', system-ui, sans-serif"; pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillStyle = "rgba(255, 244, 234, .95)"; pen.shadowColor = "rgba(0, 0, 0, .95)"; pen.shadowBlur = 8;
-const near = Math.abs(da) < 1.2, lr = near ? r + 30 : r * .72; { const lx = x + Math.cos(mid) * lr, ly = y + Math.sin(mid) * lr, tw = pen.measureText(lab).width + 16; pen.shadowBlur = 0; pen.fillStyle = "rgba(8, 10, 22, .72)"; pen.beginPath(); pen.roundRect(lx - tw / 2, ly - 13, tw, 26, 13); pen.fill(); pen.fillStyle = "rgba(255, 244, 234, .96)"; pen.shadowColor = "rgba(0, 0, 0, .9)"; pen.shadowBlur = 4; pen.fillText(lab, lx, ly + 1); }
+  const near = Math.abs(da) < 1.2, lr = near ? r + 30 : r * .72; { const lx = x + Math.cos(mid) * lr, ly = y + Math.sin(mid) * lr, tw = pen.measureText(lab).width + 16; pen.shadowBlur = 0; pen.fillStyle = "rgba(8, 10, 22, .72)"; pen.beginPath(); if (pen.roundRect) pen.roundRect(lx - tw / 2, ly - 13, tw, 26, 13); else pen.rect(lx - tw / 2, ly - 13, tw, 26); pen.fill(); pen.fillStyle = "rgba(255, 244, 234, .96)"; pen.shadowColor = "rgba(0, 0, 0, .9)"; pen.shadowBlur = 4; pen.fillText(lab, lx, ly + 1); }
   pen.shadowBlur = 0;
   if (c.visitor && c.stepped > 0 && S.drag === "stand") {
     const v = c.visitor, vx = (v.x - S.left) * S.k, vy = (v.y - S.north) * S.k, w = String(c.stepped); pen.font = "700 19px 'National Park', system-ui, sans-serif"; pen.fillStyle = "#fff4ea"; pen.shadowColor = "rgba(0,0,0,.95)"; pen.shadowBlur = 8; pen.fillText(w, vx, vy - S.k * .95); pen.shadowBlur = 0;
@@ -936,11 +946,11 @@ function resize() {
   const c = S.crowd; if (!c) return;
   const need = pixelsAMetre(S.cssW, S.cssH), have = Math.max(S.cssW / (c.wide - 2), S.cssH / (c.tall - 2));
   if (have > need * 1.25) { S.rounds++; const was = S.dry; build(false); S.dry = was; say("The window changed shape, so this is a new stretch of crossing."); } else layout();
-  if (!S.lost) { stage.again = true; draw(); }
+  if (!S.lost) draw();
 }
 function onShow(yes) { $("nogl").hidden = yes; canvas.hidden = !yes; over.hidden = !yes; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = !yes; }
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; stop(); sound.suspend(); canvas.style.opacity = "0"; setHint("The picture went away.", "It comes back when your device returns it."); say("The picture went away. It comes back when your device returns it."); });
-canvas.addEventListener("webglcontextrestored", () => { dialKey = ""; drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); resize(); setHint("The rain is back.", "", 5000); say("The picture is back."); if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the crossing again.</p></div>"; onShow(false); } });
+canvas.addEventListener("webglcontextrestored", () => { dialKey = ""; drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); resize(); setHint("The picture is back.", "", 5000); say("The picture is back."); if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the crossing again.</p></div>"; onShow(false); } });
 function setUp() {
   const r = canvas.getBoundingClientRect(); S.cssW = Math.max(2, r.width); S.cssH = Math.max(2, r.height); sharpen(); build(false); syncButtons();
   if (reduced) { setPaused(true); for (let n = 0; n < 240; n++) advance(); S.warm = 0; S.formed = true; frac = 1; { const r = S.crowd.stripes(); if (r.order > .2) { S.lineSeen = 1; S.lineAngle = r.angle; S.lineHalf = S.crowd.halfway(); S.glowAt = -99; } } setHint("Nobody told them to make stripes.", "Turn one crowd."); }
