@@ -1096,10 +1096,20 @@ class ScannerBypassTests(unittest.TestCase):
         page, errors = build_site.render_index([(rel, rel) for rel in build_site.read_allowlist(REPO)])
         self.assertEqual(errors, [])
         doors = page.split('<div class="doors">')[1].split("</div>")[0]
-        self.assertEqual(doors.count("<a href="), 3)  # the page says "one of these three"
+        self.assertEqual(re.findall(r'<a href="([^"]+)"><img src="([^"]+)".*?<strong>([^<]+)</strong>', doors), [
+            ("bait-ball/index.html", "doors/bait-ball.webp", "Bait ball"),
+            ("rose-window/index.html", "doors/rose-window.webp", "Rose window"),
+            ("night-roads/index.html", "doors/night-roads.webp", "Night roads")])  # the page says "one of these three"
         page, errors = build_site.render_index([("js-demos/bait-ball/index.html", "Bait ball")])
         self.assertEqual(errors, [])
         self.assertEqual(page.split('<div class="doors">')[1].split("</div>")[0].count("<a href="), 1)
+        real = build_site.SITE_ASSETS
+        build_site.SITE_ASSETS = tuple(name for name in real if name != "doors/bait-ball.webp")
+        try:
+            _, errors = build_site.render_index([("js-demos/bait-ball/index.html", "Bait ball")])
+        finally:
+            build_site.SITE_ASSETS = real
+        self.assertEqual(errors, ["demos.json: no picture 'doors/bait-ball.webp' for the door to js-demos/bait-ball/index.html"])
 
     def test_every_card_drawing_ships_and_is_started(self):
         script = (build_site.SITE / "field.js").read_text(encoding="utf-8")

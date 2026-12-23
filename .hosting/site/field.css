@@ -60,7 +60,7 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
   & strong { display: block; font: 660 var(--step-2) / 1.1 var(--display); letter-spacing: -.015em; margin-block-end: .2rem }
   & a:hover img { scale: 1.04 }
   & a:hover { box-shadow: 0 18px 44px -18px rgb(20 16 60 / .75), 0 0 0 3px #fff }
-  & a:focus-visible { outline: 3px solid #171a3a; outline-offset: 3px }
+  & a:focus-visible { outline: 3px solid #171a3a; outline-offset: 3px; box-shadow: 0 0 0 3px #fff }
 }
 @media (prefers-reduced-motion: reduce) { .doors img { transition: none } .doors a:hover img { scale: none } }
 .brand { margin-inline-end: auto; font: 700 1.25rem var(--display); letter-spacing: -.01em }
@@ -156,7 +156,7 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
   .doors { grid-template-columns: 1fr; gap: .75rem; & a { block-size: 8.6rem } & span { padding: 2.2rem 1rem .75rem } & img { object-position: 50% 38% } & a:first-child img { object-position: 50% 9% } }
 }
 @media (max-width: 26rem) { .dusk nav { gap: 0 .85rem } .brand { font-size: 1.1rem } }
-@media (forced-colors: active) { .entry .view { outline: 1px solid CanvasText } }
+@media (forced-colors: active) { .entry .view { outline: 1px solid CanvasText } .doors a { border: 1px solid LinkText } .doors span { background: Canvas; padding-block-start: .75rem } }
 .sea .ridge { fill: #1b2144 } .air .ridge { fill: #1d1418 } .earth .ridge { fill: #12131f } .town .ridge { fill: #06130f } .deep .ridge { display: none }
 /* The glow of a town over the hill, so its roofs stand out. */
 .earth::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; block-size: clamp(8rem, 20vw, 20rem); pointer-events: none; background: radial-gradient(70% 100% at 50% 100%, rgb(226 122 70 / .5), rgb(150 70 90 / .22) 50%, transparent) }
