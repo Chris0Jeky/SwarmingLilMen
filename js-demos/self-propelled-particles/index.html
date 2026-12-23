@@ -444,9 +444,9 @@ const sound = (() => {
   return {
     enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost || S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); hush(); } },
     suspend() { if (ctx) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (!ctx || !on) return; master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); if (p) hush(); else if (!S.lost) ctx.resume(); },
-    follow(n, all) { if (!live1() || S.frames % 12) return; const t = ctx.currentTime, much = Math.min(1, n * .006); feet.gain.setTargetAtTime(.012 + .05 * much, t, .4); beat.gain.setTargetAtTime(.05 * much * all, t, .4); wings.gain.setTargetAtTime(0, t, .5); },
-    land() { if (!live1() || ctx.currentTime - landAt < .06) return; landAt = ctx.currentTime; tone(520 + Math.random() * 300, 180, .05, .09); }, hop() { if (live1()) tone(200, 620, .07, .25); },
-    march() { if (live1()) { tone(110, 109, .22, 1.6); tone(165, 164, .12, 1.9); } }, fly() { if (!live1()) return; const t = ctx.currentTime; feet.gain.setTargetAtTime(0, t, .3); beat.gain.setTargetAtTime(0, t, .3); wings.gain.cancelScheduledValues(t); wings.gain.setTargetAtTime(.7, t, .8); wings.gain.setTargetAtTime(0, t + 4, 1); }
+    follow(n, all) { if (!live1() || S.frames % 12) return; const t = ctx.currentTime, much = Math.min(1, n * .006); feet.gain.setTargetAtTime(.03 + .12 * much, t, .4); beat.gain.setTargetAtTime(.12 * much * all, t, .4); wings.gain.setTargetAtTime(0, t, .5); },
+    land() { if (!live1() || ctx.currentTime - landAt < .06) return; landAt = ctx.currentTime; tone(620 + Math.random() * 340, 240, .10, .09); }, hop() { if (live1()) tone(260, 780, .13, .25); },
+    march() { if (live1()) { tone(110, 109, .22, 1.6); tone(165, 164, .12, 1.9); tone(440, 436, .09, 1.5); tone(660, 655, .05, 1.2); } }, fly() { if (!live1()) return; const t = ctx.currentTime; feet.gain.setTargetAtTime(0, t, .3); beat.gain.setTargetAtTime(0, t, .3); wings.gain.cancelScheduledValues(t); wings.gain.setTargetAtTime(.7, t, .8); wings.gain.setTargetAtTime(0, t + 4, 1); }
   };
 })();
 
