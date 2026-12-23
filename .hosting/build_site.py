@@ -739,6 +739,7 @@ SITE_ASSETS = ("favicon.svg", "field.css", "field.js", "kit/roles.css", "kit/typ
                "kit/horizon.js", "kit/flock.js", "kit/order.js", "kit/ants.js", "kit/search.js", "kit/fireflies.js",
                "kit/sandpile.js", "kit/reaction.js", "kit/drift.js", "kit/slime.js", "kit/life.js", "kit/forms.js",
                "kit/lanes.js", "kit/jam.js", "kit/shoal.js", "kit/roads.js",
+               "doors/bait-ball.webp", "doors/rose-window.webp", "doors/night-roads.webp",
                "kit/national-park.woff2", "kit/national-park.OFL.txt",
                "kit/sofia-sans.woff2", "kit/sofia-sans.OFL.txt")
 LOOKS = {"sea", "air", "earth", "town", "deep"}  # the section palettes in field.css that a card group may use; field.js has a backdrop for each
@@ -754,6 +755,7 @@ CARD = """        <a class="entry" href="{href}">
           <p class="try"><strong>Try:</strong> {try_}</p></div>
           <span class="open">Open the demo</span>
         </a>"""
+DOOR = """      <a href="{href}"><img src="{picture}" width="760" height="658" alt=""><span><strong>{name}</strong> {line}</span></a>"""
 GROUP = """    <section class="chapter {look}" aria-labelledby="{gid}">
       <header><h2 id="{gid}">{title}</h2><p>{blurb}</p><canvas data-back="{look}" aria-hidden="true"></canvas></header>
       <div class="entries">
@@ -765,12 +767,18 @@ GROUP = """    <section class="chapter {look}" aria-labelledby="{gid}">
 
 def render_index(links):
     """Return (page, errors). Cards come from site/demos.json; a published demo without a card is still
-    listed, under "More demos", using its <title>. Cards for unpublished paths are ignored."""
+    listed, under "More demos", using its <title>. Cards and doors for unpublished paths are ignored."""
     template = (SITE / "index.template.html").read_text(encoding="utf-8")
     data = json.loads((SITE / "demos.json").read_text(encoding="utf-8"))
     titles = dict(links)
     esc = html.escape
-    groups, shown, errors = [], set(), []
+    groups, shown, errors, doors = [], set(), [], []
+    for d in data["doors"]:
+        if d["picture"] not in SITE_ASSETS:
+            errors.append(f"demos.json: no picture {d['picture']!r} for the door to {d['path']}")
+        elif d["path"] in titles:
+            doors.append(DOOR.format(href=esc(d["path"][len(PREFIX):]), picture=esc(d["picture"]),
+                                     name=esc(d["name"]), line=esc(d["line"])))
     for i, section in enumerate(data["sections"]):
         cards = []
         if section["look"] not in LOOKS:
@@ -796,7 +804,8 @@ def render_index(links):
                                    look="deep", ridge=""))
     count = len(links)
     word = NUMBER_WORDS[count] if count < len(NUMBER_WORDS) else str(count)
-    page = template.replace("<!--DEMO-SECTIONS-->", "\n".join(groups)).replace("<!--DEMO-COUNT-->", word)
+    page = template.replace("<!--DEMO-SECTIONS-->", "\n".join(groups)).replace("<!--DEMO-COUNT-->", word) \
+        .replace("<!--DOORS-->", "\n".join(doors))
     return page, errors
 
 

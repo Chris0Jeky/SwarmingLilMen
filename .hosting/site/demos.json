@@ -1,8 +1,13 @@
 {
   "_comment": "Landing-page cards, rendered by .hosting/build_site.py. Only paths on publish-allowlist.txt are shown; every claim here must be true of that demo's index.html.",
+  "doors": [
+    {"path": "js-demos/bait-ball/index.html", "name": "Bait ball", "line": "Be the dolphin. Press a shoal into a ball.", "picture": "doors/bait-ball.webp"},
+    {"path": "js-demos/rose-window/index.html", "name": "Rose window", "line": "Pour light in. Then break the glass.", "picture": "doors/rose-window.webp"},
+    {"path": "js-demos/night-roads/index.html", "name": "Night roads", "line": "Light a town. A road will find it.", "picture": "doors/night-roads.webp"}
+  ],
   "sections": [
     {
-      "title": "Start here: be the dolphin",
+      "title": "Be the dolphin",
       "blurb": "A shoal of sardines, four small rules, and something below that is waiting for a ball.",
       "demos": [
         {
