@@ -357,11 +357,11 @@ void main() {
   vec3 col = mix(vec3(.034, .038, .060), vec3(.078, .082, .112), g1) + (g2 - .5) * .014 + (grit - .5) * .010;
   vec2 pc = floor(m / vec2(5.3, 3.1)), pf = fract(m / vec2(5.3, 3.1));
   float fix = step(.70, hash21(pc)) * step(.08, pf.x) * step(pf.x, .92) * step(.12, pf.y) * step(pf.y, .88);
-  col = mix(col, col * .55, fix * .85);
+  col = mix(col, col * .72, fix * .5);
   float pitch = 1.2, fx = abs(fract(c.x / pitch + .5) - .5) * pitch, edge = .31 + (fbm(vec2(m.x * 7., m.y * 1.3)) - .5) * .10;
   float bar = 1. - smoothstep(edge - .02, edge + .02, fx), wear = smoothstep(.20, .60, fbm(m * vec2(3.2, 1.1) + 11.));
   bar *= (.30 + .70 * wear) * (1. - .55 * smoothstep(.45, .8, grit)) * (1. - .25 * smoothstep(.5, .75, fbm(m * vec2(9., 2.))));
-  col = mix(col, vec3(.30, .32, .38) * (.7 + .6 * g2), bar * .55);
+  col = mix(col, vec3(.22, .24, .31) * (.7 + .6 * g2), bar * .5);
   float dy = min(abs(m.y - 1.9), abs(m.y - (H - 1.9))), strip = 1. - smoothstep(.40, .43, dy);
   vec2 f = fract(m / .17) - .5; float dome = 1. - smoothstep(.17, .36, length(f)), lit = max(0., dot(f, vec2(-.7, -.7)) * 4.) * dome;
   vec3 tile = vec3(.36, .28, .06) * (.42 + .62 * dome) + vec3(.9, .8, .4) * lit * .14; tile *= .8 + .35 * g1;
@@ -392,14 +392,14 @@ void main() {
   for (int i = 0; i < 5; i++) {
     vec4 L = lamp[i]; float x = uv.x + push.x * .05 + (fbm(vec2(uv.x * 30., uv.y * 2.5 + time * .08)) - .5) * .012;
     float dx = (x - L.x) * res.x / S, from = L.w < .5 ? uv.y : 1. - uv.y;
-    float prof = exp(-dx * dx / (L.y * L.y)), along = exp(-from * 2.3) * (1. - exp(-from * 18.) * .0);
-    float broken = .45 + .9 * fbm(vec2(dx * 5., from * 3. + float(i) * 5.3 + push.y * .8));
+    float prof = exp(-dx * dx / (L.y * L.y * .45)), along = exp(-from * 1.7) * (1. - exp(-from * 18.) * .0);
+    float broken = .45 + .9 * fbm(vec2(dx * 4., from * .7 + float(i) * 5.3 + push.y * .8));
     glow += lampCol[i] * prof * along * broken * L.z * .55;
   }
   col += glow * wet * (.55 + .45 * rain);
   col += vec3(.55, .62, .85) * ring * (.10 + .55 * pud) + glow * ring * 2.0;
   vec2 q = vec2(uv.x * res.x / res.y - 1.1, uv.y + .05); float sd = length(q);
-  col += sig * exp(-sd * 1.9) * (.10 + .55 * pud + .5 * smoothstep(.3, .7, luma));
+  col += sig * exp(-sd * 1.9) * (.08 + .22 * pud + .3 * smoothstep(.3, .7, luma));
   col += vec3(.060, .030, .016) * exp(-length((uv - vec2(.12, .06)) * vec2(1., 1.4)) * 3.) + vec3(.012, .02, .05) * exp(-length(uv - vec2(.9, .95)) * 2.6);
   vec4 dl = texture(dial, uv); col = col * (1. - dl.a) + dl.rgb;
   vec2 vv = uv - .5; col *= 1. - dot(vv, vv) * .62;
@@ -473,33 +473,39 @@ void main() {
     float lead = min(seg(q, hand, mid), seg(q, mid, collar)); over(acc, vec3(.95, .25, .30), 1. - smoothstep(.006, .012, lead));
   }
   // The person: shoulders, arms, head and what is on it.
-  float sc = child ? .72 + .22 * jump : 1.;
+  float sc = child ? .88 + .22 * jump : 1.;
   vec2 b = q / sc;
   float swing = sin(phase) * .06;
   if (!child) {
     vec3 coat = coatColour(grp, fract(sd * 11.3));
     if (fract(sd * 23.) > .72) over(acc, coat * .55, ell(b, vec2(-.16, 0.), vec2(.11, .17)));                        // rucksack
-    float sh = ell(b, vec2(0.), vec2(.165, .285));
-    vec3 cs = coat * (.55 + .55 * (1. - abs(b.y) / .285)) ;
-    over(acc, cs, sh);
-    over(acc, coat * .8, ell(b, vec2(swing, .27), vec2(.085, .055)) + ell(b, vec2(-swing, -.27), vec2(.085, .055)));
+    float sh = ell(b, vec2(0.), vec2(.150, .300)), rr = length(b / vec2(.150, .300)), lt = .8 + .25 * clamp(dot(normalize(p + vec2(1e-4)), vec2(-.6, -.8)), -.6, 1.);
+    over(acc, coat * (1.08 - .50 * rr * rr) * lt, sh);
+    over(acc, coat * .55, sh * smoothstep(.0, .2, .06 - abs(b.x + .005)) * smoothstep(.6, .9, rr) * 0. + sh * .0);
+    vec2 armA = vec2(swing, .295), armB = vec2(-swing, -.295);
+    over(acc, coat * .82, ell(b, armA, vec2(.105, .062)) + ell(b, armB, vec2(.105, .062)));
     vec3 skin = mix(vec3(.88, .66, .52), vec3(.36, .22, .15), fract(sd * 7.7));
+    over(acc, skin, ell(b, armA + vec2(.10, .01), vec2(.04, .035)) + ell(b, armB + vec2(.10, -.01), vec2(.04, .035)));
     vec3 hair = fract(sd * 5.1) < .25 ? vec3(.06, .05, .05) : fract(sd * 5.1) < .55 ? vec3(.22, .13, .08) : fract(sd * 5.1) < .8 ? vec3(.50, .33, .16) : vec3(.62, .60, .58);
-    over(acc, skin * .85, ell(b, vec2(.02, 0.), vec2(.125, .115)));
-    over(acc, hair, ell(b, vec2(-.015, 0.), vec2(.115, .115)));
+    over(acc, skin * .9, ell(b, vec2(.0, .108), vec2(.03, .036)) + ell(b, vec2(.0, -.108), vec2(.03, .036)));
+    over(acc, hair * (.85 + .3 * clamp(dot(normalize(p + vec2(1e-4)), vec2(-.6, -.8)), 0., 1.)), ell(b, vec2(0.), vec2(.112, .108)));
     float hat = fract(sd * 17.);
     if (hat < .22) { vec3 hc = hat < .07 ? vec3(.12, .12, .15) : hat < .14 ? vec3(.55, .42, .28) : vec3(.60, .15, .15); over(acc, hc, ell(b, vec2(0.), vec2(.14, .14))); over(acc, hc * 1.25, ell(b, vec2(-.02, -.03), vec2(.05, .05)) * .6); if (hat > .14) over(acc, hc * .8, ell(b, vec2(.17, 0.), vec2(.075, .10))); }
     else if (hat < .3) { over(acc, vec3(.82, .72, .45), ell(b, vec2(0.), vec2(.215, .215))); over(acc, vec3(.62, .52, .30), ell(b, vec2(0.), vec2(.10, .10))); }
   } else {
-    over(acc, vec3(1., .84, .10) * .9, ell(b, vec2(0.), vec2(.165, .28)));
-    vec2 bf = vec2(sin(phase * 2.) > 0. ? .20 : .10, .08), bg = vec2(sin(phase * 2.) > 0. ? .10 : .20, -.08);
-    over(acc, vec3(.95, .76, .06), ell(b, bf, vec2(.11, .06)) + ell(b, bg, vec2(.11, .06)));
-    over(acc, vec3(.98, .88, .22), ell(b, vec2(.0, 0.), vec2(.135, .13)));
-    over(acc, vec3(.82, .62, .04), ell(b, vec2(.04, 0.), vec2(.075, .06)));
+    over(acc, vec3(.98, .78, .06), ell(b, vec2(0.), vec2(.150, .285)));
+    over(acc, vec3(.80, .60, .03), ell(b, vec2(swing * .6, .29), vec2(.09, .06)) + ell(b, vec2(-swing * .6, -.29), vec2(.09, .06)));
+    vec2 bf = vec2(sin(phase * 2.) > 0. ? .22 : .10, .09), bg = vec2(sin(phase * 2.) > 0. ? .10 : .22, -.09);
+    over(acc, vec3(1., .84, .10), ell(b, bf, vec2(.115, .068)) + ell(b, bg, vec2(.115, .068)));
+    over(acc, vec3(.55, .40, .02), ell(b, bf + vec2(-.05, 0.), vec2(.035, .05)) + ell(b, bg + vec2(-.05, 0.), vec2(.035, .05)));
+    over(acc, vec3(1., .90, .25), ell(b, vec2(0.), vec2(.150, .150)));
+    over(acc, vec3(.85, .62, .04), ell(b, vec2(.075, 0.), vec2(.07, .085)));
+    over(acc, vec3(.55, .38, .02), ell(b, vec2(.115, 0.), vec2(.035, .05)));
+    over(acc, vec3(.9, .7, .05), (1. - smoothstep(.006, .012, abs(b.y))) * ell(b, vec2(0.), vec2(.150, .150)) * .6);
   }
   // A closed umbrella, carried.
   float furl = child || red && false ? 0. : 1. - smoothstep(.20, .65, op);
-  if (furl > .01) { vec2 a = rot(vec2(-.16, .33), ang) , e = rot(vec2(.42, .31), ang); float d = seg(p, a, e); over(acc, base * .8, furl * (1. - smoothstep(.026, .036, d))); over(acc, vec3(.08), furl * (1. - smoothstep(.01, .02, length(p - e)))); over(acc, vec3(1., .95, .9), furl * .35 * (1. - smoothstep(.003, .012, abs(d - .012)))); }
+  if (furl > .01) { vec2 a = rot(vec2(.06, .335), ang), e = rot(vec2(.44, .31), ang); float d = seg(p, a, e); over(acc, base * .85, furl * (1. - smoothstep(.034, .044, d))); over(acc, vec3(.08), furl * (1. - smoothstep(.01, .02, length(p - e)))); vec2 ax = normalize(e - a); float side = dot(p - a, vec2(-ax.y, ax.x)); over(acc, vec3(1., .95, .9), furl * .32 * (1. - smoothstep(.034, .044, d)) * (1. - smoothstep(.004, .016, abs(side + .014)))); }
   // The canopy: eight ribs, a scalloped edge, taut panels each with a light of its own, a wet sheen.
   if (!child && op > .02) {
     vec2 cc = canopyCentre(ang, lean, op), dd = p - cc; float R = .54 * (1. + .035 * sin(phase * 2. + sd * 6.)), Rc = R * mix(.16, 1., op);
@@ -921,7 +927,7 @@ function setUp() {
   if (reduced) { setPaused(true); for (let n = 0; n < 240; n++) advance(); S.warm = 0; S.formed = true; frac = 1; setHint("Nobody told them to make stripes.", "Turn one crowd."); }
   draw(); wake(); new ResizeObserver(resize).observe(canvas);
 }
-function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); window.crossing = {S, advance, draw, notice}; }
+function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); window.crossing = {S, advance, draw, notice, where: k => { const c = S.crowd; for (let i = 0; i < c.count; i++) if (kindOf[i] === k) return [Math.round((c.x[i] - S.left) * S.k), Math.round((c.y[i] - S.north) * S.k)]; return null; }}; }
 /** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
 const soon = go => {
   let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
