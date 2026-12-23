@@ -597,7 +597,7 @@
             <input id="timeStep" type="range" min="0.10" max="1.25" step="0.01" />
           </div>
           <div class="field">
-            <div class="field-head"><label for="stepsPerFrame">Iterations / frame</label><output id="stepsPerFrameOut"></output></div>
+            <div class="field-head"><label for="stepsPerFrame">Iterations / frame, at most</label><output id="stepsPerFrameOut"></output></div>
             <input id="stepsPerFrame" type="range" min="1" max="24" step="1" />
           </div>
           <div class="row">
@@ -879,6 +879,14 @@
     let lastHashAt = 0;
     let currentHash = "--------";
     let lastStepMs = 0;
+    let lastStepCount = 0;
+    const FRAME_MS = 1000 / 60;
+    const STEP_BUDGET_MS = 9;   // the rest of a 60 Hz frame paints the field and the readouts
+    let frameId = 0;
+    let frameDue = 0;
+    let redraw = true;          // the field on screen is behind the model
+    let metricsDue = true;
+    let hashDue = true;
     let toastTimer = 0;
     let eventCounter = 0;
     const history = [];
@@ -1111,11 +1119,16 @@
       seedInitialPattern(preset?.seedMode || "scatter");
       updateMetrics(true);
       renderField();
+      invalidate();
       logEvent(`${preset?.name || "Custom chemistry"} ${reason}; seed ${config.seed}, grid ${gridW}×${gridH}.`);
     }
 
+    // Interior cells have all eight neighbours one column or one row away; only the rim needs the
+    // wrap or wall rule. A window of nine values slides along each row, and the sums keep one fixed
+    // order, because a different order would round differently and change the fingerprint.
     function evolveOnce(srcA, srcB, dstA, dstB, width, height, p, boundaryMode) {
       const torus = boundaryMode === "torus";
+      const diffA = p.diffA, diffB = p.diffB, feed = p.feed, drain = p.kill + p.feed, dt = p.dt;
       let healthy = true;
       for (let y = 0; y < height; y++) {
         const ym = y === 0 ? (torus ? height - 1 : 0) : y - 1;
@@ -1123,49 +1136,57 @@
         const row = y * width;
         const rowM = ym * width;
         const rowP = yp * width;
-        for (let x = 0; x < width; x++) {
-          const xm = x === 0 ? (torus ? width - 1 : 0) : x - 1;
-          const xp = x === width - 1 ? (torus ? 0 : width - 1) : x + 1;
-          const i = row + x;
-          const a = srcA[i];
-          const b = srcB[i];
+        let x = 0;
+        let xm = torus ? width - 1 : 0;
+        let xp = 1;
+        let aNW = srcA[rowM + xm], aN = srcA[rowM], aW = srcA[row + xm], a = srcA[row], aSW = srcA[rowP + xm], aS = srcA[rowP];
+        let bNW = srcB[rowM + xm], bN = srcB[rowM], bW = srcB[row + xm], b = srcB[row], bSW = srcB[rowP + xm], bS = srcB[rowP];
+        for (;;) {
+          const aNE = srcA[rowM + xp], aE = srcA[row + xp], aSE = srcA[rowP + xp];
+          const bNE = srcB[rowM + xp], bE = srcB[row + xp], bSE = srcB[rowP + xp];
 
-          const lapA =
-            -a +
-            .20 * (srcA[row + xm] + srcA[row + xp] + srcA[rowM + x] + srcA[rowP + x]) +
-            .05 * (srcA[rowM + xm] + srcA[rowM + xp] + srcA[rowP + xm] + srcA[rowP + xp]);
-          const lapB =
-            -b +
-            .20 * (srcB[row + xm] + srcB[row + xp] + srcB[rowM + x] + srcB[rowP + x]) +
-            .05 * (srcB[rowM + xm] + srcB[rowM + xp] + srcB[rowP + xm] + srcB[rowP + xp]);
+          const lapA = -a + .20 * (aW + aE + aN + aS) + .05 * (aNW + aNE + aSW + aSE);
+          const lapB = -b + .20 * (bW + bE + bN + bS) + .05 * (bNW + bNE + bSW + bSE);
 
           const reaction = a * b * b;
-          let aa = a + (p.diffA * lapA - reaction + p.feed * (1 - a)) * p.dt;
-          let bb = b + (p.diffB * lapB + reaction - (p.kill + p.feed) * b) * p.dt;
-          if (!Number.isFinite(aa) || !Number.isFinite(bb)) {
+          let aa = a + (diffA * lapA - reaction + feed * (1 - a)) * dt;
+          let bb = b + (diffB * lapB + reaction - drain * b) * dt;
+          // x - x is 0 for every finite number and NaN otherwise.
+          if (aa - aa !== 0 || bb - bb !== 0) {
             aa = 1;
             bb = 0;
             healthy = false;
           }
-          dstA[i] = clamp01(aa);
-          dstB[i] = clamp01(bb);
+          dstA[row + x] = aa < 0 ? 0 : aa > 1 ? 1 : aa;
+          dstB[row + x] = bb < 0 ? 0 : bb > 1 ? 1 : bb;
+          if (++x === width) break;
+          xp = x === width - 1 ? (torus ? 0 : x) : x + 1;
+          aNW = aN; aN = aNE; aW = a; a = aE; aSW = aS; aS = aSE;
+          bNW = bN; bN = bNE; bW = b; b = bE; bSW = bS; bS = bSE;
         }
       }
       return healthy;
     }
 
-    function advanceIterations(count) {
+    // Runs up to count iterations and returns how many ran. Only the animation loop passes a time
+    // budget; manual steps and stepMany always run the exact count.
+    function advanceIterations(count, budgetMs = Infinity) {
       const p = config;
       const started = performance.now();
       let healthy = true;
-      for (let s = 0; s < count; s++) {
+      let done = 0;
+      while (done < count) {
         healthy = evolveOnce(fieldA, fieldB, nextA, nextB, gridW, gridH, p, config.boundary) && healthy;
         [fieldA, nextA] = [nextA, fieldA];
         [fieldB, nextB] = [nextB, fieldB];
         iteration++;
         simulatedTime += p.dt;
+        done++;
+        // Stop if one more step of the average length would overrun.
+        if ((performance.now() - started) * (done + 1) / done > budgetMs) break;
       }
       lastStepMs = performance.now() - started;
+      lastStepCount = done;
       if (!healthy && simulationHealthy) {
         simulationHealthy = false;
         running = false;
@@ -1173,6 +1194,7 @@
         showToast("Simulation became unstable and was paused.");
         updateRunState();
       }
+      return done;
     }
 
     function visualScalar(i) {
@@ -1387,6 +1409,7 @@
       const py = clamp((y - top) / (ui.phasePlane.height - top - bottom), 0, 1);
       config.feed = .005 + px * (.09 - .005);
       config.kill = .075 - py * (.075 - .03);
+      invalidate();
       ui.feed.value = String(config.feed);
       ui.kill.value = String(config.kill);
       currentPreset = "custom";
@@ -1414,6 +1437,7 @@
         return;
       }
       running = !running;
+      wake();
       updateRunState();
       logEvent(running ? "Simulation resumed." : "Simulation paused.");
     }
@@ -1507,6 +1531,7 @@
       const point = pointerToGrid(event);
       const mode = event.shiftKey ? "erase" : event.altKey ? "perturb" : config.brushMode;
       injectDisc(point.x, point.y, config.brushRadius, 1, mode);
+      invalidate();
     }
 
     function showToast(message) {
@@ -1855,6 +1880,13 @@
 
       ui.phasePlane.addEventListener("pointerdown", setCustomParametersFromPhasePointer);
 
+      // Capture phase, so no control can be missed; the drawing happens a frame later.
+      for (const type of ["input", "change", "click", "dblclick", "keydown"]) {
+        document.addEventListener(type, event => {
+          if (type !== "click" || event.target.closest("button")) invalidate();
+        }, true);
+      }
+
       ui.world.addEventListener("pointerdown", event => {
         pointerDown = true;
         ui.world.setPointerCapture(event.pointerId);
@@ -1886,25 +1918,57 @@
       });
     }
 
+    function invalidate() {
+      redraw = metricsDue = hashDue = true;
+      wake();
+    }
+
+    function wake() {
+      if (frameId) return;
+      lastFrameTime = performance.now();
+      smoothedFps = 0;
+      frameId = requestAnimationFrame(animate);
+    }
+
+    // Runs while the model runs or a readout is behind it, and otherwise ends.
     function animate(now) {
+      frameId = requestAnimationFrame(animate);
+      if (now < frameDue - 2) return;   // at most 60 pictures a second
+      frameDue = Math.max(frameDue + FRAME_MS, now);
+
       const frameDelta = Math.max(1, now - lastFrameTime);
       const fps = 1000 / frameDelta;
       smoothedFps = smoothedFps ? smoothedFps * .90 + fps * .10 : fps;
       lastFrameTime = now;
 
-      if (running && simulationHealthy) advanceIterations(config.stepsPerFrame);
-      renderField();
-      updateMetrics(false);
-
-      if (now - lastHashAt > 850) {
+      const stepping = running && simulationHealthy;
+      if (stepping) {
+        advanceIterations(config.stepsPerFrame, STEP_BUDGET_MS);
+        redraw = metricsDue = hashDue = true;
+      }
+      if (redraw) {
+        redraw = false;
+        renderField();
+      }
+      if (metricsDue && now - lastMetricAt >= 260) {
+        metricsDue = false;
+        updateMetrics(true);
+      }
+      if (hashDue && (!stepping || now - lastHashAt > 850)) {
+        hashDue = false;
         lastHashAt = now;
         currentHash = hashState();
         ui.hashOverlay.textContent = currentHash;
       }
 
-      const iterationsPerSecond = lastStepMs > 0 ? config.stepsPerFrame / lastStepMs * 1000 : 0;
-      ui.perfFooter.textContent = `${smoothedFps.toFixed(0)} FPS · ${iterationsPerSecond.toFixed(0)} iterations/s · last batch ${lastStepMs.toFixed(1)} ms`;
-      requestAnimationFrame(animate);
+      if (stepping) {
+        const iterationsPerSecond = lastStepMs > 0 ? lastStepCount / lastStepMs * 1000 : 0;
+        ui.perfFooter.textContent = `${smoothedFps.toFixed(0)} FPS · ${iterationsPerSecond.toFixed(0)} iterations/s · last batch ${lastStepCount} in ${lastStepMs.toFixed(1)} ms`;
+      } else if (!metricsDue) {
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+        ui.perfFooter.textContent = "Paused · redraws only when something changes";
+      }
     }
 
     function initialize() {
@@ -1921,7 +1985,7 @@
       updateRunState();
       drawHistory();
       drawPhasePlane();
-      requestAnimationFrame(animate);
+      wake();
     }
 
     window.morphogenesisLab = {
