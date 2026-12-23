@@ -1115,6 +1115,30 @@ class ScannerBypassTests(unittest.TestCase):
             build_site.SITE_ASSETS = real
         self.assertEqual(errors, ["demos.json: no picture 'doors/bait-ball.webp' for the door to js-demos/bait-ball/index.html"])
 
+    def test_the_wall_opens_the_other_worlds(self):
+        listed = [(rel, rel) for rel in build_site.read_allowlist(REPO)]
+        page, errors = build_site.render_index(listed)
+        self.assertEqual(errors, [])
+        wall = page.split('<div class="doors tiles">')[1].split("</div>")[0]
+        tiles = re.findall(r'<a href="([a-z-]+)/index.html"><img src="doors/([a-z-]+)[.]webp" width="760" height="658" alt="" loading="lazy"><span><strong>([^<]+)</strong> [^<]+[.]</span>', wall)
+        self.assertEqual(len(tiles), wall.count("<a "))
+        self.assertTrue(all(page_name == picture for page_name, picture, _ in tiles))
+        # Every published page is a door, a tile or one of the three workbenches, and only once.
+        doors = re.findall(r'<a href="([a-z-]+)/', page.split('<div class="doors">')[1].split("</div>")[0])
+        labs = ["avalanche-lab", "firefly-synchrony", "turing-morphogenesis"]
+        pages = [rel.split("/")[1] for rel, _ in listed if rel.endswith("/index.html")]
+        self.assertEqual(sorted(doors + [t[0] for t in tiles] + labs), sorted(pages))
+        for name, _, title in tiles:  # whole WebP pictures of the size the page names, and the name its own page has
+            data = (build_site.SITE / "doors" / f"{name}.webp").read_bytes()
+            self.assertEqual((data[:4], data[8:16], int.from_bytes(data[4:8], "little") + 8), (b"RIFF", b"WEBPVP8 ", len(data)))
+            self.assertEqual((int.from_bytes(data[26:28], "little"), int.from_bytes(data[28:30], "little")), (760, 658))
+            self.assertIn(f"<title>{title}", (REPO / "js-demos" / name / "index.html").read_text(encoding="utf-8"))
+        self.assertIn('href="#worlds"', page)
+        page, errors = build_site.render_index([("js-demos/bait-ball/index.html", "Bait ball")])  # no other world is published: no empty wall
+        self.assertEqual(errors, [])
+        self.assertNotIn('class="wall', page)
+        self.assertNotIn("<!--WALL-->", page)
+
     def test_every_card_drawing_ships_and_is_started(self):
         script = (build_site.SITE / "field.js").read_text(encoding="utf-8")
         for section in json.loads((build_site.SITE / "demos.json").read_text(encoding="utf-8"))["sections"]:

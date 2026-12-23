@@ -62,6 +62,9 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
   & a:hover { box-shadow: 0 18px 44px -18px rgb(20 16 60 / .75), 0 0 0 3px #fff }
   & a:focus-visible { outline: 3px solid #171a3a; outline-offset: 3px; box-shadow: 0 0 0 3px #fff }
 }
+/* The other worlds, as a wall of pictures. */
+.wall { padding: clamp(2.5rem, 5vw, 5rem) var(--edge) clamp(1rem, 3vw, 3rem); & h2 { font-weight: 620; margin-block-end: clamp(1.1rem, 2vw, 2rem) } }
+.doors.tiles { grid-template-columns: repeat(4, 1fr); margin: 0; & a { block-size: auto; aspect-ratio: 760 / 658 } & a:focus-visible { outline-color: #fff; box-shadow: none } & strong { font-size: var(--step-1) } & span { padding: 3rem .95rem .8rem } }
 @media (prefers-reduced-motion: reduce) { .doors img { transition: none } .doors a:hover img { scale: none } }
 .brand { margin-inline-end: auto; font: 700 1.25rem var(--display); letter-spacing: -.01em }
 .aside { position: absolute; inset: 4.9rem var(--edge) auto auto; z-index: 1; color: var(--ink); line-height: 1.35 }
@@ -155,6 +158,8 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
 @media (max-width: 40rem) {
   .doors { grid-template-columns: 1fr; gap: .75rem; & a { block-size: 8.6rem } & span { padding: 2.2rem 1rem .75rem } & img { object-position: 50% 38% } & a:first-child img { object-position: 50% 9% } }
 }
+@media (max-width: 60rem) { .doors.tiles { grid-template-columns: 1fr 1fr; gap: .75rem; & a, & a:first-child { block-size: auto } & img, & a:first-child img { object-position: 50% 50% } & span { padding: 2.4rem .8rem .65rem; font-size: .95rem; line-height: 1.22 } } }
+@media (max-width: 40rem) { .doors.tiles { & a, & a:first-child { aspect-ratio: 5 / 6 } & img, & a:first-child img { object-position: 50% 0 } & span { padding: 1.6rem .75rem .6rem; background: linear-gradient(transparent, rgb(8 8 28 / .7) 38%, rgb(8 8 28 / .9)) } } }
 @media (max-width: 26rem) { .dusk nav { gap: 0 .85rem } .brand { font-size: 1.1rem } }
 @media (forced-colors: active) { .entry .view { outline: 1px solid CanvasText } .doors a { border: 1px solid LinkText } .doors span { background: Canvas; padding-block-start: .75rem } }
 .sea .ridge { fill: #1b2144 } .air .ridge { fill: #1d1418 } .earth .ridge { fill: #12131f } .town .ridge { fill: #06130f } .deep .ridge { display: none }
