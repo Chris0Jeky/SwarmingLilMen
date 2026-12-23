@@ -1819,7 +1819,11 @@
     } else {
       live = true;
       // Capture phase, so no control can be missed; the drawing happens a frame later.
-      for (const type of ["input", "change", "click", "dblclick", "keydown"]) document.addEventListener(type, wake, true);
+      for (const type of ["input", "change", "click", "dblclick", "keydown"]) {
+        document.addEventListener(type, event => {
+          if (type !== "click" || event.target.closest("button, canvas")) wake();
+        }, true);
+      }
       window.addEventListener("resize", wake);
       const sizes = new ResizeObserver(wake);
       for (const canvas of [worldCanvas, historyCanvas, phaseCanvas]) sizes.observe(canvas);
