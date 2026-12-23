@@ -1159,8 +1159,8 @@ class ScannerBypassTests(unittest.TestCase):
             self.assertEqual((int.from_bytes(at[1][:2], "big"), int.from_bytes(at[1][2:], "big")), (630, 1200), name)
             self.assertLess(len(picture), 300_000, name)  # some messengers drop a heavier one
             if name != "home":  # apart from the tags, the published page is the page in the repository
-                source = (REPO / "js-demos" / name / "index.html").read_text(encoding="utf-8")
-                self.assertEqual(re.sub(r'\n<meta property="og:type".*?summary_large_image">', "", page, flags=re.S), source)
+                source, page = (REPO / "js-demos" / name / "index.html").read_bytes(), (out / name / "index.html").read_bytes()
+                self.assertEqual(re.sub(rb'\n<meta property="og:type".*?summary_large_image">', b"", page, flags=re.S), source)
 
     def test_every_card_drawing_ships_and_is_started(self):
         script = (build_site.SITE / "field.js").read_text(encoding="utf-8")

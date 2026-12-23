@@ -726,7 +726,7 @@ def build(root, out):
         dest = out / rel[len(PREFIX):]
         dest.parent.mkdir(parents=True, exist_ok=True)
         if rel.endswith("/index.html"):
-            dest.write_text(share_tags((root / rel).read_text(encoding="utf-8"), rel.split("/")[1]), encoding="utf-8")
+            dest.write_bytes(share_tags((root / rel).read_bytes().decode("utf-8"), rel.split("/")[1]).encode("utf-8"))  # bytes: line ends stay
         else:
             shutil.copyfile(root / rel, dest)
     (out / "index.html").write_text(share_tags(finish_index(page), "home"), encoding="utf-8")
