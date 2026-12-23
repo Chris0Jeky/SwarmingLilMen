@@ -433,8 +433,10 @@ function draw() {
   }
 }
 
+let due = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
   const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
   if (!crowd || !seen || document.hidden) return;
   if (running) { for (owed += dt; owed >= TICK; owed -= TICK) advance(); draw(); }

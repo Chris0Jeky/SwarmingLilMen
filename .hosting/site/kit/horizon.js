@@ -8,7 +8,7 @@ const {sin, cos, PI, min, max, round} = Math, TAU = 2 * PI;
 export function horizon(canvas, options = {}) {
   const o = {seed: "evening", sun: [.68, .46], ridges: 5, detail: 1, ...options};
   const land = survey(o.seed, o.ridges);
-  return plate(canvas, (g, env) => drawHorizon(g, env, o, land), {pose: o.pose ?? 4, density: o.density ?? 2});
+  return plate(canvas, (g, env) => drawHorizon(g, env, o, land), {pose: o.pose ?? 4, density: o.density ?? 2, every: o.every ?? 0});
 }
 
 export function survey(seed, ridges) {

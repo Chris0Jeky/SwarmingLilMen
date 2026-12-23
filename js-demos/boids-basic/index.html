@@ -17,7 +17,8 @@
 [hidden] { display: none !important }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
 body { position: fixed; inset: 0 }
-canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; background: var(--night) }
+canvas#world { transition: opacity .6s; position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; background: var(--night) }
+canvas#world[style*="opacity: 0"] { transition: none }   /* hidden at once, shown slowly */
 a, button { -webkit-tap-highlight-color: transparent }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
 canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
@@ -81,7 +82,7 @@ dialog .pill { margin-top: .4rem }
 <a class="back" href="../index.html">SwarmingLilMen</a>
 <h1 class="title">Starlings<small id="sub">Three rules, and no leader.</small></h1>
 <div class="tools">
-  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
   <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
 </div>
@@ -449,8 +450,19 @@ function shine(dt) {
   const F = S.flock, i = S.ride, up = Math.min(1, dt * 5), down = Math.exp(-dt * 3), g = glow.of, full = S.paused ? Number(F.rules.match) : F.force.match; for (let j = 0; j < F.n; j++) if (g[j] > 0) g[j] = g[j] < .004 ? 0 : g[j] * down;
   if (i >= 0 && S.rideGoal) for (let q = 0; q < F.seen[i]; q++) { const j = F.watch[i * WATCHED + q]; g[j] += Math.max(0, full - g[j]) * up; }
 }
+let due = 0, arrived = null;
 function frame(now) {
-  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
+  raf = requestAnimationFrame(frame);
+  if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
+  if (S.past < 420) {                                                         // the flock has flown for a while before anyone sees it, worked out a little at a time
+    for (const until = performance.now() + 20; S.past < 420 && performance.now() < until; S.past++) S.flock.step();
+    if (now - S.began > 2000) S.past = 420;                                   // a slow device leaves some of it out
+    last = now; if (S.past < 420) return;
+    const F = S.flock; S.was = {spread: F.spread, gap: F.gap}; cam.sx = F.cx; cam.sy = F.cy; cam.sz = F.cz;
+    moveCamera(9); draw(); canvas.style.opacity = ""; if (arrived) { arrived(); arrived = null; }
+  }
+  const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
   if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !drag && S.rideMix === S.rideGoal) return;
   if (!S.paused) {
     acc += dt; let n = 0; while (acc >= STEP && n < 6) { S.flock.step(); acc -= STEP; n++; } if (acc >= STEP) acc = 0;
@@ -541,14 +553,14 @@ function setPaused(p) {
 }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
 function begin() {
-  const F = S.flock = createFlock({count: most(), seed: S.seed}); glow.of = new Float32Array(F.count); for (let i = 0; i < 420; i++) F.step();
-  S.was = {spread: F.spread, gap: F.gap}; S.told = ""; S.hintStep = 0; S.ride = -1; S.rideGoal = S.rideMix = 0; S.yaw = S.pitch = 0; cam.rp = null; cam.sx = F.cx; cam.sy = F.cy; cam.sz = F.cz; acc = 0;
+  const F = S.flock = createFlock({count: most(), seed: S.seed}); glow.of = new Float32Array(F.count); S.past = 0; S.began = performance.now(); canvas.style.opacity = "0";
+  S.was = {spread: 0, gap: 0}; S.told = ""; S.hintStep = 0; S.ride = -1; S.rideGoal = S.rideMix = 0; S.yaw = S.pitch = 0; cam.rp = null; acc = 0;
   for (const k of RULES) $(k).setAttribute("aria-pressed", "true"); rideBtn.textContent = "Ride a bird"; setHint("Take a rule away."); wake();
 }
 $("again").addEventListener("click", () => { if (S.lost) return; begin(); say("Started again. All three rules are on."); });
 const sheet = $("sheet"); $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 const soundBtn = $("sound");
-soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
 
 // ---- sound: wings, and a low evening chord that thins when the flock falls apart -----------------------------------------------
 const sound = (() => {
@@ -560,25 +572,36 @@ const sound = (() => {
     burst = ctx.createGain(); burst.gain.value = 0; const hi = ctx.createBiquadFilter(); hi.type = "highpass"; hi.frequency.value = 1400; src.connect(hi); hi.connect(burst); burst.connect(master); src.start();
     for (const f of [73.4, 110, 146.8, 220, 277.2]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.value = 0; o.connect(g); g.connect(master); o.start(); chord.push(g); }
   }
+  // a silent page lets the sound hardware sleep
+  const hush = () => setTimeout(() => { if (ctx && (!on || S.paused)) ctx.suspend(); }, 900);
   return {
-    enable(v) { on = v; if (v) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .6, ctx.currentTime, .3); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15); },
-    suspend() { if (ctx && on) ctx.suspend(); }, resume() { if (ctx && on) ctx.resume(); }, pause(p) { if (ctx && on) master.gain.setTargetAtTime(p ? 0 : .6, ctx.currentTime, .2); },
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .6, ctx.currentTime, .3); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); hush(); } },
+    suspend() { if (ctx && on) ctx.suspend(); }, resume() { if (ctx && on && !S.paused) ctx.resume(); }, pause(p) { if (!ctx || !on) return; master.gain.setTargetAtTime(p ? 0 : .6, ctx.currentTime, .2); if (p) hush(); else ctx.resume(); },
     follow() { if (!ctx || !on || S.frames % 12) return; const t = ctx.currentTime, near = S.rideMix, tight = clamp(S.flock.order, 0, 1); wings.gain.setTargetAtTime(.05 + near * .16, t, .4); band.frequency.setTargetAtTime(520 + 500 * near + 260 * (1 - tight), t, .5); chord.forEach((g, i) => g.gain.setTargetAtTime(.030 * clamp(tight * 6 - i, 0, 1), t, .8)); },
-    clap() { if (!ctx || !on) return; const t = ctx.currentTime; burst.gain.cancelScheduledValues(t); burst.gain.setValueAtTime(0, t); burst.gain.linearRampToValueAtTime(.5, t + .25); burst.gain.setTargetAtTime(0, t + .5, .7); },
-    rule(back) { if (!ctx || !on) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = back ? 440 : 293.7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.3); }
+    clap() { if (!ctx || !on || S.paused) return; const t = ctx.currentTime; burst.gain.cancelScheduledValues(t); burst.gain.setTargetAtTime(.5, t, .09); burst.gain.setTargetAtTime(0, t + .5, .7); },
+    rule(back) { if (!ctx || !on || S.paused) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = back ? 440 : 293.7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.3); }
   };
 })();
 
 // ---- starting ----------------------------------------------------------------------------------------------------------------
 function resize() { const r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; S.cssW = r.width; S.cssH = r.height; sharpen(); wake(); if (S.flock && !S.lost) { moveCamera(0); draw(); } }
-canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; drag = null; canvas.style.cursor = ""; stop(); sound.suspend(); });
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; drag = null; canvas.style.cursor = ""; stop(); sound.suspend(); if (arrived) { arrived(); arrived = null; } });
 canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { sharpen(); wake(); if (!document.hidden) { start(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the flock again.</p></div>"; noPicture(); } });
 function noPicture() { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
 function boot() {
   drawable(); if (!R) { noPicture(); return; }
-  resize(); if (reduced) setPaused(true); begin(); moveCamera(9); draw(); new ResizeObserver(resize).observe(canvas); start();
+  resize(); if (reduced) setPaused(true); begin(); new ResizeObserver(resize).observe(canvas); start();
 }
-boot();
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => { arrived = done; boot(); if (!R) done(); });
 </script>
 </body>
 </html>

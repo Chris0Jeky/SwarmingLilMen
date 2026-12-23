@@ -828,7 +828,7 @@ const S = {
   meal: null, flakes: [], bubbles: [], counting: null, known: null, rubbed: 0, healAt: -1e9, hintStep: 0, dirty: true, lost: false, sound: false, fed: false
 };
 function renderer() { try { return createRenderer(canvas); } catch (error) { console.warn(error); return null; } }
-let R = params.get("webgl") === "0" ? null : renderer();
+let R = null;
 const rand = seeded("looks");
 const specks = Array.from({length: 190}, () => ({x: rand(), y: rand(), z: .3 + rand() * .7, phase: rand() * 6.28}));
 // two small schools far behind: each fish keeps a place in its school
@@ -1133,6 +1133,7 @@ function frame(now) {
   raf = 0;
   if (document.hidden || S.lost) return;
   // a 120 Hz screen asks twice as often as we draw
+  if (sheet.open) { last = now; raf = requestAnimationFrame(frame); return; }     // nothing to see behind the sheet
   if (now < due - 3) { raf = requestAnimationFrame(frame); return; }
   if (!S.paused || S.finger || S.hatch) raf = requestAnimationFrame(frame);
   due = Math.max(due + 1000 / 60, now + 8);
@@ -1201,11 +1202,11 @@ const sound = (() => {
   }
   const on = () => ctx && enabled && !S.paused && !S.lost;
   // a silent page lets the sound hardware sleep
-  const rest = () => setTimeout(() => { if (!on()) ctx.suspend(); }, 900);
+  const hush = () => setTimeout(() => { if (!on()) ctx.suspend(); }, 900);
   return {
-    enable(v) { enabled = v; if (v) { if (!ctx) build(); if (S.paused) { ctx.suspend(); return; } ctx.resume(); master.gain.setTargetAtTime(.6, ctx.currentTime, .2); blip(280, 620, .18, .12); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .1); rest(); } },
+    enable(v) { enabled = v; if (v) { if (!ctx) build(); if (S.paused) { ctx.suspend(); return; } ctx.resume(); master.gain.setTargetAtTime(.6, ctx.currentTime, .2); blip(280, 620, .18, .12); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .1); hush(); } },
     suspend() { if (ctx) ctx.suspend(); }, resume() { if (on()) ctx.resume(); },
-    pause(p) { if (!ctx || !enabled) return; master.gain.setTargetAtTime(p ? 0 : .6, ctx.currentTime, .2); if (p) rest(); else ctx.resume(); },
+    pause(p) { if (!ctx || !enabled) return; master.gain.setTargetAtTime(p ? 0 : .6, ctx.currentTime, .2); if (p) hush(); else ctx.resume(); },
     rub(speed) {
       if (!on()) return; const t = ctx.currentTime;
       rasp.gain.cancelScheduledValues(t); rasp.gain.setTargetAtTime(.05 + speed * .2, t, .02); rasp.gain.setTargetAtTime(0, t + .09, .07);
@@ -1222,6 +1223,7 @@ canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAni
 canvas.addEventListener("webglcontextrestored", () => { S.lost = false; R = renderer(); if (!R) { noDrawing(); return; } S.cssW = 1; size(); sound.resume(); wake(); });
 function noDrawing() { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
 function boot() {
+  R = params.get("webgl") === "0" ? null : renderer();
   if (!R) { noDrawing(); return; }
   send(createSkin({seed: params.get("seed") || "dive", lazy: true}));
   new ResizeObserver(size).observe(canvas); size();
@@ -1229,7 +1231,16 @@ function boot() {
   draw(); wake();
   window.livingSkin = {S, R, draw, feed, another};
 }
-boot();
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => { boot(); done(); });
 </script>
 </body>
 </html>

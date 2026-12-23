@@ -75,7 +75,7 @@ dialog .pill { margin-top: .4rem }
 <a class="back" href="../index.html">SwarmingLilMen</a>
 <h1 class="title">Marching locusts<small id="sub">8 locusts</small></h1>
 <div class="tools">
-  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
   <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
 </div>
@@ -354,8 +354,12 @@ function adapt(ms) {
   if (holdUp > 0) holdUp--; else if (ema < floor * 1.2 + 1.5 && S.quality > 0) { if (++fast > 600) { S.quality--; fast = 0; holdUp = 1200; sharpen(); } } else fast = 0;
 }
 function sharpen() { S.dpr = dprFor(); if (R) R.resize(S.cssW, S.cssH, S.dpr); }
+let due = 0;
 function frame(now) {
-  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
+  raf = requestAnimationFrame(frame);
+  if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
+  const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
   if (S.awake > 0) S.awake--; if (S.paused && !S.awake) return;
   if (!S.paused) {
     acc += dt; let n = 0; while (acc >= STEP && n < 6) { pourOn(STEP); S.band.step(); acc -= STEP; n++; } if (acc >= STEP) acc = 0;
@@ -423,7 +427,7 @@ function begin() {
 $("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; begin(); say("Started again with eight locusts."); });
 const sheet = $("sheet"); $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 const soundBtn = $("sound");
-soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
 
 // ---- sound: warm wind, feet that fall into step, wings at the end ---------------------------------------------------------------
 const sound = (() => {
@@ -434,10 +438,12 @@ const sound = (() => {
     wind = path("lowpass", 260, .4, .10); feet = path("bandpass", 3200, .8, 0); wings = path("bandpass", 420, 1.1, 0); const lfo = ctx.createOscillator(); beat = ctx.createGain(); lfo.type = "triangle"; lfo.frequency.value = 5; beat.gain.value = 0; lfo.connect(beat); beat.connect(feet.gain); lfo.start(); src.start();
   }
   const tone = (f, f2, v, t1) => { const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + t1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + t1); o.connect(g); g.connect(master); o.start(t); o.stop(t + t1 + .05); };
-  const live1 = () => ctx && on;
+  // a silent page lets the sound hardware sleep
+  const hush = () => setTimeout(() => { if (ctx && (!on || S.paused)) ctx.suspend(); }, 900);
+  const live1 = () => ctx && on && !S.paused;
   return {
-    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15); },
-    suspend() { if (live1()) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (live1()) master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); },
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost || S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); hush(); } },
+    suspend() { if (ctx) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (!ctx || !on) return; master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); if (p) hush(); else if (!S.lost) ctx.resume(); },
     follow(n, all) { if (!live1() || S.frames % 12) return; const t = ctx.currentTime, much = Math.min(1, n * .006); feet.gain.setTargetAtTime(.012 + .05 * much, t, .4); beat.gain.setTargetAtTime(.05 * much * all, t, .4); wings.gain.setTargetAtTime(0, t, .5); },
     land() { if (!live1() || ctx.currentTime - landAt < .06) return; landAt = ctx.currentTime; tone(520 + Math.random() * 300, 180, .05, .09); }, hop() { if (live1()) tone(200, 620, .07, .25); },
     march() { if (live1()) { tone(110, 109, .22, 1.6); tone(165, 164, .12, 1.9); } }, fly() { if (!live1()) return; const t = ctx.currentTime; feet.gain.setTargetAtTime(0, t, .3); beat.gain.setTargetAtTime(0, t, .3); wings.gain.cancelScheduledValues(t); wings.gain.setTargetAtTime(.7, t, .8); wings.gain.setTargetAtTime(0, t + 4, 1); }
@@ -460,7 +466,16 @@ function boot() {
   drawable(); if (!R) { noPicture(); return; }
   setUp(); start();
 }
-boot();
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => { boot(); done(); });
 </script>
 </body>
 </html>

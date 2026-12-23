@@ -76,7 +76,7 @@ dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 } dialog
 <a class="back" href="../index.html">SwarmingLilMen</a>
 <h1 class="title">Rose window<small id="sub">Nobody drew this one.</small></h1>
 <div class="tools">
-  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
   <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
 </div>
@@ -88,7 +88,7 @@ dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 } dialog
   <button class="pill" id="how" type="button">How it works</button>
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
-<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the window cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, or could not draw with it, so the window cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
 <noscript><div class="noscript"><div><h2>Rose window</h2><p>A dark chapel with a round window. You pour light in, and one rule passes it from pane to pane until a rose appears that nobody drew. Break it, pour the same light back in any order, and the same window returns. It needs JavaScript to run.</p></div></div></noscript>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
@@ -432,7 +432,9 @@ const S = {
   broke: 0, grains: null, given: 0, mendT: 0, mendFor: 8, hit: [0, 0], goals: new Float32Array(96), glass: true, hot: false, quality: 0, layout: null, cssW: 1, cssH: 1, pace: 0, slide: false, drops: 0,
   poured: false, said: false, full: false, awake: 0, frames: 0, hop: -9, look: [0, -.5], sound: false, lost: false, wasLive: false, cat: null
 };
-let R = params.get("webgl") === "0" ? null : createRenderer(canvas);   // ?webgl=0 shows what a browser without WebGL 2 sees
+/** null where the browser has no WebGL 2, or its graphics card refuses the drawing. */
+function renderer() { try { return createRenderer(canvas); } catch (error) { console.warn(error); return null; } }
+let R = null;
 let bytes = null;
 
 function layoutFor(cssW, cssH, dpr) {
@@ -527,6 +529,7 @@ function adapt(ms) {
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
+  if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
   const live = !S.paused && (S.act !== "pour" || S.hold !== null || S.pile.busy > 0 || S.auto.length > 0 || S.hot || S.clock - S.hop < 1.2) || S.ping !== null && now - S.ping.t0 < 1600 || S.fade < 1;
   if (now < due - 2) return; due = Math.max(due + (live ? 1000 / 60 : 1000 / 30), now);      // sixty pictures a second at most on any screen, and thirty when only the candles move
   const ms = now - last; last = now; if (live && S.wasLive) adapt(ms); S.wasLive = live;
@@ -605,7 +608,7 @@ $("brim").addEventListener("click", () => { if (S.act !== "pour" || S.lost) retu
 $("again").addEventListener("click", () => { if (S.fade < 1) return; S.fade = 0; S.said = false; open(++S.opening); $("sub").textContent = "Nobody drew this one."; setHint("Hold the glass. Pour light in."); say("Started again with another window."); });
 const sheet = $("sheet");
 $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
-$("sound").addEventListener("click", () => { const on = S.sound = !S.sound; $("wave").setAttribute("d", on ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); $("sound").setAttribute("aria-pressed", String(on)); $("sound").setAttribute("aria-label", on ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(on); });
+$("sound").addEventListener("click", () => { const on = S.sound = !S.sound; $("wave").setAttribute("d", on ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); $("sound").setAttribute("aria-pressed", String(on)); sound.enable(on); });
 
 // ---- sound: glass that rings as light passes, more and higher the more panes move ----------------------------------------------
 const sound = (() => {
@@ -623,7 +626,7 @@ const sound = (() => {
   }
   const ready = () => ctx && on && !S.paused;
   return {
-    enable(v) { on = v; if (v) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(.8, ctx.currentTime, .06); bell(587.33, .12); bell(880, .08, .12); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .05); setTimeout(() => { if (!on) ctx.suspend(); }, 400); } },
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.paused) { ctx.suspend(); return; } ctx.resume(); master.gain.setTargetAtTime(.8, ctx.currentTime, .06); bell(587.33, .12); bell(880, .08, .12); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .05); setTimeout(() => { if (!on) ctx.suspend(); }, 400); } },
     suspend() { if (ctx) ctx.suspend(); }, resume() { if (ctx && on && !S.paused) ctx.resume(); },
     pause(p) { if (!ctx || !on) return; if (p) { master.gain.setTargetAtTime(0, ctx.currentTime, .05); setTimeout(() => { if (S.paused) ctx.suspend(); }, 400); } else { ctx.resume(); master.gain.setTargetAtTime(.8, ctx.currentTime, .06); } },
     touch() { if (ready()) bell(293.66 * (q() < .5 ? 1 : 1.5), .13); },
@@ -635,13 +638,24 @@ const sound = (() => {
 })();
 
 // ---- starting ---------------------------------------------------------------------------------------------------------------
-if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
-else {
+function boot() {
+  R = params.get("webgl") === "0" ? null : renderer();   // ?webgl=0 shows what a browser without WebGL 2 sees
+  if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; return; }
   if (params.get("open")) S.opening = Number(params.get("open")) || 0;
   open(S.opening); R.setGrid(S.pile.n); if (reduced) { S.fade = 1; setPaused(true); setHint("Hold the glass. Pour light in."); } resize();
   new ResizeObserver(() => { if (Math.abs(canvas.clientWidth - S.cssW) > .5 || Math.abs(canvas.clientHeight - S.cssH) > .5) { resize(); S.awake = 2; } }).observe(canvas); start();
   window.roseWindow = {S};
 }
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => { boot(); done(); });
 </script>
 </body>
 </html>

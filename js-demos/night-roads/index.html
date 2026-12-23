@@ -92,7 +92,7 @@ dialog .pill { margin-top: .4rem }
   <button class="pill" id="how" type="button">How it works</button>
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
-<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the night country cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, or could not draw with it, so the night country cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
 <noscript><div class="noscript"><div><h2>Night roads</h2><p>A country seen at night from the air. You tap to light a town, and thousands of blind agents grow roads between the towns by following each other's trail. Then one button shows that it was a slime mould all along. It needs JavaScript to run.</p></div></div></noscript>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
@@ -544,7 +544,7 @@ void main() {
     float depth = tr.a;
     vec3 sea = mix(vec3(.0022, .0075, .020), vec3(.0003, .0010, .0040), smoothstep(0., .5, depth));
     // the moon's path: thin flecks, stretched toward the moon, twinkling
-    float path = exp(-pow((sp.x - .36 - sp.y * .12) / .12, 2.)) * (.45 + .55 * (1. - sp.y));
+    float path = exp(-(sp.x - .36 - sp.y * .12) * (sp.x - .36 - sp.y * .12) / .0144) * (.45 + .55 * (1. - sp.y));
     vec2 sq = vec2(world.x * 64., world.y * 190.), si = floor(sq);
     vec2 jit = vec2(h21(si + 5.), h21(si + 9.)) * .5 + .25;
     float n = h21(si), tw = fract(n * 23. + t * .22);
@@ -568,7 +568,7 @@ void main() {
     float tl = 0., tc = 0., halo = 0.;
     for (int i = 0; i < 16; i++) {
       if (i >= uNT) break;
-      vec4 tw = uTown[i]; float d = length(g - tw.xy), r = (4. + 1.8 * tw.w) * (.55 + .45 * tw.z), pop = tw.z * (1. + 1.4 * exp(-pow((tw.z - .45) / .22, 2.)));
+      vec4 tw = uTown[i]; float d = length(g - tw.xy), r = (4. + 1.8 * tw.w) * (.55 + .45 * tw.z), pop = tw.z * (1. + 1.4 * exp(-(tw.z - .45) * (tw.z - .45) / .0484));
       tl += pop * exp(-d * d / (3.3 * r * r)); tc += pop * exp(-d * d / (.5 * r * r)); halo += pop * exp(-d / (r * 3.));
     }
     float tdots = step(hh * .96, tl * 1.7 - .04) * lamp;
@@ -603,7 +603,7 @@ void main() {
     agar *= 1. - dot(sp - .5, sp - .5) * .9;
     // the mould: a thin film where a few agents have been, a tube where many have
     float film = smoothstep(.04, .3, gA.r) * .6 + smoothstep(.05, .3, T) * .4, tube = max(smoothstep(.34, .5, gA.r * .7 + T * .1), smoothstep(.3, .5, T)), cord = max(smoothstep(.6, .9, gA.r), smoothstep(1.8, 7., T));
-    float rimline = exp(-pow((gA.r * .7 + T * .1 - .42) / .06, 2.)) * smoothstep(.0, .3, T + gA.r);
+    float rimline = exp(-(gA.r * .7 + T * .1 - .42) * (gA.r * .7 + T * .1 - .42) / .0036) * smoothstep(.0, .3, T + gA.r);
     float dist = 1e3; for (int i = 0; i < 16; i++) { if (i >= uNT) break; dist = min(dist, length(g - uTown[i].xy)); }
     float wave = .5 + .5 * sin(dist * .2 - t * 1.6 + f1 * 3.);
     float grain = .82 + .36 * vn(world * 320. + vec2(t * .35, -t * .2)), flow = .72 + .28 * wave;
@@ -635,7 +635,7 @@ void main() {
   // a ring where a finger or the cursor just was
   if (uPing.z >= 0.) {
     float a = uPing.z, rr = (6. + 60. * (1. - exp(-a * 3.2))) * uDpr, dd = length(frag - vec2(uPing.x, uPing.y));
-    col += vec3(1., .72, .4) * exp(-pow((dd - rr) / (1.6 * uDpr), 2.)) * exp(-a * 2.6) * uPing.w * .85;
+    col += vec3(1., .72, .4) * exp(-(dd - rr) * (dd - rr) / (2.56 * uDpr * uDpr)) * exp(-a * 2.6) * uPing.w * .85;
     col += vec3(1., .8, .5) * exp(-dd * dd / (30. * uDpr * uDpr)) * exp(-a * 5.) * uPing.w * .5;
   }
   col = max(col, 0.) * uFade;
@@ -991,7 +991,9 @@ const S = {
   lit: 0, cuts: 0, hintStep: 0, level: 6, gain: 1 / 6, biggest: 0, prevBiggest: 0, steady: 0, quality: 0, sound: false, key: {on: false, x: 0, y: 0, knife: false, carry: -1},
   map: [1, 1], cssW: 1, cssH: 1, dpr: 1, seed: params.get("seed") || "night", frames: 0
 };
-let R = params.get("webgl") === "0" ? null : createRenderer(canvas);   // ?webgl=0 shows what a browser without WebGL 2 sees
+/** null where the browser has no WebGL 2, or its graphics card refuses the drawing. */
+function renderer() { try { return createRenderer(canvas); } catch (error) { console.warn(error); return null; } }
+let R = null;   // ?webgl=0 shows what a browser without WebGL 2 sees
 const rand = seeded("looks");       // for what is only drawn: aircraft, the size of towns
 
 // ---- the processor path: the model itself, stepped here --------------------------------------------------------------------
@@ -1100,8 +1102,11 @@ function adapt(ms) {
 }
 function changeQuality() { S.dpr = dprFor(); R.resize(S.cssW, S.cssH, S.dpr); S.sim.setActive(1 - S.quality * .17); }
 
+let due = 0;
 function frame(now) {
   raf = requestAnimationFrame(frame);
+  if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
   const ms = now - last; last = now; const dt = Math.min(.1, ms / 1000);
   adapt(ms);
   S.frames++; if (S.awake > 0) S.awake--;
@@ -1277,8 +1282,8 @@ const sheet = $("sheet");
 $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close());
 sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 const soundBtn = $("sound");
-soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
-soundBtn.setAttribute("aria-label", "Sound off. Turn on");
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
+
 
 // ---- sound: a hum that thickens as towns join, a soft note for each new join -------------------------------------------------
 const sound = (() => {
@@ -1298,32 +1303,34 @@ const sound = (() => {
     hum.ng = ctx.createGain(); hum.ng.gain.value = 0; nz.connect(bp); bp.connect(hum.ng); hum.ng.connect(master); nz.start();
     hum.delay = ctx.createDelay(1); hum.delay.delayTime.value = .34; const fb = ctx.createGain(); fb.gain.value = .35; hum.delay.connect(fb); fb.connect(hum.delay); hum.delay.connect(master);
   }
+  // a silent page lets the sound hardware sleep
+  const hush = () => setTimeout(() => { if (ctx && (!enabled || S.paused)) ctx.suspend(); }, 900);
   const api = {
     enable(on) {
       enabled = on;
-      if (on) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(.55, ctx.currentTime, .25); api.hum(S.biggest, S.world.towns.length); }
-      else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15);
+      if (on) { if (!ctx) build(); if (S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .55, ctx.currentTime, .25); api.hum(S.biggest, S.world.towns.length); }
+      else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); hush(); }
     },
-    suspend() { if (ctx && enabled) ctx.suspend(); }, resume() { if (ctx && enabled) ctx.resume(); },
-    pause(p) { if (ctx && enabled) hum.g.gain.setTargetAtTime(p ? .0 : .05, ctx.currentTime, .2); },
+    suspend() { if (ctx && enabled) ctx.suspend(); }, resume() { if (ctx && enabled && !S.paused) ctx.resume(); },
+    pause(p) { if (!ctx || !enabled) return; master.gain.setTargetAtTime(p ? 0 : .55, ctx.currentTime, .2); if (p) hush(); else ctx.resume(); },
     hum(joined, towns) {
       if (!ctx || !enabled) return;
       const t = ctx.currentTime, k = Math.min(1, joined / 8), mould = slime;
-      hum.g.gain.setTargetAtTime(S.paused ? 0 : .05 + .07 * k, t, .6);
+      hum.g.gain.setTargetAtTime(.05 + .07 * k, t, .6);
       hum.osc.forEach(([o, g], i) => { g.gain.setTargetAtTime(i === 0 ? .5 : Math.max(0, (k * 1.2 - i * .22)) * .5, t, .8); o.frequency.setTargetAtTime([55, 82.4, 110.2, 164.8][i] * (1 - .16 * mould), t, 1.2); });
       hum.lp.frequency.setTargetAtTime(220 + 700 * k - 120 * mould, t, .8);
       hum.ng.gain.setTargetAtTime(.012 + .05 * mould, t, 1);
     },
     join(n) {
-      if (!ctx || !enabled) return;
+      if (!ctx || !enabled || S.paused) return;
       const t = ctx.currentTime, f = NOTES[(n * 3) % NOTES.length] * (n > 5 ? .5 : 1), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
       o.type = "sine"; o.frequency.value = f; o2.type = "triangle"; o2.frequency.value = f * 2.005; const g2 = ctx.createGain(); g2.gain.value = .12;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .03); g.gain.exponentialRampToValueAtTime(.0008, t + 2.2);
       o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master); g.connect(hum.delay); o.start(t); o2.start(t); o.stop(t + 2.4); o2.stop(t + 2.4);
     },
-    light() { if (!ctx || !enabled) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(90, t + .3); g.gain.setValueAtTime(.0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .45); o.connect(g); g.connect(master); o.start(t); o.stop(t + .5); },
-    out() { if (!ctx || !enabled) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(60, t + .4); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g); g.connect(master); o.start(t); o.stop(t + .55); },
-    cut() { if (!ctx || !enabled) return; const t = ctx.currentTime; hum.ng.gain.cancelScheduledValues(t); hum.ng.gain.setValueAtTime(.12, t); hum.ng.gain.setTargetAtTime(.012 + .05 * slime, t + .05, .5); },
+    light() { if (!ctx || !enabled || S.paused) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(90, t + .3); g.gain.setValueAtTime(.0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .45); o.connect(g); g.connect(master); o.start(t); o.stop(t + .5); },
+    out() { if (!ctx || !enabled || S.paused) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(60, t + .4); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g); g.connect(master); o.start(t); o.stop(t + .55); },
+    cut() { if (!ctx || !enabled || S.paused) return; const t = ctx.currentTime; hum.ng.gain.cancelScheduledValues(t); hum.ng.gain.setTargetAtTime(.12, t, .01); hum.ng.gain.setTargetAtTime(.012 + .05 * slime, t + .05, .5); },
     reveal(on) { slime = on; api.hum(S.biggest, S.world.towns.length); }
   };
   return api;
@@ -1331,6 +1338,7 @@ const sound = (() => {
 
 // ---- starting --------------------------------------------------------------------------------------------------------------
 function boot() {
+  R = params.get("webgl") === "0" ? null : renderer();
   if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; return; }
   new ResizeObserver(resize).observe(canvas);
   const r = canvas.getBoundingClientRect(); S.cssW = r.width; S.cssH = r.height; S.dpr = dprFor(); R.resize(S.cssW, S.cssH, S.dpr);
@@ -1340,7 +1348,16 @@ function boot() {
   draw(); start();
   window.nightRoads = {S, sim: () => S.sim};
 }
-boot();
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => { boot(); done(); });
 </script>
 </body>
 </html>

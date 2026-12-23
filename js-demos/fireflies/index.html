@@ -76,7 +76,7 @@ canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -3
 <a class="back" href="../index.html">SwarmingLilMen</a>
 <h1 class="title">Fireflies<small id="sub">Each keeps its own beat</small></h1>
 <div class="tools">
-  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
   <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
 </div>
@@ -253,7 +253,7 @@ void main() {
       float in1 = 1. - smoothstep(h - px, h + px, y), top = (h - y), skin = noise(vec2(k.x * 150., y * 260.)) * .6 + noise(vec2(k.x * 60., y * 120.)) * .4; vec3 green = vec3(.80, 1., .42);
       vec3 b = vec3(.004, .008, .010) + green * all * (exp(-top * 260.) * .55 + exp(-top * 60.) * .22 * skin + .030 * skin); vec2 e = (vec2(k.x, y) - vec2(.211, .041)) * vec2(.8, 1.); float ball = 1. - smoothstep(.0086, .0100, length(e));
       vec3 iris = mix(vec3(.75, .30, .04), vec3(1., .72, .20), 1. - smoothstep(.0, .006, length(e - vec2(-.001, .0015)))) * (.20 + all * 1.3); iris *= smoothstep(.0008, .0021, abs(e.x + .0012)); iris += vec3(1.) * (1. - smoothstep(.0009, .0018, length(e - vec2(-.0028, .0028)))) * (.2 + all); float lid = smoothstep(0., .0022, e.y + .0085 - (1. - eye) * .0175); b = mix(b, iris, ball * lid * step(.01, eye)); c = mix(c, b, in1);
-    } else if (y < 0.) { float hr = back(k.x + wob) - sunk * .085; float in2 = hr > 0. ? 1. - smoothstep(hr * .9 - .003, hr * .9 + .004, -y + wob) : 0.; c = mix(c, vec3(.004, .009, .011) + vec3(.8, 1., .42) * all * .05 * smoothstep(.4, 1., -y * (1. / max(hr, .001))), in2 * .72); if (h > 0. || back(k.x) > 0.) c += vec3(.5, .7, .35) * (.02 + all * .30) * exp(-pow((y + .0015) * 900. * .7, 2.)) * smoothstep(-.02, .01, h) * (1. - sunk); }
+    } else if (y < 0.) { float hr = back(k.x + wob) - sunk * .085; float in2 = hr > 0. ? 1. - smoothstep(hr * .9 - .003, hr * .9 + .004, -y + wob) : 0.; c = mix(c, vec3(.004, .009, .011) + vec3(.8, 1., .42) * all * .05 * smoothstep(.4, 1., -y * (1. / max(hr, .001))), in2 * .72); if (h > 0. || back(k.x) > 0.) c += vec3(.5, .7, .35) * (.02 + all * .30) * exp(-(y + .0015) * (y + .0015) * 396900.) * smoothstep(-.02, .01, h) * (1. - sunk); }
   }
   vec2 v = uv - .5; c *= 1. - dot(v, v) * .55; c = c * (1. / (1. + max(0., max(c.r, max(c.g, c.b)) - .7) * .5)); c = pow(max(c, 0.), vec3(.4545 * 1.55)); c += (hash(uv * 913. + fract(time)) - .5) * .008; o = vec4(c * dip, 1.);
 }`;
@@ -334,8 +334,12 @@ function adapt(ms) {
   if (holdUp > 0) holdUp--; else if (ema < floor * 1.2 + 1.5 && S.quality > 0) { if (++fast > 600) { S.quality--; fast = 0; holdUp = 1200; sharpen(); } } else fast = 0;
 }
 function sharpen() { S.dpr = dprFor(); if (R) R.resize(S.cssW, S.cssH, S.dpr); }
+let due = 0;
 function frame(now) {
-  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .25); last = now; S.frames++; if (!S.paused) adapt(ms);
+  raf = requestAnimationFrame(frame);
+  if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
+  const ms = now - last, dt = clamp(ms * .001, 0, .25); last = now; S.frames++; if (!S.paused) adapt(ms);
   if (travel) moveView(dt); if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !travel) return;
   if (!S.paused) { acc += dt; let n = 0; while (acc >= STEP && n < 16) { S.bank.step(); acc -= STEP; n++; S.clock += STEP; watchOne(); sound.hear(); } if (acc >= STEP) acc = 0; notice(n * STEP); }
   draw();
@@ -395,7 +399,7 @@ pauseBtn.addEventListener("click", () => setPaused(!S.paused));
 $("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; if (S.follow >= 0 || travel) { S.follow = -1; S.dots = []; followBtn.textContent = "Follow one"; dipTo(begin); } else begin(); say("Started again. Each firefly keeps its own beat."); });
 const sheet = $("sheet"); $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 const soundBtn = $("sound");
-soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
 
 // ---- one firefly: a closer view, with its clock drawn round it -------------------------------------------------------------------
 const ring = $("ring"), pen = ring.getContext("2d"), followBtn = $("follow"); let travel = "", goingTo = null;
@@ -423,14 +427,16 @@ function dial() {
 const sound = (() => {
   let ctx = null, on = false, master, wing; const heard = new Float32Array(16), rang = new Float32Array(16), NOTES = [220, 277.18, 329.63, 415.3, 440, 554.37, 659.26, 830.6];
   function build() {
-    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); const len = ctx.sampleRate * 3, noise = ctx.createBuffer(1, len, ctx.sampleRate), d = noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -12; limit.ratio.value = 12; master.connect(limit); limit.connect(ctx.destination); const len = ctx.sampleRate * 3, noise = ctx.createBuffer(1, len, ctx.sampleRate), d = noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const path = (type, f, q, g) => { const b = ctx.createBiquadFilter(), a = ctx.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = g; src.connect(b); b.connect(a); a.connect(master); return a; }; path("lowpass", 180, .4, .10); wing = path("bandpass", 4700, 9, .035);
     const lfo = ctx.createOscillator(), deep = ctx.createGain(); lfo.type = "sine"; lfo.frequency.value = 13; deep.gain.value = .022; lfo.connect(deep); deep.connect(wing.gain); lfo.start(); src.start();
   }
-  const live1 = () => ctx && on && !S.lost, tone = (f, f2, v, up, down, type = "sine") => { const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + down); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + up); g.gain.exponentialRampToValueAtTime(.0005, t + down); o.connect(g); g.connect(master); o.start(t); o.stop(t + down + .05); };
+  // a silent page lets the sound hardware sleep
+  const hush = () => setTimeout(() => { if (ctx && (!on || S.paused)) ctx.suspend(); }, 900);
+  const live1 = () => ctx && on && !S.lost && !S.paused, tone = (f, f2, v, up, down, type = "sine") => { const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + down); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + up); g.gain.exponentialRampToValueAtTime(.0005, t + down); o.connect(g); g.connect(master); o.start(t); o.stop(t + down + .05); };
   return {
-    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15); },
-    suspend() { if (ctx) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (ctx && on) master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); },
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost || S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); hush(); } },
+    suspend() { if (ctx) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (!ctx || !on) return; master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); if (p) hush(); else if (!S.lost) ctx.resume(); },
     hear() { if (!live1()) return; const B = S.bank, n = B.trees.length; for (let q = 0; q < n; q++) heard[q] *= .86; for (const i of B.lit) heard[B.tree[i]]++; for (let q = 0; q < n; q++) { const part = heard[q] * n * (1 / B.n); if (part > .16 && S.clock - rang[q] > .6) { rang[q] = S.clock; const f = NOTES[q % 8]; tone(f, f * .998, Math.min(.16, part * .22), .012, 1.1); tone(f * 2.01, f * 2, Math.min(.05, part * .07), .008, .5); } } },
     clear() { rang.fill(-9); heard.fill(0); }, lamp() { if (live1()) tone(620, 300, .06, .006, .12, "triangle"); }, sink() { if (live1()) tone(90, 46, .4, .08, 1.1); }, all() { if (live1()) { tone(110, 110, .22, .5, 4); tone(164.8, 164.8, .12, .7, 4); } }
   };
@@ -450,7 +456,16 @@ canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = 
 canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); if (!S.bank) setUp(); else { resize(); setHint("The night is back.", "", 5000); say("The picture is back."); } if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the fireflies again.</p></div>"; onShow(false); } });
 function setUp() { resize(); if (reduced) setPaused(true); begin(); draw(); new ResizeObserver(resize).observe(canvas); }
 function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); }
-boot();
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => { boot(); done(); });
 </script>
 </body>
 </html>
