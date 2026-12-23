@@ -1352,8 +1352,8 @@ function boot() {
 const soon = go => {
   let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
   const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
-  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept) kept.click(); kept = null; };
-  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); go(done); } };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
   for (const k of kinds) window.addEventListener(k, hold, true);
   requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
 };

@@ -30,7 +30,9 @@ class ClockTests(unittest.TestCase):
 
     def test_drawings_that_take_turns_all_get_one(self):
         for name, count in self.seen["heavy"].items():
-            self.assertGreater(count, 4, name)
+            self.assertGreater(count, 8, name)
+        # Both at once take 66 ms, so fifteen pictures a second; one at a time takes 36.
+        self.assertGreater(self.seen["heavyFrames"], 24)
 
     def test_with_motion_off_a_drawing_is_drawn_when_it_arrives_and_then_rests(self):
         self.assertTrue(self.seen["still"]["near"])
