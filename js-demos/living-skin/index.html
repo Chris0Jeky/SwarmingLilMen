@@ -66,7 +66,7 @@ dialog .pill { margin-top: .4rem }
 @media (max-width: 340px) { .pill { padding: 0 10px; font-size: .88rem } .pill.main { padding: 0 12px } }
 @media (max-height: 520px) { .title { font-size: 1.6rem } .hint { bottom: calc(var(--safe-b) + 70px) } .hint p { font-size: 1.15rem } .hint p + p { font-size: .9rem } }
 @media (prefers-reduced-motion: reduce) { .pill.nudge { animation: none } .hint p { transition: none } }
-@media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
+@media (forced-colors: active) { .round, .pill, .pill.main, .pill.main:hover { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
 </style>
 </head>
 <body>
@@ -93,7 +93,7 @@ dialog .pill { margin-top: .4rem }
   <h2 id="sheetTitle">How it works</h2>
   <p>The skin is a grid of small cells, each holding two chemicals. The first makes more of both. The second holds the first back, and spreads fourteen times faster. Each cell trades only with its four neighbours. Nobody draws a stripe.</p>
   <p>Rubbing wipes the cells under your finger. The pattern grows back in about ten seconds, rarely quite as before. A meal adds cells while the chemicals spread no faster, so stripes keep their width and new ones split in.</p>
-  <p>Another skin changes two numbers: a steady push on the first chemical, and how much more easily it spreads up and down.</p>
+  <p>Each skin is set by two numbers: a steady push on the first chemical, and how much more easily it spreads up and down.</p>
   <h3>What is simplified</h3>
   <p>In real fish the "chemicals" are now thought to be mostly pigment cells acting on each other. This page is a simple stand-in. The second number is what stands the stripes upright. A slow device takes longer.</p>
   <h3>Sources</h3>
@@ -373,7 +373,9 @@ void main() {
   col = mix(col, mix(vec3(.018, .105, .155), vec3(.012, .062, .100), p.y) + vec3(.05, .11, .09) * b, r.r * .9);
   vec3 near = vec3(.0015, .009, .020) + vec3(.05, .055, .04) * b + vec3(.010, .006, .012) * vn(p * vec2(asp, 1.) * 30.);
   col = mix(col, near, r.g);
-  col += vec3(.09, .27, .30) * r.b * (.6 + 1.4 * b);
+  float warm = smoothstep(.42, .66, vn(p * vec2(asp, 1.) * 5.5 + 3.));
+  col += mix(vec3(.08, .26, .30), vec3(.34, .13, .17), warm) * r.b * (.65 + 1.4 * b);
+  col += vec3(.05, .012, .024) * warm * r.g * (1. - r.b);
   vec2 q = p - .5; col *= 1. - dot(q, q) * .55;
   o = vec4(col + (h21(gl_FragCoord.xy + fract(t)) - .5) / 200., 1.);
 }`;
@@ -496,7 +498,7 @@ void main() {
   // ---- dorsal and anal fins: the pattern runs out into them and thins ----
   {
     float ripple = .007 * sin(x * 34. - t * 4.) * uSwim;
-    float up = pr.z + ripple, down = pr.w - ripple;
+    float up = pr.z + ripple * smoothstep(0., .04, pr.z - top), down = pr.w - ripple * smoothstep(0., .04, bot - pr.w);
     bool isUp = y > (top + bot) * .5;
     float root = isUp ? top : bot, outer = isUp ? up : down;
     float len = isUp ? outer - root : root - outer;
@@ -506,17 +508,20 @@ void main() {
       float d = max((out_ - len) / sqrt(1. + slope * slope), -out_ - .045);
       if (d < .02) {
         float r = clamp(out_ / len, 0., 1.), lean = isUp ? .85 : .75;
-        float along = x - max(out_, 0.) * lean;                                 // rays slant back from their roots
+        vec4 base = prof(x < .16 ? x : .16 + .08 * (1. - exp((.16 - x) / .08)));    // eased, so no corner
+        float along = x - (isUp ? y - base.x : base.y - y) * lean;               // rays slant back from their roots
         float ray = pow(.5 + .5 * cos(along * 260.), 5.) * smoothstep(0., .2, r);
-        float ax = min(along, .4); vec2 rootAt = toPattern(ax, isUp ? prof(ax).x - .012 : prof(ax).y + .012);
+        float ax = along < .2 ? along : .2 + .11 * (1. - exp((.2 - along) / .11));   // fin lines fan out toward the tail
+        vec2 rootAt = toPattern(ax, isUp ? prof(ax).x - .012 : prof(ax).y + .012);
         float ln; vec3 skin = paint(rootAt, r * .5, ln);
         vec3 col = mix(skin * .8, finCol, smoothstep(.12, .8, r));
         col = mix(col, lineCol, ln * .45 * (1. - smoothstep(.5, .9, r)));
         col += edgeCol * ray * .16;
-        col = mix(col, edgeCol * 1.15, smoothstep(-.02, -.009, d) * .9);                   // the bright hem
+        col = mix(col, edgeCol * 1.1, smoothstep(-.017, -.007, d) * .72);                  // the bright hem
         col *= spot * (.9 + .2 * ray);
         col += vec3(.05, .28, .36) * smoothstep(.55, 1., r) * .35;                      // light through the thin edge
-        over(acc, col, cover(d) * mix(1., .72, r) * (.92 + .08 * ray));
+        float clear = smoothstep(.4, .8, abs(atan(y, x - .34)));                       // the tail has its own room
+        over(acc, col, cover(d) * mix(1., .72, r) * (.92 + .08 * ray) * clear);
       }
     }
   }
@@ -573,18 +578,18 @@ void main() {
     col *= 1. + (.1 * exp(-dot(f - vec2(.2, .1), f - vec2(.2, .1)) * 9.) + (h21(cell) - .5) * .09) * scaled * fine;
     // the head is a touch darker over the brow and pale under the chin
     col = mix(col, col * vec3(.6, .65, .9), smoothstep(-.3, -.42, x) * smoothstep(.02, .1, y) * .5);
-    col = mix(col, uPal[kf + 2] * .8, smoothstep(-.4, -.48, x) * .45);
+    col = mix(col, uPal[kf + 2] * .8, smoothstep(-.435, -.47, x) * .9);
     // a soft dark mask through the eye, the way angelfish wear it, edged in the skin's own bright colour
     float mx = x - (-.338 - .55 * (y - .078) * (y - .078) * 4. + (y - .078) * .12), band = abs(mx) - (.074 + .02 * smoothstep(.0, .2, y));
-    float masked = (1. - smoothstep(-.004, .004, band)) * smoothstep(-.12, -.04, y) * (1. - smoothstep(.15, .21, y)) * (1. - .8 * smoothstep(0., .8, chem(at).y));
-    col = mix(col, uPal[kf + 1] * .32, masked * .95);
-    col = mix(col, uPal[kf + 3], exp(-pow((band - .004) / .005, 2.)) * smoothstep(-.11, -.03, y) * (1. - smoothstep(.14, .2, y)) * .9);
+    float masked = (1. - smoothstep(-.004, .004, band)) * smoothstep(-.21, -.15, y) * (1. - smoothstep(.17, .25, y)) * (1. - .8 * smoothstep(0., .8, chem(at).y));
+    col = mix(col, uPal[kf + 1] * .55, masked * .985);
+    col = mix(col, uPal[kf + 3], exp(-pow((band - .004) / .005, 2.)) * smoothstep(-.2, -.13, y) * (1. - smoothstep(.16, .24, y)) * .9);
     float diff = max(0., dot(ns, lamp) * .8 + .2);
     vec3 lit = col * (vec3(.10, .19, .28) * (.7 + .5 * n.y) + vec3(1.18, 1.08, .94) * diff * spot);
     lit *= .55 + .45 * smoothstep(0., .42, roundness);                                   // the body turns away at its edges
     vec3 h = normalize(lamp + vec3(0, 0, 1));
     float wet = pow(max(0., dot(n, h)), 34.), glint = pow(max(0., dot(ns, h)), 90.), sheen = pow(max(0., dot(n, h)), 7.);
-    lit += vec3(.75, .9, 1.) * (wet * .055 + glint * .14) * spot + edgeCol * sheen * .06 * spot;
+    lit += vec3(.75, .9, 1.) * (wet * .022 + glint * .12) * spot + edgeCol * sheen * .06 * spot;
     lit += vec3(.9, 1., .95) * step(.93, h21(cell + 7.)) * scaled * fine * pow(max(0., dot(ns, h)), 16.) * spot * (.16 + .14 * sin(t * 1.7 + h21(cell) * 6.28)) * (1. - smoothstep(.05, .45, length(f)));
     float fres = pow(1. - n.z, 2.2);
     lit += vec3(.10, .48, .66) * fres * (.35 + .65 * smoothstep(-.2, .8, n.y)) + vec3(.02, .1, .2) * fres * smoothstep(0., -.8, n.y);
@@ -605,18 +610,18 @@ void main() {
   // ---- the mouth: two small lips that stand out from the face and part to eat ----
   {
     float open = uMouth * .03;
-    vec2 mouthAt = p - vec2(-.485, -.018);
+    vec2 mouthAt = p - vec2(-.475, -.02);
     float gape = length(mouthAt / vec2(.03, max(.001, open * .8))) - 1.;
     if (open > .004) over(acc, vec3(.03, .006, .014), cover(gape * open * .8));
     for (int i = 0; i < 2; i++) {
-      float way = i == 0 ? 1. : -1.; vec2 q = p - vec2(-.481 - (i == 0 ? .004 : -.001), -.018 + way * (.0075 + open));
+      float way = i == 0 ? 1. : -1.; vec2 q = p - vec2(-.473 - (i == 0 ? .003 : -.001), -.02 + way * (.0072 + open));
       q = mat2(.94, way * .34, -way * .34, .94) * q;
-      float r = length(q / vec2(.024, .0095));
+      float r = length(q / vec2(.022, .0105));
       if (r < 1.3) {
-        vec3 n3 = normalize(vec3(q.x / .024 * .6, q.y / .0095, sqrt(max(.05, 1. - r * r))));
-        vec3 col = mix(vec3(.55, .25, .16), uPal[(x < uFront ? 0 : 5) + 2], .55) * (.22 + .85 * max(0., dot(n3, lamp))) * spot;
-        col += vec3(1., .95, .9) * pow(max(0., dot(n3, normalize(lamp + vec3(0, 0, 1)))), 22.) * .3;
-        over(acc, col, cover((r - 1.) * .0095));
+        vec3 n3 = normalize(vec3(q.x / .022 * .6, q.y / .0105, sqrt(max(.05, 1. - r * r))));
+        vec3 col = mix(vec3(.42, .13, .12), uPal[(x < uFront ? 0 : 5) + 2], .3) * (.2 + .72 * max(0., dot(n3, lamp))) * spot;
+        col += vec3(1., .95, .9) * pow(max(0., dot(n3, normalize(lamp + vec3(0, 0, 1)))), 22.) * .14;
+        over(acc, col, cover((r - 1.) * .0105));
       }
     }
   }
@@ -649,13 +654,13 @@ void main() {
     float flap = sin(t * 5.2) * uSwim;
     float ang = -.42 + flap * .22, len = .19 * (1. + flap * .09);
     vec2 q = p - vec2(-.155, -.055), ax = vec2(cos(ang), sin(ang)); float u_ = dot(q, ax), v_ = dot(q, vec2(-ax.y, ax.x));
-    float h = clamp(u_ / len, 0., 1.), half_ = .062 * sqrt(max(0., sin(3.14159 * pow(h, .62)))) * (.55 + .7 * h) + .004 * (1. - h);
+    float h = clamp(u_ / len, 0., 1.), half_ = .056 * sqrt(max(0., sin(3.14159 * pow(h, .66)))) * (.55 + .65 * h) + .004 * (1. - h);
     float d = max(abs(v_) - half_, max(-u_, u_ - len));
     if (d < .03) {
       float ray = pow(.5 + .5 * cos(atan(v_, u_ + .02) * 34.), 4.);
-      vec3 col = mix(lineCol, edgeCol, h) * (.5 + .5 * ray) * spot;
-      acc.rgb *= 1. - .25 * (1. - smoothstep(0., .03, d + .004)) * bodyCover;            // its shadow on the flank
-      over(acc, col, cover(d) * (.22 + .42 * ray) * (1. - .4 * h) + cover(abs(d) - .0015) * .25);
+      vec3 col = mix(lineCol, edgeCol, smoothstep(.55, 1., h)) * (.55 + .5 * ray) * spot;
+      acc.rgb *= 1. - .22 * (1. - smoothstep(0., .03, d + .004)) * bodyCover;            // its shadow on the flank
+      over(acc, col, cover(d) * (.2 + .5 * ray) * (1. - .3 * h) + cover(abs(d) - .0012) * .3 * smoothstep(.5, .9, h));
     }
   }
   if (acc.a <= 0.) discard;
@@ -669,7 +674,7 @@ const PALETTES = [
   ["#e0601c", "#8f2408", "#12b5b0", "#071c4a", "#d4561d"],
   ["#7d1238", "#35041c", "#ffe2a0", "#ff6f7d", "#a82f55"]
 ];
-const CUTS = [.55, .15, .38, -.12];
+const CUTS = [.55, .15, .02, -.12];
 const linear = hex => [1, 3, 5].map(i => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 const PAL_LINEAR = PALETTES.map(p => p.flatMap(linear));
 // The page draws each water and sprite colour straight, so it is given screen colours.
@@ -786,7 +791,7 @@ function paintReef(w, h, wide) {
   for (const [canvasEl, layer] of [[far, 0], [near, 1]]) {
     const c = canvasEl.getContext("2d"); c.strokeStyle = c.fillStyle = "#fff"; c.lineCap = "round"; c.lineJoin = "round";
     // where the floor lies across the width: higher at the sides, and on a wide window a tall reef on the left
-    const floor = x => { const t = x / w; return h - unit * (layer ? .06 : .17) - (wide ? 0 : h * (layer ? .045 : .03)) - unit * (layer ? .12 : .18) * Math.pow(Math.abs(t - .55) * 1.8, 2) - (wide ? unit * (layer ? .17 : .25) * Math.exp(-Math.pow((t - (layer ? .03 : .17)) / .13, 2)) : 0); };
+    const floor = x => { const t = x / w; return h - unit * (layer ? .06 : .17) - (wide ? 0 : h * (layer ? .065 : .055)) - unit * (layer ? .12 : .18) * Math.pow(Math.abs(t - .55) * 1.8, 2) - (wide ? unit * (layer ? .17 : .25) * Math.exp(-Math.pow((t - (layer ? .03 : .17)) / .13, 2)) : 0); };
     c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w + 12; x += 12) c.lineTo(x, floor(x) + (rand() - .5) * unit * .018); c.lineTo(w, h); c.fill();
     const step = unit * (layer ? .16 : .12);
     for (let x = layer ? step * .3 : 0; x < w + step; x += step * (.7 + rand() * .7)) {
@@ -794,7 +799,7 @@ function paintReef(w, h, wide) {
       if (kind === 0) staghorn(c, x, y, size * 1.25); else if (kind === 1) fan(c, x, y, size); else if (kind === 2) tubes(c, x, y, size * .9); else if (kind === 3) mound(c, x, y, size * .7, size * .5); else if (kind === 4) weed(c, x, y, size * 1.1); else { mound(c, x, y, size * .55, size * .32); staghorn(c, x, y - size * .2, size * .8); }
     }
     if (wide && layer) { fan(c, w * .1, floor(w * .1), unit * .34); staghorn(c, w * .025, floor(w * .025), unit * .42); tubes(c, w * .2, floor(w * .2) + 6, unit * .2); staghorn(c, w * .95, floor(w * .95), unit * .3); }
-    if (!wide && layer) { fan(c, w * .04, floor(w * .04), unit * .3); staghorn(c, w * .95, floor(w * .95), unit * .32); }
+    if (!wide && layer) { fan(c, w * .04, floor(w * .04), unit * .34); staghorn(c, w * .95, floor(w * .95), unit * .44); staghorn(c, w * .14, floor(w * .14) + 8, unit * .26); tubes(c, w * .8, floor(w * .8) + 8, unit * .2); }
   }
   const a = far.getContext("2d").getImageData(0, 0, w, h).data, b = near.getContext("2d").getImageData(0, 0, w, h).data;
   const out = new ImageData(w, h), d = out.data, lift = Math.max(2, Math.round(unit * .006));
@@ -826,7 +831,7 @@ const farFish = Array.from({length: 26}, (_, i) => { const a = i < 16; return {x
 function layout() {
   const w = S.cssW, h = S.cssH, wide = w > h * 1.05;
   if (wide) { S.unit = Math.min((h - 180) / 1.02, w * .66 / 1.14); S.homeX = w * .59; S.homeY = h * .45; }
-  else { S.unit = Math.min(w / 1.18, (h - 280) / 1.02); S.homeX = w * .5; S.homeY = h * .47; }
+  else { S.unit = Math.min(w / 1.17, (h - 280) / 1.02); S.homeX = w * .5; S.homeY = h * .47; }
   if (h < 520 && wide) { S.unit = Math.min((h - 110) / .9, w * .5); S.homeY = h * .47; }
 }
 /** The fish's place, size and lean right now. */
@@ -987,7 +992,7 @@ function another() {
   S.skin.change(to); S.counting = null;
   if (S.paused) { S.skin.step(2400); S.dirty = true; }
   else S.boost = Math.max(S.boost, S.time + 4);
-  tell(`${SKINS[to].name}.`, "Same two chemicals. Two numbers changed."); sound.sweep(); wake();
+  tell(`${SKINS[to].name}.`, "Same two chemicals, different numbers."); sound.sweep(); wake();
 }
 $("skin").addEventListener("click", another);
 
