@@ -21,8 +21,8 @@ typefaces. It needs WebGL 2 for the drawing.
 - **Reduced motion:** the page opens paused on a finished fish. Rubbing, feeding and changing the
   skin still work and show their result at once.
 
-The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own and
-check what the page says: the same seed gives the same skin, a rubbed patch is back within ten
+The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own, not
+the drawing or the buttons, and check: the same seed gives the same skin, a rubbed patch is back within ten
 seconds of model time and differs from before, three meals add stripes at about the same width, each
 skin makes its kind of pattern, and the fields stay in range.
 

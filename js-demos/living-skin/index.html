@@ -75,7 +75,7 @@ dialog .pill { margin-top: .4rem } dialog a { color: var(--lamp2) }
 <a class="back" href="../index.html">SwarmingLilMen</a>
 <h1 class="title">Living skin</h1>
 <div class="tools">
-  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
   <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
 </div>
@@ -87,7 +87,7 @@ dialog .pill { margin-top: .4rem } dialog a { color: var(--lamp2) }
   <button class="pill" id="how" type="button">How it works</button>
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
-<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the fish cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, or could not draw with it, so there is no fish here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
 <noscript><div class="noscript"><div><h2>Living skin</h2><p>A reef fish in the beam of a dive lamp. Its stripes are made by two chemicals that react and spread. You can rub them off and watch them grow back, or feed the fish and watch new stripes open between the old ones. It needs JavaScript to run.</p></div></div></noscript>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
@@ -142,7 +142,7 @@ const HATCH = .45;                // every fish starts this small and is grown t
 // Another skin changes these two numbers only: `push` on the first chemical, and `grain`, how much more easily it spreads upward.
 const SKINS = [{name: "Stripes", push: 0, grain: 1.65}, {name: "Spots", push: -.1, grain: 1}, {name: "Maze", push: 0, grain: 1}, {name: "Rings", push: .1, grain: 1}];
 const GROW_STEP = 1.018, GROW_EVERY = 55;      // the domain grows under two per cent at a time, then the chemistry catches up
-const SETTLE = 1500;                           // steps after growth before stripes are counted
+const SETTLE = 1500;                           // steps after growth or a new skin before the pattern is counted
 const SWEEP = (BOX.x1 - BOX.x0) / 620;         // how fast a new skin travels from the head, per step
 const still = push => push - push ** 3;        // the value the first chemical rests at, the middle of the pattern
 
@@ -214,7 +214,7 @@ function createSkin({seed = "dive", size = YOUNG, kind = 0, warm = 2200, lazy = 
       const k = j * w + i; setCell(k, spec);
       u[k] = rest + bumps(i / 4.5, j / 4.5, stamp + skin.strokes) * .55; v[k] = 2 * rest; raw[k] = .55;
     }
-    if (skin.front > BOX.x1) { skin.front = 2; skin.from = skin.kind; }
+    if (skin.front > BOX.x1) { skin.front = 2; skin.from = skin.kind; skin.grownAt = skin.age; }
   }
   skin.step = n => {
     for (let t = 0; t < n; t++) {
@@ -463,9 +463,9 @@ vec2 chem(vec2 at) {
        + g1.y * (g0.x * textureLod(uSkin, vec2(a.x, b.y), 0.).rg + g1.x * textureLod(uSkin, b, 0.).rg);
 }
 // the colour of the skin at a place in the pattern
-vec3 paint(vec2 at, float blur, out float lineness) {
-  vec2 c = chem(at); float v = c.x; int k = at.x < uFront ? 0 : 5; float cut = at.x < uFront ? uCut.x : uCut.y;
-  float aa = clamp(fwidth(v) * .8 + blur, .02, .6);
+vec3 paint(vec2 at, vec2 c, float soft, out float lineness) {
+  float v = c.x; int k = at.x < uFront ? 0 : 5; float cut = at.x < uFront ? uCut.x : uCut.y;
+  float aa = clamp(soft, .02, .6);
   float line = smoothstep(cut - aa, cut + aa, v);
   float rim = exp(-sq((v - cut + .2) / (.14 + aa * .5)));
   vec3 ground = mix(uPal[k + 1], uPal[k], smoothstep(-.9, -.15, v));
@@ -490,6 +490,8 @@ void main() {
   p.y -= uSwim * ramp * ramp * .034 * sin(t * 2.6 - p.x * 5.5);
   if (p.x > .36) p.x = .36 + (p.x - .36) / (1. + uSwim * .11 * sin(t * 2.6 - 2.3));
   float x = p.x, y = p.y; vec4 pr = prof(x); float top = pr.x, bot = pr.y;
+  // how fast the skin changes from pixel to pixel: asked for here, outside every branch, where the answer is defined
+  vec2 at = toPattern(x, y), chemHere = chem(at); float soft = fwidth(chemHere.x) * .8, px_ = fwidth(at.x) / .0215;
   float e = .006; vec4 pa = prof(x - e), pb = prof(x + e);
   float st = (pb.x - pa.x) / (2. * e), sb = (pb.y - pa.y) / (2. * e);
   float dTop = (y - top) / sqrt(1. + st * st), dBot = (bot - y) / sqrt(1. + sb * sb);
@@ -517,7 +519,7 @@ void main() {
         float ray = pow(.5 + .5 * cos(along * 260.), 5.) * smoothstep(0., .2, r);
         float ax = along < .2 ? along : .2 + .11 * (1. - exp((.2 - along) / .11));   // fin lines fan out toward the tail
         vec2 rootAt = toPattern(ax, isUp ? prof(ax).x - .012 : prof(ax).y + .012);
-        float ln; vec3 skin = paint(rootAt, r * .5, ln);
+        float ln; vec3 skin = paint(rootAt, chem(rootAt), 45. / uPx + r * .5, ln);
         vec3 col = mix(skin * .8, finCol, smoothstep(.12, .8, r));
         col = mix(col, lineCol, ln * .45 * (1. - smoothstep(.5, .9, r)));
         col += edgeCol * ray * .16;
@@ -566,7 +568,6 @@ void main() {
     float za = (ha * .52 + .012) * smoothstep(-.53, -.34, x - e) * sqrt(max(0., 1. - sq(clamp((y - (pa.x + pa.y) * .5) / ha, -1., 1.))));
     float zb = (hb * .52 + .012) * smoothstep(-.53, -.34, x + e) * sqrt(max(0., 1. - sq(clamp((y - (pb.x + pb.y) * .5) / hb, -1., 1.))));
     vec3 n = normalize(vec3(-(zb - za) / (2. * e) * .7, thick * s / (half_ * max(roundness, .22)), 1.));
-    vec2 at = toPattern(x, y);
     // scales, laid in the pattern's own space so they wrap with it
     vec2 g = at / vec2(.0215, .0175), cell = floor(g), f = fract(g) - .5; float nearest = 1e9;
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
@@ -574,18 +575,18 @@ void main() {
       if (length(d) < .78 && c.x < nearest) { nearest = c.x; f = d; cell = vec2(floor(c.x * 2.), r); }
     }
     float scaled = smoothstep(-.33, -.2, x) * (1. - smoothstep(.34, .4, x)) * (1. - smoothstep(.75, 1., abs(s)) * .6);
-    float px_ = fwidth(at.x) / .0215, fine = 1. - smoothstep(.3, .75, px_);
+    float fine = 1. - smoothstep(.3, .75, px_);
     float rimS = smoothstep(.45, .76, length(f)) * smoothstep(-.25, .35, f.x);
     vec3 ns = normalize(n + vec3(f.x * .2, -f.y * .22, 0.) * scaled * fine);
-    float ln; vec3 col = paint(at, 0., ln);
+    float ln; vec3 col = paint(at, chemHere, soft, ln);
     col *= 1. - rimS * .24 * scaled * fine;
     col *= 1. + (.1 * exp(-dot(f - vec2(.2, .1), f - vec2(.2, .1)) * 9.) + (h21(cell) - .5) * .09) * scaled * fine;
     // the head is a touch darker over the brow and pale under the chin
-    col = mix(col, col * vec3(.6, .65, .9), smoothstep(-.3, -.42, x) * smoothstep(.02, .1, y) * .5);
-    col = mix(col, uPal[kf + 2] * .8, smoothstep(-.435, -.47, x) * .9);
+    col = mix(col, col * vec3(.6, .65, .9), (1. - smoothstep(-.42, -.3, x)) * smoothstep(.02, .1, y) * .5);
+    col = mix(col, uPal[kf + 2] * .8, (1. - smoothstep(-.47, -.435, x)) * .9);
     // a soft dark mask through the eye, the way angelfish wear it, edged in the skin's own bright colour
     float mx = x - (-.338 - .55 * (y - .078) * (y - .078) * 4. + (y - .078) * .12), band = abs(mx) - (.074 + .02 * smoothstep(.0, .2, y));
-    float masked = (1. - smoothstep(-.004, .004, band)) * smoothstep(-.21, -.15, y) * (1. - smoothstep(.17, .25, y)) * (1. - .8 * smoothstep(0., .8, chem(at).y));
+    float masked = (1. - smoothstep(-.004, .004, band)) * smoothstep(-.21, -.15, y) * (1. - smoothstep(.17, .25, y)) * (1. - .8 * smoothstep(0., .8, chemHere.y));
     col = mix(col, uPal[kf + 1] * .55, masked * .985);
     col = mix(col, uPal[kf + 3], exp(-sq((band - .004) / .005)) * smoothstep(-.2, -.13, y) * (1. - smoothstep(.16, .24, y)) * .9);
     float diff = max(0., dot(ns, lamp) * .8 + .2);
@@ -596,18 +597,18 @@ void main() {
     lit += vec3(.75, .9, 1.) * (wet * .022 + glint * .12) * spot + edgeCol * sheen * .06 * spot;
     lit += vec3(.9, 1., .95) * step(.93, h21(cell + 7.)) * scaled * fine * pow(max(0., dot(ns, h)), 16.) * spot * (.16 + .14 * sin(t * 1.7 + h21(cell) * 6.28)) * (1. - smoothstep(.05, .45, length(f)));
     float fres = pow(1. - n.z, 2.2);
-    lit += vec3(.10, .48, .66) * fres * (.35 + .65 * smoothstep(-.2, .8, n.y)) + vec3(.02, .1, .2) * fres * smoothstep(0., -.8, n.y);
+    lit += vec3(.10, .48, .66) * fres * (.35 + .65 * smoothstep(-.2, .8, n.y)) + vec3(.02, .1, .2) * fres * (1. - smoothstep(-.8, 0., n.y));
     // gill cover: an arc with its own lit lip, and a fainter one before it
     float gx = -.205 - 1.15 * (y - .01) * (y - .01) - y * .06;
-    float gill = x - gx, inGill = smoothstep(.2, .13, abs(y + .02));
+    float gill = x - gx, inGill = (1. - smoothstep(.13, .2, abs(y + .02)));
     lit *= 1. - exp(-sq((gill - .006) / .01)) * .5 * inGill;
     lit += col * exp(-sq((gill + .006) / .006)) * .45 * inGill * spot;
     lit *= 1. - exp(-sq(gill / .05)) * step(0., gill) * .18 * inGill;
     float pre = x - (-.285 - 1.6 * (y + .03) * (y + .03));
-    lit *= 1. - exp(-sq(pre / .006)) * .22 * smoothstep(.12, .07, abs(y + .03));
+    lit *= 1. - exp(-sq(pre / .006)) * .22 * (1. - smoothstep(.07, .12, abs(y + .03)));
     // lateral line
     float lat = y - (.075 + .1 * sin((x + .2) * 3.6)) ;
-    lit *= 1. - exp(-sq(lat / .0035)) * .2 * smoothstep(-.2, -.12, x) * smoothstep(.36, .26, x) * (.5 + .5 * step(.3, fract(x * 46.)));
+    lit *= 1. - exp(-sq(lat / .0035)) * .2 * smoothstep(-.2, -.12, x) * (1. - smoothstep(.26, .36, x)) * (.5 + .5 * step(.3, fract(x * 46.)));
     over(acc, lit, bodyCover);
   }
 
@@ -826,7 +827,8 @@ const S = {
   lean: {x: 0, y: 0, turn: 0}, shiver: 0, mouth: 0, gaze: {x: -.4, y: -.1}, finger: null, look: null, keys: null, boost: 0,
   meal: null, flakes: [], bubbles: [], counting: null, known: null, rubbed: 0, healAt: -1e9, hintStep: 0, dirty: true, lost: false, sound: false, fed: false
 };
-let R = params.get("webgl") === "0" ? null : createRenderer(canvas);
+function renderer() { try { return createRenderer(canvas); } catch (error) { console.warn(error); return null; } }
+let R = params.get("webgl") === "0" ? null : renderer();
 const rand = seeded("looks");
 const specks = Array.from({length: 190}, () => ({x: rand(), y: rand(), z: .3 + rand() * .7, phase: rand() * 6.28}));
 // two small schools far behind: each fish keeps a place in its school
@@ -931,8 +933,8 @@ canvas.addEventListener("keydown", e => {
       if (rubLine(x, y, x, y)) { sound.rub(.6); firstRub(); }
     }
     wake();
-  } else if (name.toLowerCase() === "f") feed();
-  else if (name.toLowerCase() === "s") another();
+  } else if (name.toLowerCase() === "f") { if (!e.repeat) feed(); }
+  else if (name.toLowerCase() === "s") { if (!e.repeat) another(); }
   else if (name === "Escape") { S.keys = null; cursor.hidden = true; }
 });
 canvas.addEventListener("keyup", e => { if (S.keys && (e.key === "Enter" || e.key === " ")) S.keys.down = false; });
@@ -986,7 +988,7 @@ function eat(flake) {
   const meal = S.meal; S.meal = null;
   if (S.skin.feed()) {
     S.counting = {before: meal.before, kind: S.skin.kind};
-    setHint("It is growing.", "Watch for new stripes."); if (S.skin.kind) setHint("It is growing.", "The pattern keeps its width.");
+    const watch = S.skin.kind ? "The pattern keeps its width." : "Watch for new stripes."; setHint("It is growing.", watch); say(`It is growing. ${watch}`);
   } else tell("Full grown.", "Start again to see it young.");
 }
 
@@ -994,7 +996,7 @@ function eat(flake) {
 function another() {
   if (!S.skin || S.skin.front < 2) return;
   const to = (S.skin.kind + 1) % SKINS.length;
-  S.skin.change(to); S.counting = null;
+  S.skin.change(to); S.counting = S.known = null; if (S.meal) S.meal.before = 0;
   if (S.paused) { S.skin.step(2400); S.dirty = true; }
   else S.boost = Math.max(S.boost, S.time + 4);
   tell(`${SKINS[to].name}.`, "Same two chemicals, different numbers."); sound.sweep(); wake();
@@ -1048,7 +1050,7 @@ function update(dt) {
   S.shown = ease(S.shown, s.size, 2.2, dt); S.arrive = S.arrive < .002 ? 0 : ease(S.arrive, 0, 2.6, dt);
   if (S.counting && whole()) report();
   else if (!S.counting && !S.meal && s.age % 90 < steps && whole()) S.known = {kind: s.kind, n: tally()};      // remembered for the next meal
-  if (S.hintStep === 1 && !S.finger && s.age - S.healAt > RATE * 7 && S.healAt > 0 && !S.meal && !S.counting && !S.fed) { S.hintStep = 2; setHint("Never quite the same.", "Now feed it, and watch it grow."); nudge(feedBtn); }
+  if (S.hintStep === 1 && !S.finger && s.age - S.healAt > RATE * 7 && S.healAt > 0 && !S.meal && !S.counting && !S.fed) { S.hintStep = 2; setHint("Never quite the same.", "Now feed it, and watch it grow."); say("The pattern is back, not quite the same. Now feed it, and watch it grow."); nudge(feedBtn); }
 
   // the mouth, the food, and the fish going after it
   const u = S.unit * S.shown; let wantX = 0, wantY = 0, wantTurn = 0, mouth = 0, gazeAt = null;
@@ -1130,9 +1132,9 @@ function adapt(ms) {
 function frame(now) {
   raf = 0;
   if (document.hidden || S.lost) return;
-  if (!S.paused || S.finger || S.hatch) raf = requestAnimationFrame(frame);
   // a 120 Hz screen asks twice as often as we draw
-  if (now < due - 3 && !S.paused) return;
+  if (now < due - 3) { raf = requestAnimationFrame(frame); return; }
+  if (!S.paused || S.finger || S.hatch) raf = requestAnimationFrame(frame);
   due = Math.max(due + 1000 / 60, now + 8);
   const ms = last ? now - last : 16.7; last = now;
   if (S.hatch) { hatchSome(); if (!S.paused) S.time += Math.min(.05, ms / 1000); }
@@ -1160,7 +1162,7 @@ const pauseBtn = $("pause");
 function setPaused(p) {
   S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause");
   $("pauseIcon").setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12");
-  if (p) { S.flakes.length = 0; if (S.meal) S.meal = null; } else { last = 0; due = 0; if (h2.textContent === "Press Play to watch.") h2.textContent = "Watch the pale patch."; }
+  if (p) { S.flakes.length = 0; if (S.meal) { S.meal = null; tell("It missed its dinner.", "Feed it again."); } } else { last = 0; due = 0; if (h2.textContent === "Press Play to watch.") h2.textContent = "Watch the pale patch."; }
   sound.pause(p); wake();
 }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
@@ -1176,7 +1178,7 @@ sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); })
 const soundBtn = $("sound");
 soundBtn.addEventListener("click", () => {
   S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5");
-  soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound);
+  soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound);
 });
 
 // ---- sound: moving water, a low rasp when rubbed, bubbles at a meal -----------------------------------------------------------------
@@ -1197,7 +1199,7 @@ const sound = (() => {
     const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(master); o.start(t); o.stop(t + len + .05);
   }
-  const on = () => ctx && enabled && !S.paused;
+  const on = () => ctx && enabled && !S.paused && !S.lost;
   // a silent page lets the sound hardware sleep
   const rest = () => setTimeout(() => { if (!on()) ctx.suspend(); }, 900);
   return {
@@ -1216,10 +1218,11 @@ const sound = (() => {
 })();
 
 // ---- starting -----------------------------------------------------------------------------------------------------------------------
-canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; S.lost = true; });
-canvas.addEventListener("webglcontextrestored", () => { S.lost = false; R = createRenderer(canvas); S.cssW = 1; size(); wake(); });
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; S.lost = true; sound.suspend(); });
+canvas.addEventListener("webglcontextrestored", () => { S.lost = false; R = renderer(); if (!R) { noDrawing(); return; } S.cssW = 1; size(); sound.resume(); wake(); });
+function noDrawing() { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
 function boot() {
-  if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; return; }
+  if (!R) { noDrawing(); return; }
   send(createSkin({seed: params.get("seed") || "dive", lazy: true}));
   new ResizeObserver(size).observe(canvas); size();
   if (S.paused) { setPaused(true); setHint("Rub its stripes off.", "Press Play to see it swim."); }

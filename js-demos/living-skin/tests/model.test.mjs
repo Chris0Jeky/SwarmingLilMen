@@ -119,7 +119,9 @@ test("another skin travels from the head, and changes two numbers only", () => {
   assert.ok(s.front > -.45 && s.front < 0, `the front is at ${s.front}`);
   assert.ok(column(-.3).some(k => Math.abs(s.u[k] - was[k]) > .2), "behind the front the skin has changed");
   assert.ok(column(.3).every(k => Math.abs(s.u[k] - was[k]) < .05), "ahead of it nothing has");
-  s.step(2400);
+  while (s.front < 2) s.step(1);
+  assert.equal(s.settled(), false, "a skin just swept over is not ready to be counted"); s.step(1500); assert.ok(s.settled());
+  s.step(280);
   assert.ok(s.front >= 2 && shape(s, 1).long < .2, "and the whole fish ends spotted");
 });
 
