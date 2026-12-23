@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bait ball: be the dolphin · SwarmingLilMen</title>
+<meta name="description" content="Steer a dolphin round thousands of sardines and press them into a ball. Every fish follows the same four small rules. Something else is watching.">
+<meta name="theme-color" content="#0b1030">
+<style>
+@font-face { font-family: "National Park"; src: url("../type/national-park.woff2") format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url("../type/sofia-sans.woff2") format("woff2"); font-weight: 1 1000; font-display: swap }
+:root { color-scheme: dark; --ink: #fff6ea; --soft: #e3dcf4; --night: #0b1030; --warm: #ffc48a; --focus: #ffe08a;
+  --top: max(1rem, env(safe-area-inset-top)); --side: max(1.15rem, env(safe-area-inset-left)); --foot: max(1.15rem, env(safe-area-inset-bottom)) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { block-size: 100%; margin: 0; overflow: hidden; background: linear-gradient(#e0927f, #6a558f 30%, #1a2358 62%, #0a0e2c) fixed; overscroll-behavior: none }
+body { color: var(--ink); font: 500 1.0625rem/1.45 "Sofia Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none }
+#sea { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; touch-action: none; outline: none }
+#round:not(:focus) { position: absolute; inline-size: 1px; block-size: 1px; min-inline-size: 0; min-block-size: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }   /* there for a keyboard or a screen reader */
+#round:focus { position: absolute; inset-block-end: calc(100% + 2rem); inset-inline-start: 50%; translate: -50%; white-space: nowrap }
+.steering #sea { cursor: none }   /* only while the dolphin is there to stand in for it */
+#sea:focus-visible { box-shadow: inset 0 0 0 3px var(--focus) }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+a { color: inherit }
+.home { position: fixed; inset-block-start: var(--top); inset-inline-start: var(--side); min-block-size: 44px; display: inline-flex; align-items: center; font-weight: 640; text-decoration: none; text-shadow: 0 1px 10px #1a1440cc, 0 0 2px #1a144099 }
+.home:hover { text-decoration: underline; text-underline-offset: .25em }
+.title { position: fixed; inset-inline: var(--side); inset-block-start: calc(var(--top) + 3.1rem); pointer-events: none; transition: opacity 1.1s, translate 1.1s; max-inline-size: 34rem }
+h1 { margin: 0; font: 500 clamp(3.6rem, 2rem + 9vw, 8.5rem)/.84 "National Park", system-ui, sans-serif; letter-spacing: -.035em; text-shadow: 0 2px 40px #2a1c5088 }
+.title p { margin: 1rem 0 0; font-size: clamp(1.2rem, 1.05rem + .7vw, 1.6rem); line-height: 1.3; text-shadow: 0 1px 14px #1a1440, 0 0 3px #1a1440aa; max-inline-size: 22ch }
+.playing .title { opacity: 0; translate: 0 -1rem; visibility: hidden; transition: opacity 1.1s, translate 1.1s, visibility 0s 1.1s }
+.word { position: fixed; inset-inline: 0; inset-block-end: calc(var(--foot) + 5.1rem); text-align: center; pointer-events: none; padding-inline: 1.25rem }
+.word::before { content: ""; position: absolute; z-index: -1; inset: -3.5rem 0 -6.5rem; background: radial-gradient(closest-side, #0a0e2cb8, #0a0e2c00); transition: opacity .5s }
+.word.quiet::before { opacity: 0 }
+.word p { margin: 0 auto; max-inline-size: 26ch; font: 540 clamp(1.45rem, 1.15rem + 1.35vw, 2.3rem)/1.12 "National Park", system-ui, sans-serif; letter-spacing: -.012em; text-wrap: balance; text-shadow: 0 1px 18px #060a24, 0 0 4px #060a24cc; transition: opacity .5s }
+.word small { display: block; margin: .5rem auto 0; max-inline-size: 38ch; font: 500 1.05rem/1.4 "Sofia Sans", system-ui, sans-serif; letter-spacing: 0; color: var(--soft) }
+.word.quiet p { opacity: 0 }
+.press { position: fixed; inset-block-end: calc(var(--foot) + 3.9rem); inset-inline-start: 50%; translate: -50%; inline-size: min(15rem, 56vw); block-size: 4px; border-radius: 4px; background: #fff6ea2e; overflow: clip; transition: opacity .6s; pointer-events: none }
+.press i { display: block; block-size: 100%; border-radius: inherit; background: linear-gradient(90deg, #a9b6ff, var(--warm)); inline-size: 100%; transform-origin: 0 50%; transform: scaleX(0) }
+.press.quiet { opacity: 0 }
+.keys { position: fixed; inset-inline: var(--side); inset-block-end: var(--foot); display: flex; justify-content: center; align-items: center; gap: .6rem; pointer-events: none }
+.keys > * { pointer-events: auto }
+button { font: 640 1.0625rem/1 "Sofia Sans", system-ui, sans-serif; color: var(--ink); min-block-size: 48px; min-inline-size: 48px; border: 0; border-radius: 99px; background: #10163fb8; box-shadow: inset 0 0 0 1.5px #fff6ea40; cursor: pointer; padding: 0 1.15rem; display: inline-grid; place-items: center; -webkit-tap-highlight-color: transparent }
+button:hover { background: #262d63d9 }
+button[aria-pressed="true"] { background: var(--ink); color: var(--night); box-shadow: none }
+button.round { padding: 0; inline-size: 48px }
+svg { inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block }
+dialog { inset: auto 0 0; margin: 0 auto; inline-size: min(100%, 44rem); max-inline-size: none; max-block-size: min(86dvh, 50rem); overflow: auto; border: 0; border-radius: 1.6rem 1.6rem 0 0; padding: 1.7rem clamp(1.3rem, 5vw, 2.6rem) max(1.8rem, env(safe-area-inset-bottom)); background: #fbeede; color: #261c3b; font-size: 1.125rem; line-height: 1.5; user-select: text; -webkit-user-select: text }
+@media (min-width: 60rem) { dialog { inset: 0; margin: auto; border-radius: 1.6rem } }
+dialog::backdrop { background: #070a22a6 }
+dialog h2 { margin: 0 3.4rem .7rem 0; font: 560 clamp(1.8rem, 1.4rem + 1.6vw, 2.6rem)/1 "National Park", system-ui, sans-serif; letter-spacing: -.02em }
+dialog h3 { margin: 1.3rem 0 .2rem; font: 620 1.2rem/1.2 "National Park", system-ui, sans-serif }
+dialog p { margin: .5rem 0 0; max-inline-size: 60ch; text-wrap: pretty }
+dialog .from { color: #574a6d; font-size: 1rem }
+dialog button { position: absolute; inset-block-start: 1.2rem; inset-inline-end: 1.2rem; background: #261c3b; color: #fbeede; box-shadow: none }
+dialog .wide { position: static; margin: .7rem 0 .2rem; padding: 0 1.3rem }
+dialog button:hover { background: #45345f }
+.plain { position: fixed; inset-inline: var(--side); inset-block-end: 22%; max-inline-size: 38rem; font-size: 1.2rem; text-shadow: 0 1px 12px #0a0e2c }
+.hush { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+/* Held upright, the top of the window is bright sky, so the words there are dark. */
+@media (max-aspect-ratio: 1) { .home, .title { color: #20123f } .home, .title p, h1 { text-shadow: 0 0 18px #ffe9d4cc, 0 0 3px #ffe9d499 } .riding .home { color: var(--ink); text-shadow: 0 0 8px #0a0e2c } }
+@media (max-height: 30rem) { .title p { margin-top: .4rem } h1 { font-size: 3.2rem } .word { inset-block-end: calc(var(--foot) + 4.2rem) } .press { inset-block-end: calc(var(--foot) + 3.5rem) } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+@media (forced-colors: active) { .press { outline: 1px solid CanvasText } .press i { background: Highlight } button { outline: 1px solid ButtonText } }
+@media (scripting: none) { .keys, .press, .word { display: none } }
+</style>
+</head>
+<body>
+<canvas id="sea" tabindex="0" role="application" aria-label="A shoal of sardines in open water. Move the pointer or use the arrow keys to steer the dolphin round them, or press C to have it circle them by itself."></canvas>
+<a class="home" href="../index.html">SwarmingLilMen</a>
+<header class="title" id="title">
+  <h1>Bait ball</h1>
+  <p>You are the dolphin. Swim round the fish until they press into a ball.</p>
+</header>
+<div class="word quiet" id="word" aria-hidden="true"><p id="line"></p></div>
+<div class="press quiet" id="press" aria-hidden="true"><i id="fill"></i></div>
+<p class="hush" id="live" role="status"></p>
+<nav class="keys" id="keys" aria-label="Controls" hidden>
+  <button id="round" type="button">Circle the shoal</button>
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/></svg></button>
+  <button class="round" id="play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-shape" d="M9 6v12M15 6v12"/></svg></button>
+  <button id="ride" type="button">Be one fish</button>
+  <button id="ask" type="button">Why?</button>
+</nav>
+<noscript><p class="plain">The sea needs JavaScript. In words: each sardine keeps clear of the fish beside it, lines up with the next, and swims toward the rest. When a hunter comes close they press together. No fish leads and none knows the shape they make.</p></noscript>
+<p class="plain" id="sorry" hidden>This world is drawn with WebGL 2, and this browser has it turned off or does not have it. A recent phone or laptop browser will show it.</p>
+
+<dialog id="how" aria-labelledby="how-title">
+  <button class="round" id="shut" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2 id="how-title">Nobody told them to make a ball</h2>
+  <p>Every fish follows the same rules, about ten times a second. Keep clear of the fish right beside you. Point the way your neighbours point. Swim toward the rest of the shoal. If something big comes close, turn away from it, hurry, and stand your neighbours closer than you otherwise would. Fright passes from fish to fish.</p>
+  <p>No fish is told about a ball, a ring or a stream. The ball is what a frightened crowd looks like when everyone would rather have company on every side.</p>
+  <h3>Two ways to be calm</h3>
+  <p>When you leave them alone the same fish, with the same rules, end up either wheeling in a ring or travelling together. Which one depends on how the last fright left them.</p>
+  <h3>Other ways to steer</h3>
+  <p>The arrow keys steer, and C makes the dolphin circle by itself. Or press this:</p>
+  <button id="by-itself" class="wide" type="button">Let the dolphin circle by itself</button>
+  <h3>What is simplified</h3>
+  <p>The water has no current. Fish further off are read as groups, not one by one. A stray turns for the middle of the shoal wherever that is, as if the whole dark mass were always in sight, and every fish leans back toward one depth. The birds are only for show, and the whale swims a path we gave it. How many fish it takes is counted, not scripted.</p>
+  <p class="from">The three zones come from Couzin, Krause, James, Ruxton and Franks, Collective memory and spatial sorting in animal groups, Journal of Theoretical Biology 218, 2002, doi 10.1006/jtbi.2002.3065. The idea that a crowd is each animal hiding behind the others is from Hamilton, Geometry for the selfish herd, Journal of Theoretical Biology 31, 1971. The fright rule is ours, and nothing here is fitted to real sardines.</p>
+</dialog>
+<script>
+// MODEL START
+// Sardines after Couzin et al. (2002): each fish keeps clear of the closest ones, lines up with the
+// next, and swims toward those further off. A fright changes how close is too close. Lengths are metres, times seconds.
+const STEP = 1 / 30, CRUISE = 1.7, BURST = 4.6;
+
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+function createShoal({count = 3000, most = count, seed = 7} = {}) {
+  const {sqrt, floor, min, max, abs, exp, sin, cos, PI} = Math, rnd = seeded(seed);
+  const f32 = n => new Float32Array(n);
+  const x = f32(most), y = f32(most), z = f32(most), dx = f32(most), dy = f32(most), dz = f32(most);
+  const pace = f32(most), fright = f32(most), turn = f32(most), size = f32(most), own = f32(most), alive = new Uint8Array(most);
+  const wx = f32(most), wy = f32(most), wz = f32(most);   // where each fish wants to go
+  const shoveX = f32(most), shoveY = f32(most), shoveZ = f32(most);   // and how hard its neighbours crowd it
+  // Two grids: a fine one for the fish close by, a coarse one that reads fish further off as groups.
+  const NX = 44, NY = 32, NZ = 44, start = new Int32Array(NX * NY * NZ + 1), slot = new Int32Array(most), cellOf = new Int32Array(most);
+  const px = f32(most), py = f32(most), pz = f32(most), qx = f32(most), qy = f32(most), qz = f32(most), qf = f32(most);
+  const MX = 18, MY = 14, MZ = 18, FAR = 3, group = f32(MX * MY * MZ * 4);
+  const near = new Int32Array(24);
+
+  const s = {
+    count, most, x, y, z, dx, dy, dz, pace, fright, turn, size, alive, near, nearCount: 0, watch: -1,
+    time: 0, tick: 0, cx: 0, cy: 0, cz: 0, living: 0, body: 0, spread: 0, polar: 0, mill: 0, alarm: 0, tight: 0, press: 0, full: 0, taken: 0,
+    hunter: {on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0},
+    whale: {on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, gape: 0},
+  };
+
+  let owed = 0, held = 0, effort = 0;
+  function place(i, ox, oy, oz, r) {
+    const a = rnd() * 2 * PI, u = rnd() * 2 - 1, q = Math.cbrt(rnd()) * r, w = sqrt(1 - u * u);
+    x[i] = ox + q * w * cos(a); y[i] = oy + q * u * .55; z[i] = oz + q * w * sin(a);
+    const h = a + PI / 2 + (rnd() - .5) * 1.4; dx[i] = cos(h); dy[i] = 0; dz[i] = sin(h);
+    wx[i] = dx[i]; wy[i] = 0; wz[i] = dz[i];
+    pace[i] = CRUISE; fright[i] = 0; turn[i] = 0; alive[i] = 1; own[i] = rnd(); size[i] = .86 + rnd() * .28;
+  }
+  s.restart = () => {
+    const r = .62 * Math.cbrt(s.count);
+    for (let i = 0; i < most; i++) { place(i, 0, 0, 0, r); if (i >= s.count) alive[i] = 0; }
+    s.time = s.tick = s.taken = 0; s.cx = s.cy = s.cz = s.spread = 0; s.hunter.on = s.whale.on = false; measure();
+  };
+  /** Fish swim in from the open sea, a little group at a time. Returns how many came. */
+  s.arrive = (n, from) => {
+    let came = 0;
+    for (let i = 0; i < s.count && came < n; i++) if (!alive[i]) {
+      place(i, from[0], from[1], from[2], 1.8); const ax = s.cx - x[i], az = s.cz - z[i], d = sqrt(ax * ax + az * az) + 1e-6;
+      dx[i] = ax / d; dy[i] = 0; dz[i] = az / d; came++;
+    }
+    return came;
+  };
+  /** Newcomers from the open sea, once the shoal is calm. A shoal that has lost too many gets them sooner, or a visitor who never lets go would never see the whale again. */
+  s.enough = () => s.living > s.count * .8;
+  s.refill = (dt, from) => {
+    if (s.living >= s.count || (s.enough() && s.alarm >= .3)) { owed = 0; return 0; }
+    owed += dt * (s.enough() ? 60 : 160); const n = min(floor(owed), 12); owed -= n; return n > 0 ? s.arrive(n, from) : 0;
+  };
+  /** The bar the visitor fills, and the moment the whale comes: a tight, frightened ball with the dolphin beside it for five seconds.
+      The longer a visitor keeps at a ball that is nearly tight, the less is asked, so nobody circles in vain. */
+  s.ripen = (dt, near) => {
+    const hard = near && s.alarm >= .3; effort = hard && s.tight > .3 ? effort + dt : max(0, effort - dt * 2);
+    s.press += (s.tight - s.press) * min(1, dt * 1.4); s.full = min(1, s.press / (.93 - .4 * max(0, min(1, (effort - 8) / 16))));
+    held = hard && s.full === 1 ? held + dt : max(0, held - dt);
+    if (held <= 5 || !s.enough()) return false; held = effort = 0; return true;
+  };
+  s.resize = n => { n = min(most, n); for (let i = n; i < s.count; i++) alive[i] = 0; s.count = n; measure(); };
+
+  function measure() {
+    let n = 0, m = 0, ax = 0, ay = 0, az = 0, vx = 0, vy = 0, vz = 0, al = 0, r = 0, lx = 0, ly = 0, lz = 0;
+    // The main body is what counts: strays, and fish still on their way in, do not pull its middle about.
+    const reach = s.spread ? max(6, s.spread * 2.4) : 1e9;
+    for (let i = 0; i < s.count; i++) if (alive[i]) {
+      n++; const ex = x[i] - s.cx, ey = y[i] - s.cy, ez = z[i] - s.cz; if (ex * ex + ey * ey + ez * ez > reach * reach) continue;
+      m++; ax += x[i]; ay += y[i]; az += z[i]; vx += dx[i]; vy += dy[i]; vz += dz[i]; al += fright[i];
+    }
+    s.living = n; s.body = m; if (!m) { s.spread = 0; return; }
+    ax /= m; ay /= m; az /= m;
+    for (let i = 0; i < s.count; i++) if (alive[i]) {
+      const ex = x[i] - ax, ey = y[i] - ay, ez = z[i] - az, d = sqrt(ex * ex + ey * ey + ez * ez) + 1e-6; if (d > reach) continue;
+      r += d; lx += (ey * dz[i] - ez * dy[i]) / d; ly += (ez * dx[i] - ex * dz[i]) / d; lz += (ex * dy[i] - ey * dx[i]) / d;
+    }
+    s.cx = ax; s.cy = ay; s.cz = az; s.spread = r / m; s.alarm = al / m;
+    s.polar = sqrt(vx * vx + vy * vy + vz * vz) / m; s.mill = sqrt(lx * lx + ly * ly + lz * lz) / m;
+    // 0 is a shoal at ease, 1 a ball: mean distance to the middle, scaled for how many fish there are.
+    s.tight = max(0, min(1, (LOOSE - s.spread / Math.cbrt(m)) / (LOOSE - PACKED)));
+  }
+
+  function sort(C) {
+    start.fill(0); group.fill(0);
+    const ox = s.cx - NX * C / 2, oy = s.cy - NY * C / 2, oz = s.cz - NZ * C / 2, gx = s.cx - MX * FAR / 2, gy = s.cy - MY * FAR / 2, gz = s.cz - MZ * FAR / 2;
+    for (let i = 0; i < s.count; i++) {
+      if (!alive[i]) continue;
+      const a = max(0, min(NX - 1, floor((x[i] - ox) / C))), b = max(0, min(NY - 1, floor((y[i] - oy) / C))), c = max(0, min(NZ - 1, floor((z[i] - oz) / C)));
+      const k = a + NX * (b + NY * c); cellOf[i] = k; start[k + 1]++;
+      const g = 4 * (max(0, min(MX - 1, floor((x[i] - gx) / FAR))) + MX * (max(0, min(MY - 1, floor((y[i] - gy) / FAR))) + MY * max(0, min(MZ - 1, floor((z[i] - gz) / FAR)))));
+      group[g] += x[i]; group[g + 1] += y[i]; group[g + 2] += z[i]; group[g + 3]++;
+    }
+    for (let k = 0; k < NX * NY * NZ; k++) start[k + 1] += start[k];
+    for (let i = s.count - 1; i >= 0; i--) if (alive[i]) slot[i] = start[cellOf[i] + 1] - 1 - fill[cellOf[i]]++;
+    fill.fill(0);
+    for (let i = 0; i < s.count; i++) if (alive[i]) { const k = slot[i]; px[k] = x[i]; py[k] = y[i]; pz[k] = z[i]; qx[k] = dx[i]; qy[k] = dy[i]; qz[k] = dz[i]; qf[k] = fright[i]; who[k] = i; }
+  }
+  const fill = new Int32Array(NX * NY * NZ), who = new Int32Array(most);
+
+  function decide(i, C) {
+    const f = fright[i], X = x[i], Y = y[i], Z = z[i], hx = dx[i], hy = dy[i], hz = dz[i];
+    const keep = (KEEP + (KEEP_SCARED - KEEP) * f) * (.85 + own[i] * .3), CC = C * C;
+    let n = 0, sx = 0, sy = 0, sz = 0, ax = 0, ay = 0, az = 0, bx = 0, by = 0, bz = 0, near2 = 0, fr = 0;
+    const ca = cellOf[i] % NX, cb = floor(cellOf[i] / NX) % NY, cc = floor(cellOf[i] / (NX * NY)), watched = i === s.watch;
+    if (watched) s.nearCount = 0;
+    for (let c = max(0, cc - 1); c <= min(NZ - 1, cc + 1); c++) for (let b = max(0, cb - 1); b <= min(NY - 1, cb + 1); b++) {
+      const row = NX * (b + NY * c), from = start[row + max(0, ca - 1)], to = start[row + min(NX - 1, ca + 1) + 1];
+      // In a packed ball a fish cannot attend to everyone: it looks at only a few in each direction, different ones each time.
+      const hop = max(1, Math.ceil((to - from) / LOOK));
+      for (let k = from + (hop > 1 ? (s.tick * 7 + i) % hop : 0); k < to; k += hop) {
+        const ex = px[k] - X, ey = py[k] - Y, ez = pz[k] - Z, dd = ex * ex + ey * ey + ez * ez;
+        if (dd > CC || who[k] === i) continue;
+        const d = sqrt(dd) + 1e-5; n++; fr += qf[k];
+        if ((ex * hx + ey * hy + ez * hz) < -.75 * d) continue;   // cannot see straight behind
+        if (d < keep) { const w = (keep / d - 1) / d; sx -= ex * w * hop; sy -= ey * w * hop; sz -= ez * w * hop; near2++; }
+        else { ax += qx[k]; ay += qy[k]; az += qz[k]; bx += ex / d; by += ey / d; bz += ez / d; }
+        if (watched && s.nearCount < near.length) near[s.nearCount++] = who[k];
+      }
+    }
+    // Fish further off, read as groups.
+    const gx = s.cx - MX * FAR / 2, gy = s.cy - MY * FAR / 2, gz = s.cz - MZ * FAR / 2;
+    const ga = max(0, min(MX - 1, floor((X - gx) / FAR))), gb = max(0, min(MY - 1, floor((Y - gy) / FAR))), gc = max(0, min(MZ - 1, floor((Z - gz) / FAR)));
+    let fx = 0, fy = 0, fz = 0, m = 0;
+    for (let c = max(0, gc - 1); c <= min(MZ - 1, gc + 1); c++) for (let b = max(0, gb - 1); b <= min(MY - 1, gb + 1); b++) for (let a = max(0, ga - 1); a <= min(MX - 1, ga + 1); a++) {
+      const g = 4 * (a + MX * (b + MY * c)), q = group[g + 3]; if (!q) continue;
+      const ex = group[g] / q - X, ey = group[g + 1] / q - Y, ez = group[g + 2] / q - Z, d = sqrt(ex * ex + ey * ey + ez * ez) + .6;
+      fx += ex / d * q; fy += ey / d * q; fz += ez / d * q; m += q;
+    }
+    { const l = sqrt(sx * sx + sy * sy + sz * sz), w = l > 0 ? min(SIDLE, l * .5) / l : 0; shoveX[i] = sx * w; shoveY[i] = sy * w; shoveZ[i] = sz * w; }
+    let ux = hx * AHEAD, uy = hy * AHEAD, uz = hz * AHEAD;
+    if (near2) { const w = APART / (1 + .25 * sqrt(sx * sx + sy * sy + sz * sz)); ux += sx * w; uy += sy * w; uz += sz * w; }
+    const l = sqrt(ax * ax + ay * ay + az * az); if (l > 0) { const w = ALIGN * (1 - f * .45) / l; ux += ax * w; uy += ay * w; uz += az * w; }
+    if (m > 1) { const w = (GATHER + GATHER_SCARED * f) / m; ux += fx * w; uy += fy * w; uz += fz * w; }
+    // A stray that has lost everyone turns for the dark mass of the shoal.
+    { const ex = s.cx - X, ey = s.cy - Y, ez = s.cz - Z, d = sqrt(ex * ex + ey * ey + ez * ez) + 1e-6, w = max(0, 1 - EASE * Math.cbrt(s.body) / d) * RETURN; ux += ex * w; uy += ey * w; uz += ez * w; }
+    uy -= hy * LEVEL + (Y - DEPTH) * .012;    // fish like to swim level, and at about one depth
+    ux += (rnd() - .5) * NOISE; uy += (rnd() - .5) * NOISE * .5; uz += (rnd() - .5) * NOISE;
+
+    // Alarm: from a hunter seen close by, and from neighbours that are already alarmed.
+    let shock = 0;
+    const h = s.hunter;
+    if (h.on) {
+      const ex = X - h.x, ey = Y - h.y, ez = Z - h.z, d = sqrt(ex * ex + ey * ey + ez * ez) + 1e-6;
+      if (d < FEAR) {
+        const v = sqrt(h.vx * h.vx + h.vy * h.vy + h.vz * h.vz) + 1e-6, along = (ex * h.vx + ey * h.vy + ez * h.vz) / v / d;
+        const p = (1 - d / FEAR), w = FLEE * p * (1 + max(0, along));
+        // Away from it, and more sideways than straight ahead of it: the shoal opens and closes again behind.
+        ux += (ex / d - h.vx / v * max(0, along) * .6) * w; uy += (ey / d - h.vy / v * max(0, along) * .6) * w; uz += (ez / d - h.vz / v * max(0, along) * .6) * w;
+        shock = min(1, .35 + p * 1.3);
+      }
+    }
+    const b = s.whale;
+    if (b.on) {
+      const ex = X - b.x, ey = Y - b.y, ez = Z - b.z, d = sqrt(ex * ex + ey * ey + ez * ez) + 1e-6;
+      if (d < 4.2) { const w = 5 * (1 - d / 4.2); ux += ex / d * w; uy += ey / d * w * .3; uz += ez / d * w; shock = 1; }
+    }
+    if (n) { const mean = fr / n; if (mean > f) shock = max(shock, f + (mean - f) * CATCHING); }
+    fright[i] = max(shock, f - CALM * 3 * STEP);
+    const u = sqrt(ux * ux + uy * uy + uz * uz) + 1e-6; wx[i] = ux / u; wy[i] = uy / u; wz[i] = uz / u;
+  }
+
+  s.think = () => {
+    s.tick++; s.time += STEP; const C = NEAR + (NEAR_SCARED - NEAR) * s.alarm; sort(C);
+    for (let i = s.tick % 3; i < s.count; i += 3) if (alive[i]) decide(i, C);   // each fish thinks ten times a second
+  };
+  s.move = () => {
+    const b = s.whale;
+    for (let i = 0; i < s.count; i++) {
+      if (!alive[i]) continue;
+      const f = fright[i], most = (TURN + TURN_SCARED * f) * STEP;
+      // Turn toward the wish, never faster than a fish can.
+      const dot = max(-1, min(1, dx[i] * wx[i] + dy[i] * wy[i] + dz[i] * wz[i])), ang = Math.acos(dot);
+      if (ang > 1e-4) {
+        const t = min(1, most / ang), k = 1 / (sin(ang) + 1e-6), p = sin((1 - t) * ang) * k, q = sin(t * ang) * k;
+        const ox = dx[i], oz = dz[i]; let ax = ox * p + wx[i] * q, ay = dy[i] * p + wy[i] * q, az = oz * p + wz[i] * q;
+        const l = sqrt(ax * ax + ay * ay + az * az) + 1e-6; ax /= l; ay /= l; az /= l; dx[i] = ax; dy[i] = ay; dz[i] = az;
+        turn[i] += ((ox * az - oz * ax) / STEP - turn[i]) * .18;
+      } else turn[i] *= .82;
+      const go = CRUISE * (.9 + own[i] * .2) + (BURST - CRUISE) * f * f; pace[i] += (go - pace[i]) * .12;
+      const v = pace[i] * STEP; x[i] += dx[i] * v + shoveX[i] * STEP; y[i] += dy[i] * v + shoveY[i] * STEP; z[i] += dz[i] * v + shoveZ[i] * STEP;
+      if (b.on && b.gape > .3) {   // inside the open mouth
+        const ex = x[i] - b.x, ey = y[i] - b.y, ez = z[i] - b.z;
+        if (ex * ex + ez * ez < b.gape * b.gape && abs(ey) < .9) { alive[i] = 0; s.taken++; }
+      }
+    }
+    if (s.tick % 3 === 0) measure();
+  };
+  s.step = () => { s.think(); s.move(); };
+  s.restart();
+  return s;
+}
+const LOOSE = .36, PACKED = .145, DEPTH = 0;
+const KEEP = 1.35, KEEP_SCARED = .65, NEAR = 1.7, NEAR_SCARED = .9, AHEAD = .6, APART = .85, ALIGN = .55, GATHER = 1, GATHER_SCARED = 3;
+const EASE = .48, RETURN = .9, LOOK = 7, SIDLE = 1.1;
+const LEVEL = .9, NOISE = .35, FEAR = 5, FLEE = 3.2, CATCHING = .5, CALM = .16, TURN = 2.1, TURN_SCARED = 5;
+// MODEL END
+
+// ---- The picture -------------------------------------------------------------------------------
+(() => {
+const $ = id => document.getElementById(id), {sin, cos, PI, hypot, min, max, abs, exp} = Math;
+const canvas = $("sea"), gl = canvas.getContext("webgl2", {antialias: false, alpha: false, depth: false, powerPreference: "high-performance"});
+if (!gl) { $("sorry").hidden = false; return; }
+const still = matchMedia("(prefers-reduced-motion: reduce)"), coarse = matchMedia("(pointer: coarse)").matches;
+let mixed = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
+
+// How the water looks in any direction. The sky, the haze and the silver on every fish all read this one function,
+// so a flank that rolls toward the sun flashes for the same reason a mirror would.
+const WATER = `
+uniform vec3 sun;
+vec3 water(vec3 d) {
+  float y = d.y, s = max(dot(d, sun), 0.);
+  vec3 c = mix(vec3(.003, .006, .026), vec3(.014, .030, .110), smoothstep(-.70, .0, y));
+  c = mix(c, vec3(.085, .070, .235), smoothstep(-.02, .42, y));
+  c = mix(c, vec3(.46, .26, .40), smoothstep(.25, .85, y) * .8);
+  return c + vec3(1., .40, .22) * (.085 * pow(s, 6.) + .34 * pow(s, 26.));
+}`;
+const HEAD = `#version 300 es
+precision highp float; precision highp int;
+`;
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [kind, text] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(kind); gl.shaderSource(s, HEAD + text); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const at = new Map(), n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const u = gl.getActiveUniform(p, i); at.set(u.name, gl.getUniformLocation(p, u.name)); }
+  return {p, u: name => at.get(name) ?? null};
+}
+const FULL = `out vec2 uv; void main() { uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(uv * 2. - 1., 0., 1.); }`;
+
+const sky = program(FULL, WATER + `
+in vec2 uv; out vec4 o; uniform mat3 look; uniform vec2 lens; uniform float t, lift;
+void main() {
+  vec3 d = normalize(look * vec3((uv * 2. - 1.) * lens, -1.));
+  vec3 c = water(d);
+  if (d.y > .03) {
+    // The underside of the surface: past a certain angle the sky shows through, before it only mirrors the deep.
+    vec2 q = d.xz / d.y * lift, g = vec2(0.), w = q; float a = 1., f = .55; mat2 r = mat2(.8, .6, -.6, .8);
+    for (int i = 0; i < 5; i++) {
+      vec2 ph = w * f + vec2(t * (.7 + .17 * float(i)), t * .3);
+      g += a * f * vec2(cos(ph.x + sin(ph.y)), cos(ph.y * 1.1 + sin(ph.x * .8))); w = r * w; f *= 1.75; a *= .56;
+    }
+    float far = exp(-length(q) * .021), tilt = d.y + (g.x * sun.x + g.y * sun.z) * .055 * far + g.y * .018 * far;
+    float open = smoothstep(.40, .60, tilt), s = max(dot(normalize(d + vec3(g.x, 0., g.y) * .075), sun), 0.);
+    vec3 above = mix(vec3(.40, .22, .50), vec3(1.25, .50, .32), pow(s, 5.)) + vec3(2.6, 1.7, 1.) * pow(s, 90.) + vec3(9., 7., 4.6) * pow(s, 1400.);
+    c = mix(c, above, open * far * smoothstep(.03, .3, d.y));
+    c += vec3(1.2, .62, .42) * far * pow(max(0., .5 + .5 * sin(g.x * 2.1 + g.y * 1.7)), 4.) * .10 * smoothstep(.06, .34, d.y) * (.25 + pow(s, 4.));
+  }
+  o = vec4(c, 1.);
+}`);
+
+// One fish, drawn thousands of times. The bend of the body is worked out here, from each fish's own beat.
+const fish = program(`
+layout(location=0) in vec3 p; layout(location=1) in vec3 q; layout(location=2) in vec4 a; layout(location=3) in vec4 b; layout(location=4) in vec2 c;
+uniform mat4 view; uniform vec3 eye; out vec3 n, at; out vec2 skin; out float lit;
+void main() {
+  float big = a.w * (c.y > 1.4 ? 1. : smoothstep(.45, 1.1, length(a.xyz - eye)));   // nothing swims through the lens
+  vec3 f = normalize(b.xyz), r = normalize(cross(f, vec3(0., 1., 0.))), u = cross(r, f);
+  float k = cos(b.w), s = sin(b.w); vec3 r2 = r * k + u * s, u2 = u * k - r * s;
+  float back = .5 - p.x, e = back * back * (.10 + .10 * min(c.y, 1.)), w = sin(c.x - back * 5.2) * e, dw = -5.2 * cos(c.x - back * 5.2) * e;
+  at = a.xyz + (f * p.x + u2 * p.y + r2 * (p.z + w)) * big;
+  vec3 m = vec3(q.x + q.z * dw, q.y, q.z); n = normalize(f * m.x + u2 * m.y + r2 * m.z);
+  skin = vec2(p.x, p.y / .125); lit = max(0., c.y - 1.5); gl_Position = view * vec4(at, 1.);
+}`, WATER + `
+in vec3 n, at; in vec2 skin; in float lit; out vec4 o; uniform vec3 eye; uniform float haze;
+void main() {
+  vec3 N = normalize(n), v = at - eye; float far = length(v); v /= far; if (dot(N, v) > 0.) N = -N;
+  vec3 mirror = water(reflect(v, N)), above = water(vec3(0., .75, 0.));
+  float back = smoothstep(.12, .62, skin.y), belly = (1. - smoothstep(-.8, -.35, skin.y));
+  vec3 c = mirror * mix(2.1, .22, back) + above * (.05 + .10 * max(N.y, 0.));
+  c = mix(c, vec3(.020, .040, .085) + mirror * .22, back * .75) + vec3(.10, .11, .16) * belly * (1. - .95 * smoothstep(0., .5, v.y));
+  c += vec3(1., .74, .52) * 5. * pow(max(dot(reflect(v, N), sun), 0.), 20.) * (1. - back * .8);
+  c += vec3(1., .5, .32) * .30 * pow(1. - abs(dot(N, v)), 3.) * max(0., dot(v, sun)); c *= 1. - .75 * smoothstep(.25, .8, v.y);
+  c = mix(c, vec3(.004), (1. - smoothstep(.035, .055, length(vec2(skin.x - .385, (skin.y - .22) * .11)))));
+  c = mix(c, c * vec3(2.6, 1.3, .55) + vec3(.34, .15, .04), min(1., lit * 2.2));
+  o = vec4(mix(water(v), c, exp(-far * haze)), 1.);
+}`);
+
+// The dolphin, the birds and the whale: bodies built afresh each frame, coloured by where on the body a point is.
+const beast = program(`
+layout(location=0) in vec3 p; layout(location=1) in vec3 q; layout(location=2) in vec3 s; uniform mat4 view; out vec3 n, at, w;
+void main() { n = q; at = p; w = s; gl_Position = view * vec4(p, 1.); }`, WATER + `
+in vec3 n, at, w; out vec4 o; uniform vec3 eye; uniform float haze, kind, t;
+float hash(vec2 q) { return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.5); }
+float noise(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
+void main() {
+  vec3 N = normalize(n), v = at - eye; float far = length(v); v /= far; bool inside = gl_FrontFacing && kind > 1.5 && w.x < .3 && w.z != .55; if (dot(N, v) > 0.) N = -N;
+  float s = w.x, h = w.y; vec3 skin;     // s: nose to tail, h: belly -1 to back 1
+  if (kind < .5) {                       // common dolphin: dark cape, straw flank, grey tail stock, white belly
+    float cape = smoothstep(-.06, .06, h - (.42 - .55 * exp(-pow((s - .42) / .13, 2.))));
+    vec3 side = mix(vec3(.62, .47, .27), vec3(.30, .32, .38), smoothstep(.44, .56, s));
+    skin = mix(side, vec3(.055, .060, .085), cape); skin = mix(vec3(.80, .78, .76), skin, smoothstep(-.42, -.22, h));
+    skin = mix(skin, vec3(.03), (1. - smoothstep(.012, .022, length(vec2(s - .115, (h - .12) * .07)))));
+    if (w.z > .5 && w.z < .6) skin = vec3(.06, .065, .09);
+  } else if (kind < 1.5) {               // gannet: white, straw head, black wing tips
+    skin = mix(vec3(.95), vec3(.95, .72, .40), (1. - smoothstep(.14, .24, s))); skin = mix(skin, vec3(.06), smoothstep(.70, .74, s)); if (s < .1) skin = vec3(.5, .56, .66);
+  } else {                               // whale: slate back, paler pleated throat
+    float pleat = smoothstep(.25, .75, abs(fract(w.z * 26.) - .5) * 2.);
+    skin = mix(vec3(.17, .17, .22) * (.72 + .28 * pleat), vec3(.050, .055, .080), smoothstep(-.25, .30, h)); skin *= .8 + .4 * noise(vec2(s * 60., w.z * 24.));
+    skin = mix(skin, vec3(.012), (1. - smoothstep(.004, .007, length(vec2(s - .215, (h + .06) * .055))))); skin = mix(skin, vec3(.012), .7 * (1. - smoothstep(.02, .05, abs(h + .10 - s * .3))) * step(s, .2));
+    if (inside) skin = mix(vec3(.30, .10, .11), vec3(.42, .34, .25) * (.4 + .6 * step(.4, fract(s * 150.))), smoothstep(.15, .5, h));
+  }
+  float top = .5 + .5 * N.y; vec3 c = skin * (water(vec3(0., 1., 0.)) * 1.5 * top * top + water(normalize(vec3(N.x, .1, N.z))) * 1.6 + vec3(.018, .024, .055));
+  c += skin * vec3(2.2, 1.15, .7) * max(0., dot(N, sun)) * (inside ? .15 : .5);
+  // Light woven by the waves above.
+  vec2 g = at.xz * 1.7 + at.y * .4; float net = abs(sin(g.x + sin(g.y + t * .9)) + sin(g.y * 1.1 + sin(g.x * .9 - t * .7)));
+  c += skin * vec3(1., .66, .5) * pow(max(0., 1. - net), 4.) * max(0., N.y) * .8 * (inside ? 0. : 1.);
+  c += (inside ? .1 : 1.) * vec3(1., .62, .44) * .42 * pow(1. - abs(dot(N, v)), 3.2) * (.25 + max(0., dot(v, sun)));
+  o = vec4(mix(water(v), c, exp(-far * haze)), 1.);
+}`);
+
+// Bubbles, and the drifting specks that give open water its depth.
+const speck = program(`
+layout(location=0) in vec4 p; layout(location=1) in float a; uniform mat4 view; uniform float px, wrap; uniform vec3 eye; out float glow; out vec3 dir;
+void main() {
+  vec3 q = p.xyz; if (wrap > 0.) q = eye + mod(q - eye, wrap) - wrap * .5;
+  vec3 v = q - eye; float d = length(v); dir = v / d; gl_Position = view * vec4(q, 1.); gl_PointSize = clamp(p.w * px / d, 1., 90.);
+  glow = a * min(1., p.w * px / d) * exp(-d * .045) * smoothstep(.4, 1.6, d); if (wrap > 0.) glow *= (1. - smoothstep(wrap * .3, wrap * .5, d));
+}`, WATER + `
+in float glow; in vec3 dir; out vec4 o; uniform float ring;
+void main() {
+  vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1. || glow <= 0.) discard;
+  float a = mix(exp(-r * 4.), .16 + .9 * smoothstep(.45, .95, r) * (.55 - .45 * q.y) + 1.6 * (1. - smoothstep(0., .12, length(q - vec2(-.35, -.4)))), ring);
+  o = vec4((water(vec3(0., .8, 0.)) * 1.7 + water(dir)) * a * glow * (1. - smoothstep(.86, 1., r)), 0.);
+}`);
+
+const thread = program(`
+layout(location=0) in vec4 p; uniform mat4 view; out float k; void main() { k = p.w; gl_Position = view * vec4(p.xyz, 1.); }`,
+`in float k; out vec4 o; void main() { o = vec4(vec3(1., .72, .40) * (1. - abs(k)) * .9, 0.); }`);
+
+// Shafts of light: what is bright near the sun is smeared away from it, so the shoal cuts real shadows into the water.
+const shaft = program(FULL, `in vec2 uv; out vec4 o; uniform sampler2D from; uniform vec2 sun2; uniform float reach, first;
+void main() {
+  vec2 hop = (sun2 - uv) * reach; vec3 c = vec3(0.); float w = 0.;
+  for (int i = 0; i < 9; i++) {
+    float k = float(i), f = 1. - k * .075; vec3 s = texture(from, uv + hop * k).rgb;
+    if (first > .5) s = max(vec3(0.), s - .46) * .85;
+    c += min(s, vec3(4.)) * f; w += f;
+  }
+  o = vec4(c / w, 1.);
+}`);
+const finish = program(FULL, `in vec2 uv; out vec4 o; uniform sampler2D scene, rays; uniform float t;
+float hash(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233)) + t) * 43758.5453); }
+void main() {
+  vec3 c = texture(scene, uv).rgb + texture(rays, uv).rgb * vec3(1., .78, .74) * .85;
+  vec2 q = uv - .5; c *= 1. - dot(q, q) * .75;
+  c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);            // a film curve (Narkowicz, 2015)
+  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); o = vec4(c + (hash(gl_FragCoord.xy) - .5) / 160., 1.);   // grain hides the steps in dark water
+}`);
+
+// ---- Shapes ----
+function solidFish(rings, sides) {
+  // Nose at +x. Half height along the body of a sardine; it is less than half as wide as it is tall.
+  const tall = [[.5, .004], [.44, .05], [.34, .084], [.18, .112], [0, .118], [-.18, .092], [-.32, .052], [-.40, .026]], v = [], e = [];
+  const half = k => { const u = k * (tall.length - 1), i = min(tall.length - 2, Math.floor(u)), f = u - i; return [tall[i][0] + (tall[i + 1][0] - tall[i][0]) * f, tall[i][1] + (tall[i + 1][1] - tall[i][1]) * f]; };
+  for (let i = 0; i <= rings; i++) {
+    const [x, h] = half(i / rings);
+    for (let j = 0; j < sides; j++) { const a = j / sides * 2 * PI + PI / sides, y = sin(a), z = cos(a), l = hypot(y, z / .42); v.push(x, y * h, z * h * .42, x > .2 ? .12 : -.05, y / l, z / .42 / l); }
+  }
+  for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) { const a = i * sides + j, b = i * sides + (j + 1) % sides, c = a + sides, d = b + sides; e.push(a, b, c, b, d, c); }
+  const fin = (...pts) => { const at = v.length / 6; for (const [x, y] of pts) v.push(x, y, 0, 0, .25, .97); for (let i = 1; i < pts.length - 1; i++) e.push(at, at + i, at + i + 1); };
+  fin([-.36, .012], [-.54, .13], [-.47, 0]); fin([-.36, -.012], [-.54, -.13], [-.47, 0]); fin([.06, .11], [-.06, .165], [-.05, .108]); fin([-.12, -.095], [-.22, -.12], [-.22, -.075]);
+  return {v: new Float32Array(v), e: new Uint16Array(e)};
+}
+function buffers(layout, index) {
+  const a = gl.createVertexArray(); gl.bindVertexArray(a);
+  const made = layout.map(({data, bytes, parts, per = 0}) => {
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data ?? bytes, data ? gl.STATIC_DRAW : gl.DYNAMIC_DRAW);
+    const stride = parts.reduce((s, p) => s + p[1], 0) * 4; let off = 0;
+    for (const [loc, n] of parts) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(loc, per); off += n * 4; }
+    return b;
+  });
+  if (index) { const b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW); }
+  gl.bindVertexArray(null); return {a, b: made, n: index ? index.length : 0};
+}
+const MOST = 4200, fishData = new Float32Array(MOST * 10);
+const [shoalLow, shoalHigh] = [[6, 4], [12, 10]].map(([rings, sides]) => { const f = solidFish(rings, sides); return buffers([{data: f.v, parts: [[0, 3], [1, 3]]}, {bytes: fishData.byteLength, parts: [[2, 4], [3, 4], [4, 2]], per: 1}], f.e); });
+
+/** A body: rings of points along a curved spine, then fins. */
+function body(rings, sides, fins) {
+  const count = (rings + 1) * (sides + 1), extra = fins.reduce((n, f) => n + f.length, 0), v = new Float32Array((count + extra) * 9), e = [];
+  for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) { const a = i * (sides + 1) + j, c = a + sides + 1; e.push(a, c, a + 1, a + 1, c, c + 1); }
+  let at = count; for (const f of fins) { for (let i = 1; i < f.length - 1; i++) e.push(at, at + i, at + i + 1); at += f.length; }
+  return {rings, sides, fins, v, gpu: buffers([{bytes: v.byteLength, parts: [[0, 3], [1, 3], [2, 3]]}], new Uint16Array(e))};
+}
+const between = (t, s) => { let i = 0; while (i < t.length - 2 && s > t[i + 1][0]) i++; const a = t[i], b = t[i + 1], k = max(0, min(1, (s - a[0]) / (b[0] - a[0]))), q = k * k * (3 - 2 * k); return [a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q, a[3] + (b[3] - a[3]) * q]; };
+// Along the length: half width, half height, and how far the middle sits above the spine, all as shares of the length.
+const DOLPHIN = [[0, .006, .005, -.012], [.03, .012, .010, -.012], [.075, .017, .014, -.012], [.10, .040, .040, 0], [.15, .058, .064, .002], [.25, .080, .092, 0], [.38, .088, .104, 0], [.52, .076, .092, .002], [.68, .044, .058, .006], [.82, .018, .030, .008], [.93, .010, .012, .006], [1, .004, .004, .004]];
+const GANNET = [[0, .002, .002, 0], [.12, .022, .024, 0], [.2, .05, .055, 0], [.4, .085, .085, 0], [.7, .06, .05, 0], [.9, .03, .018, 0], [1, .02, .004, 0]];
+const WHALE = [[0, .014, .010, .012], [.04, .040, .026, .010], [.12, .062, .044, .006], [.24, .074, .062, 0], [.40, .078, .076, 0], [.58, .060, .062, .002], [.76, .030, .038, .006], [.90, .012, .020, .006], [1, .006, .008, .004]];
+// Fins: along the length, out to the side, up.
+const pair = pts => [1, -1].map(side => pts.map(([s, out, up]) => [s, out * side, up]));
+const dolphinFins = [...pair([[.935, .004, .004], [.945, .05, .006], [.985, .125, .008], [1.02, .150, .008], [1, .08, .006], [.985, .012, .005]]), ...pair([[.235, .05, -.05], [.275, .105, -.085], [.345, .165, -.115], [.34, .12, -.095], [.315, .06, -.06]]), [[.40, 0, .095], [.455, 0, .145], [.53, 0, .185], [.545, 0, .180], [.525, 0, .13], [.535, 0, .085]]];
+const whaleFins = [...pair([[.93, .003, .004], [.945, .06, .006], [.99, .135, .008], [1.02, .15, .008], [1, .07, .006], [.985, .01, .004]]), ...pair([[.29, .06, -.03], [.32, .10, -.05], [.40, .155, -.075], [.395, .12, -.06], [.35, .06, -.04]]), [[.68, 0, .045], [.71, 0, .075], [.735, 0, .085], [.74, 0, .06], [.745, 0, .035]]];
+const birdFins = pair([[.3, .06, 0], [.45, .16, .01], [.72, .10, 0], [.86, .05, 0], [.6, .05, 0]]);
+const dolphin = body(coarse ? 34 : 48, coarse ? 12 : 18, dolphinFins), whale = body(56, 28, whaleFins), bird = body(12, 8, birdFins);
+
+const F = [0, 0, 0], U = [0, 0, 0], R = [0, 0, 0];
+/** Pose a body. nose: where; f, u: forward and up; wave: up-and-down swimming; bend: sideways curve; gape: how far the jaws are open. */
+function pose(b, table, nose, f, u, long, {beat = 0, wave = 0, bend = 0, gape = 0} = {}) {
+  const l = hypot(...f) || 1; F[0] = f[0] / l; F[1] = f[1] / l; F[2] = f[2] / l;
+  R[0] = F[1] * u[2] - F[2] * u[1]; R[1] = F[2] * u[0] - F[0] * u[2]; R[2] = F[0] * u[1] - F[1] * u[0]; const rl = hypot(...R) || 1; R[0] /= rl; R[1] /= rl; R[2] /= rl;
+  U[0] = R[1] * F[2] - R[2] * F[1]; U[1] = R[2] * F[0] - R[0] * F[2]; U[2] = R[0] * F[1] - R[1] * F[0];
+  const v = b.v, row = b.sides + 1, hinge = .235; let o = 0;
+  const put = (s, side, up, h, z) => {
+    const x = -s, a = up + sin(beat - s * 4.2) * wave * (.12 + s * s) + wave * .1 * sin(beat), c = side + bend * (s - .3) * (s - .3) * (s > .3 ? 1 : .4);
+    for (let k = 0; k < 3; k++) v[o + k] = nose[k] + long * (F[k] * x + R[k] * c + U[k] * a);
+    v[o + 6] = s; v[o + 7] = h; v[o + 8] = z; o += 9;
+  };
+  for (let i = 0; i <= b.rings; i++) {
+    const s = i / b.rings, [w, hh, lift] = between(table, s), full = gape * max(0, 1 - abs(s - .24) / .24);
+    for (let j = 0; j <= b.sides; j++) {
+      const a = j / b.sides * 2 * PI, ca = cos(a), sa = sin(a);
+      let side = ca * w * (1 + full * .55 * (sa < 0 ? 1 : .35)), up = lift + sa * hh * (1 + full * 1.5 * max(0, -sa)), S = s;
+      if (gape > 0 && s < hinge) {   // the jaws swing about a hinge: the upper one a little, the lower one a long way
+        const x = hinge - s, k = x / hinge, ang = gape * (sa >= 0 ? .30 : -.78) * min(1, k * 6);
+        S = hinge - (x * cos(ang) - up * sin(ang) * .6); up = up * cos(ang) + x * sin(ang); side *= 1 + gape * .45 * k;
+      }
+      put(S, side, up, sa, j / b.sides); v[o - 3] = s;
+    }
+  }
+  for (const fin of b.fins) for (const [s, out, up] of fin) { const [, , rise] = between(table, min(1, s)); put(s, out, up + rise * .5, .8, .55); }
+  // Which way each point faces: from its neighbours on the body, flat on the fins.
+  const face = (n, p, q, r, t) => {
+    const ax = v[q] - v[p], ay = v[q + 1] - v[p + 1], az = v[q + 2] - v[p + 2], bx = v[t] - v[r], by = v[t + 1] - v[r + 1], bz = v[t + 2] - v[r + 2];
+    const x = az * by - ay * bz, y = ax * bz - az * bx, z = ay * bx - ax * by, m = hypot(x, y, z) || 1; v[n + 3] = x / m; v[n + 4] = y / m; v[n + 5] = z / m;
+  };
+  const g = (i, j) => (i * row + j) * 9;
+  for (let i = 0; i <= b.rings; i++) for (let j = 0; j <= b.sides; j++) face(g(i, j), g(max(0, i - 1), j), g(min(b.rings, i + 1), j), g(i, (j + b.sides - 1) % b.sides), g(i, (j + 1) % b.sides));
+  let k = (b.rings + 1) * row * 9;
+  for (const fin of b.fins) { const p = k; for (let i = 0; i < fin.length; i++, k += 9) face(k, p, p + 9, p, p + 18); }
+}
+function drawBody(b, kind) { gl.uniform1f(beast.u("kind"), kind); gl.bindVertexArray(b.gpu.a); gl.bindBuffer(gl.ARRAY_BUFFER, b.gpu.b[0]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.v); gl.drawElements(gl.TRIANGLES, b.gpu.n, gl.UNSIGNED_SHORT, 0); }
+
+const any = seeded(99), DUST = 320, dust = new Float32Array(DUST * 5); for (let i = 0; i < DUST; i++) dust.set([any() * 30, any() * 30, any() * 30, .025 + any() * .05, .25 + any() * .5], i * 5);
+const dustGpu = buffers([{data: dust, parts: [[0, 4], [1, 1]]}]);
+const AIR = 1400, air = new Float32Array(AIR * 5), airV = new Float32Array(AIR * 4), airGpu = buffers([{bytes: air.byteLength, parts: [[0, 4], [1, 1]]}]); let airNext = 0;
+function bubble(x, y, z, r, vx = 0, vy = 0, vz = 0, life = 2.2) { const i = airNext++ % AIR; air.set([x, y, z, r, 1], i * 5); airV.set([vx, vy, vz, life], i * 4); }
+function airStep(dt) {
+  const s = exp(-dt * 2.2);
+  for (let i = 0; i < AIR; i++) {
+    const k = i * 5, j = i * 4; if (airV[j + 3] <= 0) { air[k + 4] = 0; continue; }
+    airV[j + 3] -= dt; airV[j] *= s; airV[j + 2] *= s; airV[j + 1] += (1.1 + air[k + 3] * 5 - airV[j + 1]) * dt * 2;
+    air[k] += airV[j] * dt; air[k + 1] += airV[j + 1] * dt; air[k + 2] += airV[j + 2] * dt; air[k + 4] = max(0, min(1, airV[j + 3]) * .8);
+  }
+}
+const line = new Float32Array(24 * 6 * 4), lineGpu = buffers([{bytes: line.byteLength, parts: [[0, 4]]}]);
+
+// ---- Where the picture is drawn before it is finished ----
+let wide = 2, tall = 2, target = null, detail = coarse ? 1 : 2;   // detail 0, 1 or 2
+function texture(w, h) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, mixed ? gl.RGBA16F : gl.RGBA8, w, h);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f, w, h};
+}
+/** How finely edges can be smoothed: the most samples, up to `want`, that the colour and the depth both offer. */
+function smoothest(want, form) {
+  const offers = q => Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER, q, gl.SAMPLES) || []), deep = offers(gl.DEPTH_COMPONENT24);
+  return max(0, ...offers(form).filter(n => n <= want && deep.includes(n)));
+}
+function resize() {
+  const ratio = min(devicePixelRatio || 1, [1, 1.5, 2][detail]); wide = max(2, Math.round(canvas.clientWidth * ratio)); tall = max(2, Math.round(canvas.clientHeight * ratio)); canvas.width = wide; canvas.height = tall;
+  if (target) { for (const x of [target.scene, target.one, target.two]) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); } gl.deleteRenderbuffer(target.colour); gl.deleteRenderbuffer(target.depth); gl.deleteFramebuffer(target.f); }
+  const form = mixed ? gl.RGBA16F : gl.RGBA8, samples = smoothest(detail ? 4 : 2, form), f = gl.createFramebuffer(), colour = gl.createRenderbuffer(), depth = gl.createRenderbuffer(), qw = max(2, wide >> 2), qh = max(2, tall >> 2);
+  target = {f, colour, depth, scene: texture(wide, tall), one: texture(qw, qh), two: texture(qw, qh)};
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  for (const [r, kind, where] of [[colour, form, gl.COLOR_ATTACHMENT0], [depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, kind, wide, tall); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, where, gl.RENDERBUFFER, r); }
+  if (mixed && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost()) { mixed = false; resize(); }   // plainer colour rather than no picture
+}
+
+// ---- The world ----
+const COUNTS = [1300, 2200, 4000], shoal = createShoal({count: COUNTS[detail], most: MOST, seed: 11});
+const SUN = [.10 * cos(.6), sin(.6), -.995 * cos(.6)];
+const cam = {x: 0, y: -2, z: 20, tx: 0, ty: 0, tz: 0, far: 20, fov: .8, shake: 0, rise: 0, aside: 1, under: 0, r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1], lens: [1, 1]}, view = new Float32Array(16), look = new Float32Array(9);
+const me = {x: 9, y: 1, z: 3, f: [-1, 0, 0], speed: 0, beat: 0, bend: 0, roll: 0};
+const point = {x: .5, y: .45, on: false, down: false, keys: new Set(), last: -9, kx: .72, ky: .45, byKey: false, auto: false, steers: false};
+const big = {phase: "none", t: 0, nose: [0, -60, 0], f: [0, 1, 0], speed: 0, gape: 0, before: 0, told: false};
+let birds = [], playing = false, paused = still.matches, now = 0, rest = 0, sun2 = [.5, 1.1], round = 0, slow = 1, calmFor = 0, settled = false, nudge = 0, hush = 0, tookBefore = 0, lastTook = 0;
+// One fish the visitor can ride with.
+let ride = -1, rideMix = 0, riding = false, friendsAt = 0; const rideAt = [0, 0, 0], rideTo = [1, 0, 0], friends = [];
+
+function aim(ease = 1) {
+  const portrait = wide < tall, aspect = wide / tall, moves = still.matches ? 0 : 1, sway = sin(now * .11) * .22 * moves, hunt = big.phase === "rise" || big.phase === "strike";
+  const fov = portrait ? 1.02 : .82, far = max(portrait ? 14 : 14.5, (portrait ? 2.5 + shoal.spread * .72 : 3.4 + shoal.spread * 1.02) / min(Math.tan(fov / 2) * aspect, 1)) * (hunt ? 1.3 : 1), k = .035 * ease;
+  cam.far += (far - cam.far) * min(1, (hunt ? .035 : .02) * ease); cam.fov = fov; cam.tx += (shoal.cx - cam.tx) * min(1, k); cam.ty += (shoal.cy * .9 - cam.ty) * min(1, k); cam.tz += (shoal.cz - cam.tz) * min(1, k);
+  // When they wheel undisturbed, sink beneath them: from below the ring is plain to see.
+  const held = cam.under > .15, below = playing && calmFor > (held ? .5 : 4) && (shoal.mill > (held ? .3 : .5) || shoal.polar > (held ? .5 : .7)) && !point.on && !point.keys.size && !riding ? 1 : 0; cam.under += (below - cam.under) * min(1, (below ? .012 : .02) * ease);
+  const u = cam.under * cam.under * (3 - 2 * cam.under), out = cam.far * (1 - .30 * u);
+  let ex = cam.tx + sin(sway) * out, ey = cam.ty - cam.far * ((portrait ? .20 : .17) + .5 * u), ez = cam.tz + cos(sway) * out, ax = cam.tx, ay = cam.ty + (portrait ? 1 : .45), az = cam.tz, f = cam.fov;
+  const chase = hunt || big.phase === "away" && big.t < 1.9 ? max(0, min(2.9, (big.nose[1] - shoal.cy) * .3)) : 0; cam.rise += (chase - cam.rise) * min(1, .05 * ease); ay += cam.rise;
+  // Until someone takes over, the shoal keeps clear of the title.
+  cam.aside += ((playing ? 0 : 1) - cam.aside) * min(1, .03 * ease); if (portrait) ay += cam.aside * 3.4; else { ax -= cam.r[0] * cam.aside * 4.2; az -= cam.r[2] * cam.aside * 4.2; ay += cam.aside * .8; }
+  if (rideMix > .001 && ride >= 0) {   // over the shoulder of one fish
+    const m = rideMix * rideMix * (3 - 2 * rideMix);
+    ex += (rideAt[0] - rideTo[0] * 1.05 - rideTo[2] * .62 - ex) * m; ey += (rideAt[1] + .34 - ey) * m; ez += (rideAt[2] - rideTo[2] * 1.05 + rideTo[0] * .62 - ez) * m;
+    ax += (rideAt[0] + rideTo[0] * .42 - ax) * m; ay += (rideAt[1] + rideTo[1] * .5 - ay) * m; az += (rideAt[2] + rideTo[2] * .42 - az) * m; f += (1.15 - f) * m;
+  }
+  if (cam.shake > .001 && moves) { ex += sin(now * 41) * cam.shake * .16; ey += sin(now * 53 + 1) * cam.shake * .16; cam.shake *= .955; }
+  cam.x = ex; cam.y = ey; cam.z = ez;
+  let fx = ax - ex, fy = ay - ey, fz = az - ez; const l = hypot(fx, fy, fz); fx /= l; fy /= l; fz /= l;
+  let rx = -fz, rz = fx; const rl = hypot(rx, rz); rx /= rl; rz /= rl; const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+  look.set([rx, 0, rz, ux, uy, uz, -fx, -fy, -fz]); cam.r = [rx, 0, rz]; cam.u = [ux, uy, uz]; cam.f = [fx, fy, fz];
+  const y = 1 / Math.tan(f / 2), near = .12, end = 140, a = (end + near) / (near - end), b = 2 * end * near / (near - end), xx = y / aspect; cam.lens = [aspect / y, 1 / y];
+  const tx = -(rx * ex + rz * ez), ty = -(ux * ex + uy * ey + uz * ez), tz = fx * ex + fy * ey + fz * ez;
+  view.set([xx * rx, y * ux, -a * fx, fx, 0, y * uy, -a * fy, fy, xx * rz, y * uz, -a * fz, fz, xx * tx, y * ty, a * tz + b, -tz]);
+  const s = seen(ex + SUN[0] * 50, ey + SUN[1] * 50, ez + SUN[2] * 50); sun2 = [s[0], 1 - s[1]];
+}
+/** Where a point in the water falls in the window, as shares of it. */
+function seen(x, y, z) { const w = view[3] * x + view[7] * y + view[11] * z + view[15]; return [.5 + .5 * (view[0] * x + view[4] * y + view[8] * z + view[12]) / w, .5 - .5 * (view[1] * x + view[5] * y + view[9] * z + view[13]) / w]; }
+/** Where a point of the window lies in the water: on a plane through the shoal, tipped so that the top of a circle passes behind it and the bottom in front. */
+function reachFor(px, py) {
+  const nx = (px * 2 - 1) * cam.lens[0], ny = (1 - py * 2) * cam.lens[1], dx = cam.f[0] + cam.r[0] * nx + cam.u[0] * ny, dy = cam.f[1] + cam.u[1] * ny, dz = cam.f[2] + cam.r[2] * nx + cam.u[2] * ny;
+  const ax = -cam.f[0] * .72, ay = -.69, az = -cam.f[2] * .72;   // which way that plane faces: half toward the viewer, half down
+  const under = ax * dx + ay * dy + az * dz, over = ax * (cam.tx - cam.x) + ay * (cam.ty - cam.y) + az * (cam.tz - cam.z), k = max(cam.far * .55, min(cam.far * 1.6, over / min(under, -.12)));
+  return [cam.x + dx * k, max(-10, min(10, cam.y + dy * k)), cam.z + dz * k];
+}
+
+function swim(dt) {
+  const k = point.keys;
+  if (k.size && !point.byKey) { point.byKey = true; const at = seen(me.x, me.y, me.z); point.kx = max(.05, min(.95, at[0])); point.ky = max(.08, min(.92, at[1])); }
+  if (point.byKey) {
+    const v = dt * .75, h = v * tall / wide; point.kx = max(.03, min(.97, point.kx + (k.has("ArrowRight") - k.has("ArrowLeft")) * h)); point.ky = max(.05, min(.95, point.ky + (k.has("ArrowDown") - k.has("ArrowUp")) * v));
+  }
+  const auto = point.auto && !riding, steer = !riding && (point.byKey ? now - point.last < 4 || k.size > 0 : point.on); let goal, most = point.down && !coarse ? 13 : 9.5;
+  point.steers = auto || steer;
+  if (auto) { const r = max(3, shoal.spread * 1.3 + 1.4), a = Math.atan2(me.z - shoal.cz, me.x - shoal.cx) + .7; goal = [shoal.cx + cos(a) * r, shoal.cy + sin(a) * r * .5, shoal.cz + sin(a) * r]; }
+  else if (steer) goal = reachFor(point.byKey ? point.kx : point.x, point.byKey ? point.ky : point.y);
+  else {   // left alone it swims a wide lazy circle: near enough to stir them before the visitor arrives, out of their way after
+    const r = playing ? shoal.spread * 1.5 + 9.5 : shoal.spread * 1.3 + 5.4, a = Math.atan2(me.z - shoal.cz, me.x - shoal.cx) - .55;
+    goal = [shoal.cx + cos(a) * r, shoal.cy + sin(now * .23) * 1.6 - sin(a) * 1.2, shoal.cz + sin(a) * r * .8]; most = playing ? 3.4 : 5;
+  }
+  const h = shoal.hunter, to = [goal[0] - me.x, goal[1] - me.y, goal[2] - me.z], d = hypot(...to), want = min(most, d * 4.2), before = Math.atan2(me.f[2], me.f[0]);
+  if (d > .05) { const s = min(1, dt * (5 + want * .55)) * min(1, d * 1.4); me.f = me.f.map((q, i) => q + (to[i] / d - q) * s); const l = hypot(...me.f) || 1; me.f = me.f.map(q => q / l); }
+  me.speed += (want - me.speed) * min(1, dt * 5);
+  const ox = me.x, oy = me.y, oz = me.z, s = steer ? min(1, dt * 3.3) : 0;   // the finger always wins
+  me.x += me.f[0] * me.speed * dt; me.y += me.f[1] * me.speed * dt; me.z += me.f[2] * me.speed * dt; me.x += (goal[0] - me.x) * s; me.y += (goal[1] - me.y) * s; me.z += (goal[2] - me.z) * s;
+  let turn = Math.atan2(me.f[2], me.f[0]) - before; if (turn > PI) turn -= 2 * PI; if (turn < -PI) turn += 2 * PI; turn = max(-6, min(6, turn / max(dt, .001)));
+  me.bend += (max(-.9, min(.9, turn * .16)) - me.bend) * min(1, dt * 6); me.roll += (max(-1.1, min(1.1, turn * .13)) - me.roll) * min(1, dt * 4); me.beat += dt * (4 + me.speed * 1.35);
+  { const d = max(dt, .001); h.on = true; h.vx = (me.x - ox) / d; h.vy = (me.y - oy) / d; h.vz = (me.z - oz) / d; } h.x = me.x; h.y = me.y; h.z = me.z;
+  if (me.speed > 6.5 && any() < dt * 26) bubble(me.x - me.f[0] * 1.2, me.y + .2, me.z - me.f[2] * 1.2, .035 + any() * .06, 0, .4, 0);
+}
+
+// ---- What the visitor is told, and when ----
+let said = "", quietAt = 0;
+function say(text, more = "", hold = 6) {
+  if (said === text) return; said = text; const p = $("line"); p.textContent = text; if (more) { const s = document.createElement("small"); s.textContent = more; p.append(s); }
+  $("word").classList.remove("quiet"); $("live").textContent = more ? text + " " + more : text; quietAt = now + hold;
+}
+const comma = n => n.toLocaleString("en-GB");
+function story(dt) {
+  if (quietAt && now > quietAt) { $("word").classList.add("quiet"); quietAt = 0; said = ""; }
+  const near = hypot(me.x - shoal.cx, me.y - shoal.cy, me.z - shoal.cz) < shoal.spread * 1.5 + 5, a = round * 2.1 + 2;
+  const ripe = shoal.ripen(dt, near && point.steers && playing && !riding && big.phase === "none" && now > hush), press = shoal.full; $("fill").style.transform = "scaleX(" + press.toFixed(3) + ")";
+  $("press").classList.toggle("quiet", !playing || big.phase !== "none" || press < .04 || riding);
+  if (!playing) return; if (big.phase !== "none") { whaleStep(dt); return; }
+  shoal.refill(dt, [shoal.cx + cos(a) * 24, shoal.cy - 1, shoal.cz + sin(a) * 24]);
+  if (riding) return;
+  if (now > hush && point.steers) {
+  if (press > .5 && !nudge) { nudge = 1; say("Tighter. Keep circling.", "", 4); }
+  if (press > .85 && nudge < 2) { nudge = 2; birds = [0, 1, 2, 3, 4].map(i => ({wait: .2 + i * .55 + any() * .4, x: 0, y: 14, z: 0, f: [0, -1, 0], v: 15, on: false, done: false})); say("The birds have seen it.", "", 3.5); }
+  if (press < .75 && nudge === 3) nudge = 2;
+  if (press === 1 && nudge === 2) { nudge = 3; $("live").textContent = "The ball is tight. Hold it there."; }   // what the full bar says to the eye
+  }
+  if (ripe) {
+    Object.assign(big, {phase: "rise", t: 0, nose: [shoal.cx - 4, shoal.cy - 36, shoal.cz - 3], speed: 9, gape: 0, before: shoal.living, told: false}); say("So has something else.", "", 2.4); thump(false);
+  }
+  calmFor = shoal.alarm < .02 ? calmFor + dt : max(0, calmFor - dt * 4);
+  // Which of the two it will be is settled by how the fright left them, not by any rule.
+  if (round && !settled && calmFor > 6) {
+    if (shoal.mill > .55) { settled = true; say("Left alone, they wheel in a ring.", "No fish leads it. Next time they may set off as one.", 9); }
+    else if (shoal.polar > .75) { settled = true; say("Left alone, they set off as one.", "No fish chose the way. Next time they may wheel in a ring.", 9); }
+  }
+}
+function whaleStep(dt) {
+  const b = big, w = shoal.whale; b.t += dt;
+  if (b.phase === "rise") {
+    const dx = shoal.cx - b.nose[0], dy = shoal.cy + 4 - b.nose[1], dz = shoal.cz - b.nose[2], d = hypot(dx, dy, dz); b.f = [dx / d, dy / d, dz / d]; b.speed = min(13, b.speed + dt * 2.6);
+    b.gape += ((dy < 16 ? 1 : 0) - b.gape) * min(1, dt * 2.6); if (dy < 10.5) { b.phase = "strike"; b.t = 0; thump(true); }
+  } else if (b.phase === "strike") {
+    slow += (.3 - slow) * min(1, dt * 6); b.speed = max(8, b.speed - dt * 2); w.on = true; w.gape = 1.8 * b.gape * Math.cbrt(shoal.count / 4000);
+    if (b.nose[1] > shoal.cy + shoal.spread * .7 + 2) {
+      b.phase = "away"; b.t = 0; cam.shake = 1; w.gape = 0; round++; lastTook = shoal.taken - tookBefore; tookBefore = shoal.taken;
+      for (let i = 0; i < 260; i++) { const a = any() * 6.3, r = any() * 2.2; bubble(b.nose[0] + cos(a) * r, b.nose[1] - 1 + any() * 4, b.nose[2] + sin(a) * r, .04 + any() * any() * .24, cos(a) * 1.4, 1 + any() * 2, sin(a) * 1.4, 3 + any() * 2); }
+    }
+  } else {
+    slow += (1 - slow) * min(1, dt * .9); if (b.t > .55) b.gape -= b.gape * min(1, dt * 2.4); if (b.t > .8) w.on = false;
+    b.f = [b.f[0] + dt * .35, max(-.45, b.f[1] - dt * .62), b.f[2] - dt * .42]; b.speed += (6.5 - b.speed) * dt; const l = hypot(...b.f); b.f = b.f.map(q => q / l);
+    if (b.t > 2.4 && !b.told) { b.told = true; say("One mouthful: " + comma(lastTook) + " of " + comma(b.before) + " fish.", round === 1 ? "A ball makes it hard for a dolphin to pick one fish. To a whale it is a meal, served." : "The rest are already closing the gap.", 8.5); }
+    if (b.t > 13) { b.phase = "none"; nudge = 0; settled = false; birds = []; b.nose = [0, -80, 0]; if (round === 1) { hush = now + 7; say("Now keep your distance, and watch.", "", 6); } }
+  }
+  b.nose = b.nose.map((q, i) => q + b.f[i] * b.speed * dt); w.x = b.nose[0]; w.y = b.nose[1]; w.z = b.nose[2];
+  if ((b.phase !== "away" || b.t < 2) && any() < dt * 40) bubble(b.nose[0] - b.f[0] * 3 + any() * 2 - 1, b.nose[1] - 3, b.nose[2] + any() * 2 - 1, .05 + any() * .1, 0, 1, 0, 3);
+}
+function birdStep(dt) {
+  for (const b of birds) {
+    if (b.done) continue;
+    if (!b.on) { b.wait -= dt; if (b.wait <= 0) { const a = any() * 6.3, r = shoal.spread * .8; Object.assign(b, {x: shoal.cx + cos(a) * r, y: 13, z: shoal.cz + sin(a) * r, f: [-cos(a) * .22, -1, -sin(a) * .22], v: 19, on: true}); plop(); } continue; }
+    b.v *= exp(-dt * .95); if (b.v < 6) { b.f[1] += dt * 1.9; b.v = max(b.v, 3.4); }
+    b.x += b.f[0] * b.v * dt; b.y += b.f[1] * b.v * dt; b.z += b.f[2] * b.v * dt;
+    if (b.v > 5) for (let i = 0; i < 3; i++) bubble(b.x + any() * .2 - .1, b.y + any() * .5, b.z + any() * .2 - .1, .02 + any() * any() * .13, any() - .5, .5 + any(), any() - .5, 1.4 + any() * 1.6);
+    if (b.y > 13.5) { b.done = true; b.on = false; }
+  }
+}
+
+function setRide(on) {
+  if (on) {   // someone near the edge of the shoal, level with its middle
+    let best = -1, least = 1e9; for (let i = 0; i < shoal.count; i++) if (shoal.alive[i]) { const d = abs(hypot(shoal.x[i] - shoal.cx, shoal.z[i] - shoal.cz) - shoal.spread * .9) + abs(shoal.y[i] - shoal.cy); if (d < least) { least = d; best = i; } }
+    ride = best; rideAt[0] = shoal.x[best]; rideAt[1] = shoal.y[best]; rideAt[2] = shoal.z[best]; rideTo[0] = shoal.dx[best]; rideTo[1] = shoal.dy[best]; rideTo[2] = shoal.dz[best];
+    begin(); say("This is what one fish goes by.", "The few beside it, one by one. The rest only as a crowd, and where it is thickest.", 8);
+  }
+  riding = on; document.body.classList.toggle("riding", on); $("ride").textContent = on ? "Be the dolphin" : "Be one fish"; pointer();
+}
+function follow(dt) {
+  if (ride < 0) return; rideMix = max(0, min(1, rideMix + (riding ? dt / 1.8 : -dt / 1.3))); if (!riding && rideMix === 0) { ride = -1; return; }
+  const i = ride, s = shoal; if (!s.alive[i]) { setRide(false); return; }
+  const k = min(1, dt * 9), t = min(1, dt * 2.6); [s.x[i], s.y[i], s.z[i]].forEach((q, a) => { rideAt[a] += (q - rideAt[a]) * k; }); [s.dx[i], s.dy[i], s.dz[i]].forEach((q, a) => { rideTo[a] += (q - rideTo[a]) * t; });
+  s.watch = i; if (now < friendsAt) return; friendsAt = now + .35;   // the very fish it read the last time it chose its way
+  friends.length = 0; for (let k = 0; k < s.nearCount; k++) friends.push(s.near[k]);
+}
+
+// ---- Draw ----
+function common(p) { gl.useProgram(p.p); gl.uniform3fv(p.u("sun"), SUN); gl.uniform3f(p.u("eye"), cam.x, cam.y, cam.z); gl.uniform1f(p.u("haze"), .019); gl.uniformMatrix4fv(p.u("view"), false, view); }
+const beats = new Float32Array(MOST).map(() => any() * 6.3), rolls = new Float32Array(MOST);
+function draw(dt) {
+  const {x, y, z, dx, dy, dz, pace, fright, turn, size, alive} = shoal, since = rest + (thought ? STEP / 2 : 0); let n = 0;
+  for (let i = 0; i < shoal.count; i++) {
+    if (!alive[i]) continue; beats[i] += dt * (5 + pace[i] * 3.6); if (beats[i] > 200 * PI) beats[i] -= 200 * PI;
+    // A fish banks into its turn, and that is what makes it flash.
+    rolls[i] += (max(-1.15, min(1.15, turn[i] * .36)) + sin(now * .7 + i * 2.4) * .13 - rolls[i]) * min(1, dt * 8);
+    const k = n++ * 10, a = since * pace[i]; fishData[k] = x[i] + dx[i] * a; fishData[k + 1] = y[i] + dy[i] * a; fishData[k + 2] = z[i] + dz[i] * a; fishData[k + 3] = .46 * size[i];
+    fishData[k + 4] = dx[i]; fishData[k + 5] = dy[i]; fishData[k + 6] = dz[i]; fishData[k + 7] = rolls[i]; fishData[k + 8] = beats[i]; fishData[k + 9] = i === ride ? 1.5 + rideMix * .45 : fright[i];
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.f); gl.viewport(0, 0, wide, tall); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+  common(sky); gl.uniformMatrix3fv(sky.u("look"), false, look); gl.uniform2fv(sky.u("lens"), cam.lens); gl.uniform1f(sky.u("t"), now); gl.uniform1f(sky.u("lift"), 13 - cam.y); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.enable(gl.DEPTH_TEST);
+  common(fish); const g = detail > 1 || rideMix > .3 ? shoalHigh : shoalLow; gl.bindVertexArray(g.a); gl.bindBuffer(gl.ARRAY_BUFFER, g.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fishData, 0, n * 10); gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, n);
+  common(beast); gl.uniform1f(beast.u("t"), now);
+  const f = me.f, side = hypot(f[0], f[2]) || 1, r = me.roll;
+  pose(dolphin, DOLPHIN, [me.x + f[0] * .9, me.y + f[1] * .9, me.z + f[2] * .9], f, [-f[2] / side * sin(r), cos(r), f[0] / side * sin(r)], 3.1, {beat: me.beat, wave: .05 + min(.05, me.speed * .006), bend: -me.bend * .55}); drawBody(dolphin, 0);
+  for (const b of birds) if (b.on) { pose(bird, GANNET, [b.x, b.y, b.z], b.f, [cam.f[0] * -.4 + .3, .1, .9], 1.25); drawBody(bird, 1); }
+  if (big.phase !== "none") { pose(whale, WHALE, big.nose, big.f, [-cam.r[0] * .93 - cam.f[0] * .36, .05, -cam.r[2] * .93 - cam.f[2] * .36], 17.5, {beat: now * 2.6, wave: .035, gape: big.gape}); drawBody(whale, 2); }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+  common(speck); gl.uniform1f(speck.u("px"), tall / cam.lens[1] * .9); gl.uniform1f(speck.u("wrap"), 30); gl.uniform1f(speck.u("ring"), 0); gl.bindVertexArray(dustGpu.a); gl.drawArrays(gl.POINTS, 0, DUST);
+  gl.uniform1f(speck.u("wrap"), 0); gl.uniform1f(speck.u("ring"), 1); gl.bindVertexArray(airGpu.a); gl.bindBuffer(gl.ARRAY_BUFFER, airGpu.b[0]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, air); gl.drawArrays(gl.POINTS, 0, AIR);
+  if (rideMix > .5 && ride >= 0) {   // threads to the fish it is watching
+    let o = 0; const i = ride;
+    for (const j of friends) if (alive[j]) for (const [e, k] of [[i, 1], [j, 1], [i, -1], [j, 1], [j, -1], [i, -1]]) { const w = .0032 * hypot(x[e] - cam.x, y[e] - cam.y, z[e] - cam.z); line.set([x[e] + cam.u[0] * w * k, y[e] + cam.u[1] * w * k, z[e] + cam.u[2] * w * k, k * .8], o); o += 4; }
+    common(thread); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(lineGpu.a); gl.bindBuffer(gl.ARRAY_BUFFER, lineGpu.b[0]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, line, 0, o); gl.drawArrays(gl.TRIANGLES, 0, o / 4);
+  }
+  gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.scene.f); gl.blitFramebuffer(0, 0, wide, tall, 0, 0, wide, tall, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+  gl.bindVertexArray(null); gl.useProgram(shaft.p); gl.uniform2fv(shaft.u("sun2"), sun2); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(shaft.u("from"), 0);
+  for (const [from, to, reach, first] of [[target.scene, target.one, .085, 1], [target.one, target.two, .0095, 0]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.bindTexture(gl.TEXTURE_2D, from.t); gl.uniform1f(shaft.u("reach"), reach); gl.uniform1f(shaft.u("first"), first); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, wide, tall); gl.useProgram(finish.p); gl.uniform1i(finish.u("scene"), 0); gl.uniform1i(finish.u("rays"), 1); gl.uniform1f(finish.u("t"), now % 7); gl.bindTexture(gl.TEXTURE_2D, target.scene.t);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, target.two.t); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
+}
+
+// ---- Sound, off until asked for ----
+let audio = null;
+const LOUD = .55;
+function listen(on) {
+  if (on && !audio) {
+    const c = new AudioContext(), out = c.createGain(); out.gain.value = 0; out.connect(c.destination);
+    const noise = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * .97 + (any() * 2 - 1) * .03; d[i] = b * 5 + (any() * 2 - 1) * .06; }
+    const make = (type, hz, q, g) => { const s = c.createBufferSource(), w = c.createBiquadFilter(), v = c.createGain(); s.buffer = noise; s.loop = true; w.type = type; w.frequency.value = hz; w.Q.value = q; v.gain.value = g; s.connect(w).connect(v).connect(out); s.start(0, any() * 3); return {w, v}; };
+    make("lowpass", 210, .6, .5); audio = {c, out, on, rush: make("bandpass", 900, .7, 0), hiss: make("highpass", 3600, .4, 0)};
+  }
+  if (audio) { audio.on = on; if (on) audio.c.resume(); level(); }
+}
+function level() { if (audio) audio.out.gain.setTargetAtTime(audio.on && !paused && !document.hidden ? LOUD : 0, audio.c.currentTime, .15); }
+function hum() { if (!audio || !audio.on) return; const t = audio.c.currentTime; audio.rush.v.gain.setTargetAtTime(min(.5, me.speed * .028), t, .12); audio.rush.w.frequency.setTargetAtTime(420 + me.speed * 90, t, .12); audio.hiss.v.gain.setTargetAtTime(shoal.alarm * .5, t, .2); }
+function note(type, from, to, slide, loud, rise, long) {
+  if (!audio || !audio.on) return; const c = audio.c, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + slide);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + rise); g.gain.exponentialRampToValueAtTime(.0001, t + long); o.connect(g).connect(audio.out); o.start(t); o.stop(t + long + .1);
+}
+const thump = strike => strike ? note("sine", 95, 30, 2.6, .9, .08, 3.4) : note("sine", 34, 58, 2.6, .55, 1.6, 3.4), plop = () => note("triangle", 520, 110, .3, .28, .01, .45);
+
+// ---- Hands ----
+function begin() { if (!playing) { playing = true; document.body.classList.add("playing"); } }
+// A finger hides what is under it, so by touch the dolphin swims a little above the fingertip.
+const put = e => {
+  const r = canvas.getBoundingClientRect(), above = e.pointerType === "touch" ? 44 : 0, across = e.clientX - r.left, down = e.clientY - r.top - above;
+  point.x = across / r.width; point.y = down / r.height; point.on = true; point.byKey = false; };
+// With several fingers down the newest one steers, and an older one takes over when it lifts.
+const fingers = new Map(), newest = () => [...fingers.keys()].at(-1);
+canvas.addEventListener("pointerdown", e => { fingers.delete(e.pointerId); fingers.set(e.pointerId, e); circling(false, false); canvas.setPointerCapture(e.pointerId); point.down = true; put(e); begin(); if (riding) setRide(false); if (paused) pause(false); });
+canvas.addEventListener("pointermove", e => { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e); if (e.pointerType !== "touch" || e.pointerId === newest()) { put(e); if (!paused && !riding) begin(); } });
+const lift = e => { fingers.delete(e.pointerId); point.down = fingers.size > 0; if (point.down) put(fingers.get(newest())); else if (e.pointerType === "touch") point.on = false; };
+canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift); canvas.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") point.on = false; });
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+/** The dolphin goes round by itself, for anyone who cannot see the fish or cannot hold a circle. */
+function circling(on, tell = true) {
+  if (point.auto === on) return; point.auto = on; $("round").textContent = on ? "Stop circling" : "Circle the shoal"; if (!tell) return;
+  point.on = false; point.last = -9; $("live").textContent = on ? "The dolphin is circling the shoal." : "The dolphin has left the shoal."; begin(); if (on && riding) setRide(false); if (on && paused) pause(false);
+}
+$("round").addEventListener("click", () => circling(!point.auto));
+$("by-itself").addEventListener("click", () => { wasPaused = false; $("how").close(); circling(true); });
+addEventListener("keydown", e => {
+  if ($("how").open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.startsWith("Arrow")) { e.preventDefault(); point.keys.add(e.key); point.last = now; circling(false, false); begin(); if (riding) setRide(false); if (paused) pause(false); }
+  else if (e.key.toLowerCase() === "c" && !e.repeat) circling(!point.auto);
+  else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) pause(!paused); }
+  else if (e.key === "Escape" && riding) setRide(false);
+});
+addEventListener("keyup", e => { if (point.keys.delete(e.key)) point.last = now; });
+addEventListener("blur", () => { point.keys.clear(); fingers.clear(); point.down = point.on = false; });
+function pointer() { document.body.classList.toggle("steering", !paused && !riding); }
+let lost = false;   // no picture to play until the page has loaded again
+function pause(on) { on ||= lost; paused = on; pointer(); $("play").setAttribute("aria-label", on ? "Play" : "Pause"); $("play-shape").setAttribute("d", on ? "M8.5 5.5v13l10-6.5z" : "M9 6v12M15 6v12"); level(); wake(); }
+$("play").addEventListener("click", () => pause(!paused));
+$("sound").addEventListener("click", () => { const on = $("sound").getAttribute("aria-pressed") !== "true"; $("sound").setAttribute("aria-pressed", String(on)); listen(on); });
+$("ride").addEventListener("click", () => { setRide(!riding); if (paused) pause(false); });
+let wasPaused = false;
+$("ask").addEventListener("click", () => { wasPaused = paused; pause(true); $("how").showModal(); });
+$("shut").addEventListener("click", () => $("how").close()); $("how").addEventListener("click", e => { const r = $("how").getBoundingClientRect(); if (e.target === $("how") && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $("how").close(); }); $("how").addEventListener("close", () => { pause(wasPaused); canvas.focus({preventScroll: true}); });
+
+// ---- Time ----
+let last = 0, asked = false, watchFrom = 1, slowFrames = 0, frames = 0, smooth = 0, falls = 0, due = 0, thought = false;
+function world(dt) {
+  now += dt; const s = dt * slow; rest += s; swim(s); story(dt); birdStep(s); airStep(s); follow(dt);
+  // Thinking and moving fall on different frames, so that no single frame carries the whole load.
+  let n = 0; while (rest >= STEP / 2 && n < 6) { if (thought) shoal.move(); else shoal.think(); thought = !thought; rest -= STEP / 2; n++; } if (rest > STEP) rest = 0;
+}
+/** Watches a second and a half at a time. Too many long frames lower the detail, then the number of fish; a long smooth spell raises them again. */
+function recount(n) { due = n; if (big.phase === "none") { shoal.resize(due); due = 0; } }   // never while the whale is counting
+function pacing(ms) {
+  if (due && big.phase === "none") recount(due);
+  if (now < watchFrom) return; if (ms > 22) slowFrames++; if (++frames < 90) return;
+  const share = slowFrames / frames; frames = slowFrames = 0;
+  if (share > .14) { smooth = 0; falls++; watchFrom = now + .6; if (detail > 0) { detail--; resize(); recount(COUNTS[detail]); } else if (shoal.count > 600 && !due) recount(Math.round(shoal.count * .75)); }
+  else if (share < .02 && ++smooth > 16 && falls < 2 && detail < (coarse ? 1 : 2)) { smooth = 0; watchFrom = now + 1; detail++; resize(); recount(COUNTS[detail]); }
+}
+function frame(t) {
+  asked = false; if (document.hidden) return; const ms = last ? min(100, t - last) : 16; last = paused ? 0 : t; const dt = min(.05, ms / 1000);
+  if (!paused) { world(dt); pacing(ms); hum(); }
+  aim(dt * 60); draw(paused ? 0 : dt * slow); if (!paused) wake();
+}
+function wake() { if (!asked && !document.hidden) { asked = true; requestAnimationFrame(frame); } }
+document.addEventListener("visibilitychange", () => { last = 0; level(); wake(); });
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; say("The picture was lost.", "Reload the page if it does not come back.", 60); pause(true); }); canvas.addEventListener("webglcontextrestored", () => location.reload());
+new ResizeObserver(() => { resize(); aim(paused ? 60 : 1); draw(0); }).observe(canvas);
+still.addEventListener("change", () => { if (still.matches) { wasPaused = true; pause(true); } });
+
+// The shoal has been swimming for a while before anyone arrives.
+$("keys").hidden = false; resize(); for (let i = 0; i < 420; i++) shoal.step(); aim(60); me.x = shoal.cx + shoal.spread * 1.25 + 3; me.z = shoal.cz + 2; me.f = [0, 0, -1];
+for (let i = 0; i < 90; i++) { swim(STEP); shoal.step(); } aim(60); aim(60); pause(paused);
+})();
+</script>
+</body>
+</html>

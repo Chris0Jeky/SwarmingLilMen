@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phantom jam: a traffic jam out of nothing · SwarmingLilMen</title>
+<meta name="description" content="Cars on a ring road jam with no crash and no bad driver. An interactive traffic simulation in your browser.">
+<meta name="theme-color" content="#11181d">
+<style>
+:root { color-scheme: dark;
+  --ground: #11181d; --paper: #1a242b; --raised: #23313a; --ink: #f6f5ef; --muted: #c3d0d4; --line: #3a4b55;
+  --east: #ffb45e; --west: #7fdcd2; --focus: #ffe08a;
+  --stop: #ff5d6c; --slowly: #ffc05c; --free: #5fc4d6; --brake: #ff2a3c;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --edge: clamp(1rem, 4vw, 3.5rem) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { font-size: clamp(100%, 48% + .52vw, 150%) }   /* everything grows together on a large screen */
+body { margin: 0; background: var(--ground); color: var(--ink); font: 1.0625rem/1.55 var(--body) }
+a { color: var(--west) }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+.top { margin: 0; padding: 1.1rem var(--edge) 0; color: var(--muted) }
+.intro { padding: .8rem var(--edge) 1.4rem; max-inline-size: 64rem }
+h1 { margin: 0; font-size: clamp(2.3rem, 1.4rem + 3vw, 3.9rem); line-height: 1; letter-spacing: -.025em; font-weight: 680 }
+.intro p { margin: .7rem 0 0; font-size: 1.2rem; color: var(--muted); max-inline-size: 72ch }
+.lab { display: grid; gap: 1.25rem; padding: 0 var(--edge); grid-template-columns: minmax(0, 1fr) 21rem }
+.stage { display: grid; grid-template-columns: 1fr 1fr; border-radius: 8px; overflow: clip; background: var(--paper); min-block-size: clamp(22rem, 64svh, 44rem); box-shadow: inset 0 0 0 1px var(--line) }
+.stage figure { position: relative; margin: 0; min-inline-size: 0; display: grid; grid-template-rows: 1fr auto; padding: 1rem }
+.stage canvas { inline-size: 100%; block-size: 100%; min-block-size: 0; contain: size; touch-action: manipulation }
+#ring { cursor: pointer }
+.stage figcaption, .axis { color: var(--muted); font-size: .92rem; margin: 0 }
+.stage figure > figcaption { text-align: center }
+.past { grid-template-rows: auto 1fr auto !important; gap: .6rem; background: var(--ground); box-shadow: inset 0 0 0 1px var(--line) }
+.stage .past > figcaption { text-align: start; color: var(--ink); font-weight: 560 }
+.axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem }
+.hub { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; color: var(--muted); line-height: 1.2 }
+.hub strong { font-size: clamp(2.6rem, 5vw, 5rem); line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 660 }
+.panel { display: grid; align-content: start; gap: 1.1rem; background: var(--paper); border-radius: 8px; padding: 1.1rem 1.15rem 1.25rem; box-shadow: inset 0 0 0 1px var(--line) }
+.panel h2 { margin: 0 0 .1rem; font-size: .8rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 650 }
+fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0 }
+legend { padding: 0; margin-block-end: .5rem; font-size: .8rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 650 }
+.scenes { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem }
+.scenes label { position: relative; display: block; padding: .5rem .7rem; border-radius: 6px; background: var(--raised); cursor: pointer; line-height: 1.25; box-shadow: inset 0 0 0 1px var(--line) }
+.scenes label small { display: block; color: var(--muted); font-size: .8rem }
+.scenes input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
+.scenes label:has(input:checked) { box-shadow: inset 0 0 0 2px var(--east); background: color-mix(in oklab, var(--east) 14%, var(--raised)) }
+.scenes label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; align-items: baseline }
+.slider label { font-weight: 560 }
+.slider output { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .95rem }
+.slider input { grid-column: 1 / -1; inline-size: 100%; accent-color: var(--east); margin: .2rem 0 0; block-size: 1.6rem }
+.readout { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 0 }
+.readout div { background: var(--raised); border-radius: 6px; padding: .5rem .7rem .55rem }
+.readout dt { font-size: .82rem; color: var(--muted) }
+.readout dd { margin: 0; font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2 }
+.readout small { font-size: .9rem; font-weight: 500; color: var(--muted) }
+.scenes.three { grid-template-columns: repeat(3, 1fr) }
+.scale { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center; color: var(--muted); font-size: .9rem }
+.scale i { block-size: .6rem; border-radius: 1rem; background: linear-gradient(90deg, var(--stop), var(--slowly), var(--free)) }
+.readout .wide { grid-column: 1 / -1 }
+.buttons { display: flex; flex-wrap: wrap; gap: .5rem }
+button { font: inherit; font-weight: 600; color: var(--ink); background: var(--raised); border: 0; border-radius: 6px; padding: .55rem .95rem; min-block-size: 2.75rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line) }
+button:hover { background: color-mix(in oklab, var(--ink) 10%, var(--raised)) }
+button.main { background: var(--east); color: #1d1300; box-shadow: none }
+button.main:hover { background: color-mix(in oklab, #fff 18%, var(--east)) }
+.key { display: flex; flex-wrap: wrap; gap: .3rem 1rem; color: var(--muted); font-size: .9rem; margin: 0 }
+.key span::before { content: ""; display: inline-block; inline-size: .7em; block-size: .7em; border-radius: 50%; margin-inline-end: .4em; background: var(--c) }
+.notes { display: grid; gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem); grid-template-columns: 1fr; padding: clamp(3rem, 7vw, 5.5rem) var(--edge) 2rem; max-inline-size: 90rem }
+@media (min-width: 52rem) { .notes { grid-template-columns: 1fr 1fr } }
+@media (min-width: 100rem) { .notes { grid-template-columns: repeat(4, 1fr) } }
+.notes h2 { margin: 0 0 .5rem; font-size: 1.35rem; letter-spacing: -.01em }
+.notes p, .notes li { color: var(--muted); max-inline-size: 60ch }
+.notes p { margin: 0 0 .8rem } .notes ul { margin: 0; padding-inline-start: 1.1rem } .notes li { margin-block-end: .45rem }
+.notes strong { color: var(--ink); font-weight: 600 }
+.formula { font: 1.05rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink); background: var(--paper); border-radius: 6px; padding: .5rem .75rem; display: inline-block }
+footer { padding: 1rem var(--edge) 3rem; color: var(--muted); font-size: .95rem }
+.noscript { margin: 1rem; padding: 1rem; border-radius: 6px; background: var(--raised) }
+@media (max-width: 60rem) {
+  .lab { grid-template-columns: 1fr }
+  .stage { grid-template-columns: 1fr; min-block-size: 0 }
+  .stage figure { block-size: min(26rem, 100vw) }
+}
+/* The whole stage fits the window under the heading, and stays in view beside a longer panel. */
+@media (min-width: 60.01rem) { .stage { position: sticky; inset-block-start: 1rem; align-self: start; min-block-size: 0; block-size: clamp(24rem, 100svh - 14.5rem, 54rem) } }
+@media (forced-colors: active) { .stage, .panel { outline: 1px solid CanvasText } }
+/* Without scripts only the words are left; controls that do nothing would be worse than none. */
+@media (scripting: none) { .stage, .panel > :not(noscript) { display: none } .lab { display: block } .noscript { margin: 0 } }
+</style>
+</head>
+<body>
+<p class="top">SwarmingLilMen field guide</p>
+<header class="intro">
+  <h1>Phantom jam</h1>
+  <p>No crash, no roadworks, no bad driver. With enough cars on the ring, a jam appears anyway and rolls backwards through the traffic.</p>
+</header>
+
+<main class="lab">
+  <div class="stage">
+    <figure><canvas id="ring" role="img" aria-label="A ring road seen from above, with cars coloured by speed"></canvas>
+      <div class="hub" aria-hidden="true"><strong id="hub-speed">–</strong><span>km/h on average</span></div>
+      <figcaption>Tap a car to make it brake.</figcaption></figure>
+    <figure class="past"><figcaption id="past-name">Where every car has been, over the last 4 minutes</figcaption>
+      <canvas id="past" role="img" aria-labelledby="past-name"></canvas>
+      <p class="axis"><span>once round the ring →</span><span>now at the bottom</span></p></figure>
+  </div>
+
+  <div class="panel">
+    <noscript><p class="noscript">This simulation needs JavaScript. The notes below still explain what it shows.</p></noscript>
+    <div class="buttons">
+      <button class="main" id="play" type="button">Pause</button>
+      <button id="brake" type="button">Brake one car</button>
+      <button id="again" type="button">Restart</button>
+    </div>
+    <div class="slider"><label for="cars">Cars on the ring</label><output id="cars-out" for="cars"></output>
+      <input id="cars" type="range" min="10" max="26" step="1" value="20"></div>
+    <div class="slider"><label for="watch">How closely drivers match the car ahead</label><output id="watch-out" for="watch"></output>
+      <input id="watch" type="range" min="5" max="25" step="1" value="9"></div>
+    <fieldset>
+      <legend>Shown at</legend>
+      <div class="scenes three">
+        <label><input type="radio" name="rate" value="1">1×<small>real time</small></label>
+        <label><input type="radio" name="rate" value="4" checked>4×<small>faster</small></label>
+        <label><input type="radio" name="rate" value="12">12×<small>a lot faster</small></label>
+      </div>
+    </fieldset>
+    <section aria-labelledby="now">
+      <h2 id="now">Right now</h2>
+      <dl class="readout">
+        <div><dt>Slowest car</dt><dd><span id="slow">–</span> <small>km/h</small></dd></div>
+        <div><dt>Fastest car</dt><dd><span id="fast">–</span> <small>km/h</small></dd></div>
+        <div class="wide"><dt>Traffic flow, averaged over the last minute</dt><dd><span id="past-count">–</span> <small>cars a minute</small></dd></div>
+        <div class="wide"><dt>Time on the road</dt><dd id="clock">–</dd></div>
+      </dl>
+    </section>
+    <div class="scale"><span>standing</span><i aria-hidden="true"></i><span>35 km/h</span></div>
+  </div>
+</main>
+
+<section class="notes" aria-label="About this simulation">
+  <div>
+    <h2>One car too many</h2>
+    <p>With 17 cars the traffic settles and flows. Add the 18th, press Restart, and run it at 12×. Within a quarter of an hour on the road, a jam grows out of nothing.</p>
+    <p>Then look at the <strong>traffic flow</strong>: how many cars pass a point each minute, averaged round the ring. It falls from about 37 to about 31. One more car on the road, and fewer get through.</p>
+  </div>
+  <div>
+    <h2>Why it happens</h2>
+    <p>Every driver does two sensible things: aims for the speed that suits the gap in front, and matches the car ahead. Both take a moment. So when one car slows a little, the next slows a little more, and the one behind that more again.</p>
+    <p>Cars leave the jam at its front while others join at its back. That is why it moves <strong>backwards</strong>, though every car drives forwards. In the picture of the past, the cars are the thin lines, and the jam is the bright band leaning the other way.</p>
+  </div>
+  <div>
+    <h2>Things to try</h2>
+    <ul>
+      <li>Set 14 cars and brake one. The ripple fades. Now set 17 and brake one: that jam stays.</li>
+      <li>Set 18 cars, raise <strong>how closely drivers match the car ahead</strong> to 15, and press Restart. The jam never forms.</li>
+      <li>Watch one car at 1×. It slows to a crawl, drives off into open road, and soon meets the jam again.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>What this is not</h2>
+    <p>In 2008 Yuki Sugiyama and colleagues asked 22 people to drive round a 230 m circle at a steady speed, and a jam formed (New Journal of Physics). This page shows the same effect on a 260 m ring. It is not a copy of their data.</p>
+    <p>The drivers follow the optimal-velocity model of Bando and colleagues (1995), with a term for matching the car ahead. The numbers are tuned to look like town traffic, not fitted to it. Nothing you do here is sent anywhere.</p>
+  </div>
+</section>
+<footer>Part of SwarmingLilMen, a project about swarms and crowds that move with no leader.</footer>
+
+<script>
+"use strict";
+// MODEL START: the road, with no drawing in it, so tests can run it on its own.
+function seeded(text) {
+  let h = 1779033703 ^ text.length;
+  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+// Metres and seconds. A car is 4.5 m long and stops 1.5 m short of the one in front.
+const TICK = 1 / 20, ROUND = 260, CAR = 4.5, REST = 1.5, TOP = 9.75, KEEN = .5;
+/** The speed a driver would like with `gap` metres to spare in front. */
+const wish = gap => TOP * (Math.tanh(gap / 2.5 - 2) + Math.tanh(2)) / (1 + Math.tanh(2));
+
+/** One lane that joins up with itself. Cars are kept in the order they drive in; nobody overtakes. */
+function createRoad({count = 20, watch = 9, seed = "ring road"} = {}) {
+  let ids = 0;
+  const road = {
+    cars: [], watch, time: 0,
+    /** Metres of free road in front of a car, beyond the space it likes to keep when standing. */
+    gap(i) { const c = road.cars, n = c.length; return ((c[(i + 1) % n].at - c[i].at) % ROUND + ROUND) % ROUND - CAR - REST; },
+    restart(n) {
+      const r = seeded(seed); ids = 0; road.time = 0;
+      // Evenly spread, all at the speed that suits the gap, but for a tenth of a place of disorder.
+      road.cars = Array.from({length: n}, (_, i) => ({id: ids++, at: (i + r() * .1) * ROUND / n, v: wish(ROUND / n - CAR - REST), a: 0, brake: 0}));
+    },
+    /** Add cars where there is most room, or take out the ones with least. */
+    setCount(n) {
+      while (road.cars.length !== n) {
+        let best = 0; const more = road.cars.length < n;
+        for (let i = 1; i < road.cars.length; i++) if (more ? road.gap(i) > road.gap(best) : road.gap(i) < road.gap(best)) best = i;
+        if (!more) { road.cars.splice(best, 1); continue; }
+        const c = road.cars[best], lead = road.cars[(best + 1) % road.cars.length], room = road.gap(best) + CAR + REST;
+        road.cars.splice(best + 1, 0, {id: ids++, at: (c.at + room / 2) % ROUND, v: Math.min(c.v, lead.v, wish(Math.max(0, room / 2 - CAR - REST))), a: 0, brake: 0});
+      }
+    },
+    /** One driver brakes for three seconds. */
+    tap(i) { road.cars[i].brake = 3; },
+    step() {
+      const c = road.cars, n = c.length;
+      for (let i = 0; i < n; i++) {
+        const me = c[i], lead = c[(i + 1) % n], gap = Math.max(.5, road.gap(i));
+        me.a = Math.min(2.5, Math.max(-6, KEEN * (wish(gap) - me.v) + road.watch * (lead.v - me.v) / (gap * gap)));
+        // Nobody drives into the car ahead: brake as hard as it takes to match its speed in the space left.
+        const over = me.v - lead.v, left = Math.max(.1, road.gap(i) + REST - .6), need = over > 0 ? over * over / (2 * left) : 0;
+        if (need > 2) me.a = Math.min(me.a, -need * 1.2);
+        if (me.brake > 0) { me.brake -= TICK; me.a = Math.min(me.a, -3); }
+      }
+      for (const me of c) { me.v = Math.max(0, me.v + me.a * TICK); me.at = (me.at + me.v * TICK) % ROUND; }
+      road.time += TICK;
+    },
+    mean() { let sum = 0; for (const c of road.cars) sum += c.v; return sum / road.cars.length; }
+  };
+  road.restart(count);
+  return road;
+}
+// MODEL END
+
+const $ = id => document.getElementById(id);
+const ring = $("ring"), past = $("past"), g = ring.getContext("2d"), gp = past.getContext("2d");
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+const colour = {};
+for (const k of ["ground", "paper", "raised", "ink", "muted", "line", "stop", "slowly", "free", "brake"]) colour[k] = hex(css("--" + k));
+const TONES = 12;
+const tone = v => { const k = Math.min(1, v / TOP); return k < .5 ? mix(colour.stop, colour.slowly, k * 2) : mix(colour.slowly, colour.free, k * 2 - 1); };
+const tones = Array.from({length: TONES}, (_, t) => tone((t + .5) / TONES * TOP));
+
+const KEEP = 240;   // seconds of the past on show, one picture of the road for each
+const road = createRoad({count: +$("cars").value, watch: +$("watch").value});
+let running = !still.matches, seen = true, rate = 4, owed = 0, last = 0, trail = [], through = [], told = 0;
+let rw = 0, rh = 0, pw = 0, ph = 0, R = 1, u = 1;
+
+function keep() {
+  trail.push({t: road.time, cars: new Map(road.cars.map(c => [c.id, [c.at, c.v]]))});
+  while (trail.length > KEEP + 2) trail.shift();
+  // Distance driven by all cars, over the length of the ring: the cars passing a point, averaged over every point.
+  through.push(road.cars.length * road.mean() / ROUND * 60);
+  while (through.length > 61) through.shift();   // a minute, both ends counted
+}
+function advance() { road.step(); if (Math.floor(road.time + 1e-6) !== Math.floor(road.time - TICK + 1e-6)) keep(); }
+function restart(opening) {
+  road.restart(+$("cars").value); trail = []; through = []; keep();
+  // With motion off, open on a road that has been busy for four minutes.
+  if (opening && !running) for (let n = 0; n < KEEP * 20; n++) advance();
+  draw(); tell();
+}
+function tell() {
+  let lo = Infinity, hi = 0;
+  for (const c of road.cars) { lo = Math.min(lo, c.v); hi = Math.max(hi, c.v); }
+  $("slow").textContent = Math.round(lo * 3.6); $("fast").textContent = Math.round(hi * 3.6);
+  $("hub-speed").textContent = Math.round(road.mean() * 3.6);
+  $("past-count").textContent = through.length < 61 ? "–" : Math.round(through.reduce((a, b) => a + b, 0) / through.length);   // once there is a minute to average
+  const s = Math.floor(road.time + 1e-6); $("clock").textContent = `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+}
+
+// The ring starts at the bottom and runs anticlockwise.
+const angle = at => Math.PI / 2 - at / ROUND * 2 * Math.PI;
+function drawRing() {
+  const d = Math.min(2, devicePixelRatio || 1), cx = rw / 2, cy = rh / 2;
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, rw, rh);
+  const circle = (r, wide, style) => { g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI); g.lineWidth = wide; g.strokeStyle = style; g.stroke(); };
+  circle(R, 7.6 * u, rgba(colour.line)); circle(R, 6.8 * u, rgba(colour.ground));
+  // A band outside the road shows how fast each stretch is moving.
+  road.cars.forEach((c, i) => {
+    const lead = road.cars[(i + 1) % road.cars.length], from = angle(c.at), to = from - ((lead.at - c.at + ROUND) % ROUND) / ROUND * 2 * Math.PI;
+    g.beginPath(); g.arc(cx, cy, R + 5.6 * u, from, to, true); g.lineWidth = 1.5 * u; g.strokeStyle = rgba(tone((c.v + lead.v) / 2), .85); g.stroke();
+  });
+  for (const c of road.cars) {
+    const mid = angle(c.at - CAR / 2);
+    g.save(); g.translate(cx + R * Math.cos(mid), cy + R * Math.sin(mid)); g.rotate(mid - Math.PI / 2);
+    const l = CAR * u, wide = 2.1 * u;
+    // Light on the road ahead, then the car, its glass and its brake lights.
+    g.beginPath(); g.moveTo(l / 2, -wide * .4); g.lineTo(l / 2 + 4 * u, -wide * .9); g.lineTo(l / 2 + 4 * u, wide * .9); g.lineTo(l / 2, wide * .4); g.closePath(); g.fillStyle = rgba(colour.ink, .1); g.fill();
+    g.beginPath(); g.roundRect(-l / 2, -wide / 2, l, wide, wide * .34); g.fillStyle = rgba(tone(c.v)); g.fill();
+    g.beginPath(); g.roundRect(-l * .2, -wide * .36, l * .42, wide * .72, wide * .2); g.fillStyle = rgba(colour.ground, .72); g.fill();
+    if (c.a < -.7 || c.v < .3) { g.fillStyle = rgba(colour.brake); g.fillRect(-l / 2 - .5 * u, -wide * .46, .9 * u, wide * .3); g.fillRect(-l / 2 - .5 * u, wide * .16, .9 * u, wide * .3); }
+    g.restore();
+  }
+}
+function drawPast() {
+  const d = Math.min(2, devicePixelRatio || 1), s = pw / ROUND, rise = ph / KEEP;
+  gp.setTransform(d, 0, 0, d, 0, 0); gp.clearRect(0, 0, pw, ph);
+  gp.beginPath(); for (let m = 1; m < 4; m++) { const y = ph - m * 60 * rise; gp.moveTo(0, y); gp.lineTo(pw, y); } gp.lineWidth = 1; gp.strokeStyle = rgba(colour.line, .7); gp.stroke();
+  const paths = tones.map(() => new Path2D());
+  const now = {t: road.time, cars: new Map(road.cars.map(c => [c.id, [c.at, c.v]]))}, all = [...trail, now];
+  for (let n = 1; n < all.length; n++) {
+    const a = all[n - 1], b = all[n], ya = ph - (road.time - a.t) * rise, yb = ph - (road.time - b.t) * rise;
+    for (const [id, [x2, v]] of b.cars) {
+      const was = a.cars.get(id); if (!was) continue;
+      const path = paths[Math.min(TONES - 1, Math.floor(v / TOP * TONES))], x1 = was[0];
+      // Where the ring joins, a line leaves at one side and comes back at the other.
+      if (x2 < x1 - ROUND / 2) { path.moveTo(x1 * s, ya); path.lineTo((x2 + ROUND) * s, yb); path.moveTo((x1 - ROUND) * s, ya); path.lineTo(x2 * s, yb); }
+      else { path.moveTo(x1 * s, ya); path.lineTo(x2 * s, yb); }
+    }
+  }
+  gp.lineCap = "round";
+  for (let t = TONES - 1; t >= 0; t--) { gp.lineWidth = Math.max(1.1, (2.9 - 1.9 * t / TONES) * Math.max(.7, pw / 520)); gp.strokeStyle = rgba(tones[t], t > TONES * .7 ? .6 : 1); gp.stroke(paths[t]); }
+}
+function draw() { if (rw) drawRing(); if (pw) drawPast(); }
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+  if (!running || !seen || document.hidden) return;
+  for (owed += dt * rate; owed >= TICK; owed -= TICK) advance();
+  draw();
+  if (now - told > 250) { told = now; tell(); }
+}
+function fit() {
+  const d = Math.min(2, devicePixelRatio || 1), a = ring.getBoundingClientRect(), b = past.getBoundingClientRect();
+  rw = a.width; rh = a.height; pw = b.width; ph = b.height;
+  ring.width = Math.round(rw * d); ring.height = Math.round(rh * d); past.width = Math.round(pw * d); past.height = Math.round(ph * d);
+  u = Math.min(rw, rh) / 2 / (ROUND / (2 * Math.PI) + 8); R = ROUND / (2 * Math.PI) * u;
+  draw();
+}
+
+function label() {
+  const n = +$("cars").value, w = +$("watch").value;
+  $("cars-out").textContent = n; $("watch-out").textContent = w;
+}
+$("cars").addEventListener("input", () => { label(); road.setCount(+$("cars").value); draw(); tell(); });
+$("watch").addEventListener("input", () => { label(); road.watch = +$("watch").value; });
+for (const input of document.querySelectorAll("[name=rate]")) input.addEventListener("change", () => { rate = +input.value; });
+function setRunning(on) { running = on; $("play").textContent = on ? "Pause" : "Play"; owed = 0; }
+$("play").addEventListener("click", () => setRunning(!running));
+$("again").addEventListener("click", () => restart());
+still.addEventListener("change", () => { if (still.matches) setRunning(false); });
+// While paused, show the road two seconds into the braking, and stay paused.
+const brake = i => { road.tap(i); if (!running) { for (let n = 0; n < 40; n++) advance(); draw(); tell(); } };
+$("brake").addEventListener("click", () => { let i = 0; road.cars.forEach((c, n) => { if (c.v > road.cars[i].v) i = n; }); brake(i); });
+ring.addEventListener("pointerdown", e => {
+  const r = ring.getBoundingClientRect(), x = e.clientX - r.left - rw / 2, y = e.clientY - r.top - rh / 2;
+  let best = -1, near = Math.max(22, 5 * u);
+  road.cars.forEach((c, i) => { const m = angle(c.at - CAR / 2), far = Math.hypot(x - R * Math.cos(m), y - R * Math.sin(m)); if (far < near) { near = far; best = i; } });
+  if (best >= 0) brake(best);
+});
+
+// Off screen it rests.
+new IntersectionObserver(entries => { seen = entries[entries.length - 1].isIntersecting; }).observe(document.querySelector(".stage"));
+const sizes = new ResizeObserver(fit); sizes.observe(ring); sizes.observe(past);
+label(); setRunning(running); restart(true);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

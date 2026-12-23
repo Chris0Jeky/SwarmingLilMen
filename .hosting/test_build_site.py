@@ -1,5 +1,8 @@
 """Tests for build_site.py. Run: py -3 -m unittest discover -s .hosting -p "test_*.py"
 Each fixture is a throwaway repo in a temp dir; the last test runs the real allowlist."""
+import json
+import re
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -40,6 +43,12 @@ class BuildSiteTests(unittest.TestCase):
         index = (root / "_site/index.html").read_text(encoding="utf-8")
         self.assertIn('href="a/index.html"', index)
         self.assertIn("Demo A", index)
+
+    def test_a_demo_may_link_back_to_the_landing_page_only(self):
+        for target, ok in (("../index.html", True), ("../other.html", False), ("../../index.html", False), ("../../js-demos/index.html", False), ("../../js-demos/a/index.html", False), ("../a/index.html", True), ("../index.html/", False)):
+            with self.subTest(target=target):
+                _, errors = self.build(["js-demos/a/index.html"], {"js-demos/a/index.html": f'<a href="{target}">All demos</a>'})
+                self.assertEqual(errors == [], ok, errors)
 
     def test_symlinked_entry_fails(self):
         tmp, root = make_repo(["js-demos/a/index.html"], {"excluded.txt": "secret"})
@@ -1018,6 +1027,143 @@ class ScannerBypassTests(unittest.TestCase):
         self.assertEqual([p.name for p in out.iterdir()], ["keep.txt"])
         self.assertEqual((out / "keep.txt").read_text(encoding="utf-8"), "previous build")
 
+
+    def test_landing_page_allows_only_repository_links(self):
+        url, marker = build_site.REPO_URL, build_site.REPO_MARKER
+        ok = f'<a class="btn" href="{marker}">s</a><a href="{marker}">t</a><a href="a/index.html">a</a>'
+        self.assertEqual(build_site.check_index(ok, {"js-demos/a/index.html"}), [])
+        self.assertEqual(build_site.finish_index(ok).count(f'href="{url}"'), 2)
+        for bad in (f'<a href="{url}">direct URL gets no exemption</a>',
+                    f'<a href="{url}/../../other">s</a>',
+                    f'<link rel="stylesheet" href="https&#58;//github.com/Chris0Jeky/SwarmingLilMen">',
+                    f'<base href="https&#x3a;//github.com/Chris0Jeky/SwarmingLilMen">',
+                    f'<link rel="stylesheet" title="<a " href="{marker}">',
+                    f'<image title="<a " xlink:href="{marker}"/>',
+                    f'<script src="{marker}"></script>',
+                    '<link rel="stylesheet" href="&#35;source-repository">',
+                    '<a href="&#35;source-repository">x</a><script>const s = '
+                    '\'<link rel="stylesheet" href="#source-repository">\';</script>',
+                    '<a href="&#35;source-repository">x</a><!-- href="#source-repository" -->',
+                    f"<noscript><a title='</noscript><link rel=\"stylesheet\"' href=\"{marker}\">",
+                    f'<!--><link rel="stylesheet" title="--><a " href="{marker}">',
+                    f'<![CDATA[><link rel="stylesheet" title="]]><a " href="{marker}">',
+                    f'<a href="&#35;source-repository">x</a><a x=="><link rel="stylesheet" href="{marker}">',
+                    f'<a href="&#35;source-repository">s</a><a title="x href="{marker}">',
+                    '<xmp></xmp>', '<iframe></iframe>', '<?pi x?>',
+                    f'<a href="{marker}/x">path under marker</a>',
+                    f"<a href='{marker}'>single quotes are not filled in</a>",
+                    f'<a title=\'href="{marker}"\' href="b">marker text in another attribute</a>',
+                    '<script src="https://cdn.example/x.js"></script>',
+                    '<link rel="stylesheet" href="//fonts.example/css">',
+                    '<a href="b/index.html">unpublished</a>',
+                    '<script>fetch(url)</script>'):
+            with self.subTest(bad=bad):
+                self.assertTrue(build_site.check_index(bad, {"js-demos/a/index.html"}))
+
+    def test_landing_page_output_paths_cannot_be_allowlisted(self):
+        for rel in ("js-demos/index.html", "js-demos/favicon.svg"):
+            with self.subTest(rel=rel):
+                tmp, root = make_repo([rel], {rel: "<!doctype html><title>x</title>"})
+                self.addCleanup(tmp.cleanup)
+                errors = build_site.build(root, root / "_site")
+                self.assertTrue(any("reserved" in e for e in errors), errors)
+
+    def test_landing_page_failure_preserves_existing_output(self):
+        tmp, root = make_repo(["js-demos/a/index.html"], {"js-demos/a/index.html": PAGE.format(t="A", js="1")})
+        self.addCleanup(tmp.cleanup)
+        out = root / "_site"
+        out.mkdir()
+        (out / "keep.txt").write_text("previous build", encoding="utf-8")
+        real = build_site.check_index
+        build_site.check_index = lambda page, allowed: ["planted landing-page failure"]
+        try:
+            self.assertEqual(build_site.build(root, out), ["planted landing-page failure"])
+        finally:
+            build_site.check_index = real
+        self.assertEqual([p.name for p in out.iterdir()], ["keep.txt"])
+
+    def test_every_published_demo_has_a_landing_card(self):
+        listed = build_site.read_allowlist(REPO)
+        demos = [rel for rel in listed if rel.count("/") == 2 and rel.endswith("/index.html")]
+        page, errors = build_site.render_index([(rel, rel) for rel in demos])
+        self.assertEqual(errors, [])
+        self.assertNotIn("More demos", page)
+        for rel in demos:
+            self.assertIn(f'href="{rel[len(build_site.PREFIX):]}"', page)
+        self.assertIn(build_site.NUMBER_WORDS[len(demos)] + " interactive simulations", page)
+
+    def test_every_card_drawing_ships_and_is_started(self):
+        script = (build_site.SITE / "field.js").read_text(encoding="utf-8")
+        for section in json.loads((build_site.SITE / "demos.json").read_text(encoding="utf-8"))["sections"]:
+            for demo in section["demos"]:
+                self.assertIn(f"kit/{demo['sim']}.js", build_site.SITE_ASSETS)
+                self.assertIn(f'import {{{demo["sim"]}}} from "./kit/{demo["sim"]}.js"', script)
+
+    def test_a_card_without_a_drawing_is_refused(self):
+        real = build_site.SITE_ASSETS
+        build_site.SITE_ASSETS = tuple(n for n in real if n != "kit/ants.js")
+        try:
+            listed = build_site.read_allowlist(REPO)
+            page, errors = build_site.render_index([(rel, rel) for rel in listed if rel.endswith("/index.html")])
+        finally:
+            build_site.SITE_ASSETS = real
+        self.assertTrue(any("no drawing 'ants'" in e for e in errors), errors)
+
+    def site_copy(self):
+        """A throwaway copy of site/ that the builder uses until the test ends."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        site = Path(tmp.name) / "site"
+        shutil.copytree(build_site.SITE, site)
+        self.addCleanup(setattr, build_site, "SITE", build_site.SITE)
+        build_site.SITE = site
+        return site
+
+    def test_an_unknown_palette_or_drawing_is_refused(self):
+        site = self.site_copy()
+        good = (site / "demos.json").read_text(encoding="utf-8")
+        links = [(rel, rel) for rel in build_site.read_allowlist(REPO) if rel.endswith("/index.html")]
+        for old, new, why in (('"look": "earth"', '"look": "erth"', "no palette 'erth'"),
+                              ('"sim": "ants"', '"sim": "horizon"', "no drawing 'horizon'")):
+            self.assertIn(old, good)
+            (site / "demos.json").write_text(good.replace(old, new), encoding="utf-8")
+            errors = build_site.render_index(links)[1]
+            self.assertTrue(any(why in e for e in errors), errors)
+
+    def test_the_palettes_and_drawings_listed_here_exist_on_the_page(self):
+        css = (build_site.SITE / "field.css").read_text(encoding="utf-8")
+        script = (build_site.SITE / "field.js").read_text(encoding="utf-8")
+        started = re.search(r"const draw = \{(.*)\};", script).group(1)
+        for look in build_site.LOOKS:
+            self.assertIn(f".{look} {{ color-scheme", css)
+            self.assertRegex(re.search(r"const back = \{(.*)\};", script).group(1), rf"(^|, ){look}: canvas")
+        for sim in build_site.DRAWINGS:
+            self.assertRegex(started, rf"(^|, ){sim}\b")
+
+    def test_a_missing_font_stops_the_build_before_the_old_output_is_touched(self):
+        site = self.site_copy()
+        (site / "kit" / "sofia-sans.woff2").unlink()
+        out = site.parent / "_site"
+        out.mkdir()
+        (out / "kept.txt").write_text("old build", encoding="utf-8")
+        errors = build_site.build(REPO, out)
+        self.assertTrue(any("sofia-sans.woff2 is missing" in e for e in errors), errors)
+        self.assertEqual((out / "kept.txt").read_text(encoding="utf-8"), "old build")
+
+    def test_landing_page_script_gets_the_same_scan_as_a_demo(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        site = Path(tmp.name) / "site"
+        shutil.copytree(build_site.SITE, site)
+        with (site / "kit" / "ants.js").open("a", encoding="utf-8") as f:
+            f.write('\nfetch("https://example.com/x");\n')
+        real = build_site.SITE
+        build_site.SITE = site
+        try:
+            errors = build_site.check_index("<!doctype html><title>x</title>", set())
+        finally:
+            build_site.SITE = real
+        self.assertTrue(any("ants.js" in e for e in errors), errors)
 
 if __name__ == "__main__":
     unittest.main()

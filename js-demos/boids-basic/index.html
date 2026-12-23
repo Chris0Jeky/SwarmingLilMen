@@ -1,818 +1,584 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Boids Simulation - SwarmingLilMen Demo</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            color: #e0e0e0;
-            overflow: hidden;
-            height: 100vh;
-            display: flex;
-        }
-
-        #canvas {
-            background: #0f1419;
-            cursor: crosshair;
-            flex: 1;
-        }
-
-        .controls {
-            width: 320px;
-            background: rgba(20, 25, 35, 0.95);
-            padding: 20px;
-            overflow-y: auto;
-            box-shadow: -5px 0 20px rgba(0, 0, 0, 0.5);
-            border-left: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        h1 {
-            font-size: 20px;
-            margin-bottom: 5px;
-            color: #4a9eff;
-            text-shadow: 0 0 10px rgba(74, 158, 255, 0.5);
-        }
-
-        .subtitle {
-            font-size: 11px;
-            color: #888;
-            margin-bottom: 20px;
-        }
-
-        .control-group {
-            margin-bottom: 20px;
-            padding: 15px;
-            background: rgba(255, 255, 255, 0.03);
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
-
-        .control-group h3 {
-            font-size: 13px;
-            margin-bottom: 12px;
-            color: #7fb3d5;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .slider-container {
-            margin-bottom: 15px;
-        }
-
-        .slider-container:last-child {
-            margin-bottom: 0;
-        }
-
-        label {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-            font-size: 12px;
-            color: #bbb;
-        }
-
-        .value {
-            background: rgba(74, 158, 255, 0.2);
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-family: monospace;
-            font-size: 11px;
-            color: #4a9eff;
-            min-width: 50px;
-            text-align: right;
-        }
-
-        input[type="range"] {
-            width: 100%;
-            height: 4px;
-            border-radius: 2px;
-            background: rgba(255, 255, 255, 0.1);
-            outline: none;
-            -webkit-appearance: none;
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #4a9eff;
-            cursor: pointer;
-            box-shadow: 0 0 8px rgba(74, 158, 255, 0.6);
-        }
-
-        input[type="range"]::-moz-range-thumb {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #4a9eff;
-            cursor: pointer;
-            border: none;
-            box-shadow: 0 0 8px rgba(74, 158, 255, 0.6);
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 10px;
-            background: linear-gradient(135deg, #4a9eff 0%, #357abd 100%);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            transition: all 0.3s;
-            box-shadow: 0 4px 12px rgba(74, 158, 255, 0.3);
-        }
-
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(74, 158, 255, 0.5);
-        }
-
-        button:active {
-            transform: translateY(0);
-        }
-
-        .checkbox-container {
-            display: flex;
-            align-items: center;
-            margin-bottom: 10px;
-            cursor: pointer;
-        }
-
-        .checkbox-container input[type="checkbox"] {
-            margin-right: 8px;
-            cursor: pointer;
-        }
-
-        .stats {
-            font-size: 11px;
-            color: #888;
-            line-height: 1.6;
-        }
-
-        .stats-item {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 5px;
-        }
-
-        .stats-value {
-            color: #4a9eff;
-            font-family: monospace;
-        }
-
-        .separator {
-            height: 1px;
-            background: rgba(255, 255, 255, 0.1);
-            margin: 15px 0;
-        }
-
-        .preset-buttons {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-
-        .preset-buttons button {
-            margin-bottom: 0;
-            font-size: 11px;
-            padding: 8px;
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Starlings: three rules make a flock · SwarmingLilMen</title>
+<meta name="description" content="Starlings over a lake at dusk, held together by three rules after Craig Reynolds. Take a rule away and see what it was for. Then ride along with one bird.">
+<meta name="theme-color" content="#0d0c1c">
+<style>
+@font-face { font-family: "National Park"; src: url(../type/national-park.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url(../type/sofia-sans.woff2) format("woff2"); font-weight: 1 1000; font-display: swap }
+:root { color-scheme: dark;
+  --display: "National Park", system-ui, sans-serif; --body: "Sofia Sans", system-ui, sans-serif;
+  --night: #0d0c1c; --ink: #fff4e8; --muted: #f3ddd2; --lamp: #ffb077; --lamp2: #ffd2a4; --glass: rgba(20, 14, 34, .72); --edge: rgba(255, 196, 160, .45); --focus: #a9dcff;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
+body { position: fixed; inset: 0 }
+canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; background: var(--night) }
+a, button { -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
+canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
+.veil { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(to bottom, rgba(12, 9, 28, .55), rgba(12, 9, 28, 0) 24%),
+  linear-gradient(to top, rgba(10, 7, 20, .8), rgba(10, 7, 20, 0) 36%) }
+.back, .title, .hint, .tools, .row { position: absolute; z-index: 2 }
+.back { z-index: 5 !important; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 16px); color: var(--muted); font: 500 .95rem var(--body); text-decoration: none; padding: 10px 6px 10px 0; min-height: 44px; display: inline-flex; align-items: center; text-shadow: 0 1px 8px #000 }
+.back:hover { color: #fff } .back::before { content: "\2039"; margin-right: .45em; font-size: 1.3em; line-height: 1 }
+.title { top: calc(var(--safe-t) + 52px); left: calc(var(--safe-l) + 16px); margin: 0; pointer-events: none; font: 700 clamp(2rem, 7.5vw, 3.1rem) / 1 var(--display); letter-spacing: -.02em; text-shadow: 0 2px 22px rgba(0, 0, 0, .85), 0 0 36px rgba(255, 150, 60, .28) }
+.title small { display: block; margin-top: .5rem; font: 450 clamp(.95rem, 3.4vw, 1.1rem) / 1.3 var(--body); letter-spacing: 0; color: var(--muted); text-shadow: 0 1px 10px #000 }
+.tools { top: calc(var(--safe-t) + 10px); right: calc(var(--safe-r) + 12px); display: flex; gap: 8px }
+.round { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); display: grid; place-items: center; padding: 0; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s, border-color .2s }
+.round:hover { background: rgba(52, 30, 48, .85); border-color: var(--lamp) } .round:active { transform: scale(.94) }
+.round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.round[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp2) }
+.hint { left: 0; right: 0; bottom: calc(var(--safe-b) + 84px); text-align: center; padding: 0 20px; pointer-events: none }
+.hint p { margin: 0; font: 650 clamp(1.45rem, 6vw, 2.25rem) / 1.12 var(--display); letter-spacing: -.01em; text-shadow: 0 2px 20px #000, 0 0 3px rgba(0, 0, 0, .9); transition: opacity .9s }
+.hint p + p { margin-top: .4rem; font: 450 clamp(1rem, 3.6vw, 1.2rem) / 1.3 var(--body); color: var(--muted) }
+.hint.quiet p { opacity: .0 }
+.row { left: 0; right: 0; bottom: calc(var(--safe-b) + 14px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 12px }
+.pill { min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); font: 560 1rem var(--body); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s, border-color .2s, box-shadow .4s }
+.pill:hover { border-color: var(--lamp); background: rgba(52, 30, 48, .85) } .pill:active { transform: scale(.97) }
+.pill.main { background: linear-gradient(#ffcf86, #ffab4d); color: #251305; border-color: #ffd9a0; font-weight: 680 }
+.pill.main:hover { background: linear-gradient(#ffe0a8, #ffbb66) }
+.pill[aria-pressed="true"] { border-color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp) }
+.pill.nudge { animation: nudge 2.4s ease-in-out 3 }
+@keyframes nudge { 50% { box-shadow: 0 0 0 7px rgba(255, 179, 90, .3), 0 0 26px rgba(255, 179, 90, .55) } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.gone { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; padding: 28px; text-align: center; background: radial-gradient(ellipse at 50% 40%, #3a2140, #0d0c1c 70%) }
+.gone h2 { margin: 0 0 .6rem; font: 700 clamp(1.8rem, 6vw, 2.6rem) / 1.1 var(--display) } .gone p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+dialog { width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--edge); border-radius: 18px; background: #1c1430; color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, .7) }
+dialog::backdrop { background: rgba(2, 4, 10, .72) }
+dialog .sheet { padding: 22px 22px 18px; overflow: auto; max-height: calc(100dvh - 42px) }
+dialog h2 { margin: 0 0 .6rem; font: 700 1.6rem / 1.1 var(--display) }
+dialog p { margin: 0 0 .8rem; font-size: 1.02rem; line-height: 1.5 }
+dialog h3 { margin: 1.1rem 0 .3rem; font: 650 1rem var(--display); color: var(--lamp2) }
+dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 }
+dialog .pill { margin-top: .4rem }
+.noscript { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 28px; text-align: center; background: #0d0c1c }
+.noscript h2 { margin: 0 0 .6rem; font: 700 2rem / 1.1 var(--display) } .noscript p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+@media (min-width: 900px) { .title { left: calc(var(--safe-l) + 28px) } .back { left: calc(var(--safe-l) + 28px) } .tools { right: calc(var(--safe-r) + 24px) } .row { gap: 12px } }
+@media (max-width: 420px) { .pill { padding: 0 14px; font-size: .95rem } .row { gap: 6px } }
+@media (prefers-reduced-motion: reduce) { .pill.nudge { animation: none } .hint p { transition: none } }
+@media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
+.hint { bottom: calc(var(--safe-b) + 142px) }
+.row { flex-direction: column; align-items: center; gap: 8px }
+.row div { display: flex; justify-content: center; gap: 8px }
+.rule { display: inline-flex; align-items: center; gap: 9px }
+.rule i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; flex: none }
+.rule[aria-pressed="true"] i { background: var(--lamp); border-color: var(--lamp) }
+.rule[aria-pressed="false"] { color: #d9c6cf; border-style: dashed; box-shadow: none } .rule[aria-pressed="false"] span { text-decoration: line-through; text-decoration-thickness: 2px }
+@media (max-width: 420px) { .rule { padding: 0 12px; gap: 7px; font-size: .93rem } .row div { gap: 6px } }
+@media (max-height: 460px) { .hint { bottom: calc(var(--safe-b) + 74px) } .row { flex-direction: row; justify-content: center } }
+@media (forced-colors: active) { .rule[aria-pressed="true"] i { background: Highlight; forced-color-adjust: none } }
+</style>
 </head>
 <body>
-    <canvas id="canvas"></canvas>
+<canvas id="world" tabindex="0" role="application" aria-label="Starlings over a lake at dusk. Keys 1, 2 and 3 take a rule away or give it back. Arrow keys look round. Enter startles the flock. R rides along with a bird, Escape goes back to the shore. Space pauses."></canvas>
+<div class="veil"></div>
+<a class="back" href="../index.html">SwarmingLilMen</a>
+<h1 class="title">Starlings<small id="sub">Three rules, and no leader.</small></h1>
+<div class="tools">
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
+  <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
+</div>
+<div class="hint" id="hint" aria-hidden="true"><p id="hint1">Take a rule away.</p><p id="hint2"></p></div>
+<div class="row">
+  <div role="group" aria-label="The three rules">
+    <button class="pill rule" id="apart" type="button" aria-pressed="true"><i></i><span>Keep apart</span></button>
+    <button class="pill rule" id="match" type="button" aria-pressed="true"><i></i><span>Match</span></button>
+    <button class="pill rule" id="close" type="button" aria-pressed="true"><i></i><span>Stay close</span></button>
+  </div>
+  <div>
+    <button class="pill main" id="ride" type="button">Ride a bird</button>
+    <button class="pill" id="how" type="button">How it works</button>
+  </div>
+</div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the flock cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<noscript><div class="noscript"><div><h2>Starlings</h2><p>A flock over a lake at dusk, held together by three rules: keep apart, match your neighbours, stay close. You take a rule away and see what it was for, then ride along with one bird. It needs JavaScript to run.</p></div></div></noscript>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
+  <h2 id="sheetTitle">How it works</h2>
+  <p>No bird leads, and none can see the shape of the flock. Each one follows three rules, first written down by Craig Reynolds in 1987.</p>
+  <p><b>Keep apart:</b> turn away from a bird nearer than 1.7 metres. <b>Match:</b> fly the way your seven nearest birds are flying. <b>Stay close:</b> lean toward where most of the birds around you are.</p>
+  <p>Seven comes from filmed starlings over Rome: each seemed to follow its nearest six or seven, however far off they were. Startle them and a ripple runs through the flock: birds jink in turn, each copying a neighbour, and tipped wings look darker.</p>
+  <h3>What is simplified</h3>
+  <p>Besides the three rules, every bird is pulled weakly back to its roost, keeps a height and a speed, and wanders a little. Without that they would leave the lake. So with all three rules off you see birds that share a place and nothing else. In a tight crush a bird checks some of the birds around it, not all, so its seven may not be the very nearest. There is no air, no hawk and no tiredness. From the shore the birds are drawn larger than life. The strengths were set by eye and by the tests, not fitted to real birds.</p>
+  <h3>Sources</h3>
+  <p class="src">Craig Reynolds, "Flocks, herds and schools: A distributed behavioral model", Computer Graphics 21, 25 (1987), doi 10.1145/37402.37406.</p>
+  <p class="src">Ballerini and others, "Interaction ruling animal collective behavior depends on topological rather than metric distance", PNAS 105, 1232 (2008), doi 10.1073/pnas.0711437105.</p>
+  <p class="src">Hildenbrandt, Carere and Hemelrijk, "Self-organized aerial displays of thousands of starlings: a model", Behavioral Ecology 21, 1349 (2010), doi 10.1093/beheco/arq149.</p>
+  <p class="src">Hemelrijk, van Zuidam and Hildenbrandt, "What underlies waves of agitation in starling flocks", Behavioral Ecology and Sociobiology 69, 755 (2015), doi 10.1007/s00265-015-1891-3.</p>
+  <button class="pill main" id="closeSheet" type="button">Close</button>
+</div></dialog>
+<script>
+"use strict";
+// MODEL START: a flock of starlings over a lake, with no drawing in it, so tests can run it on its own.
+// Metres and seconds. y is up. Three rules after Reynolds (1987); who a bird watches after Ballerini and others (2008).
+const STEP = 1 / 60, WATCHED = 7;
+/** Small seeded random numbers, so the same seed gives the same evening. */
+function seeded(text) {
+  let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) * 2.3283064365386963e-10; };
+}
+const BIRD = {speed: 9, slowest: 5.5, fastest: 14, gap: 1.7, apart: 45, match: 3.2, close: 2, flat: 1.8, most: 24};
+const ROOST = {x: 0, y: 17, z: -8, reach: 8, pull: 1.4, most: 9};
+const ALARM = {lasts: .8, rests: 5, passOn: .84};      // a frightened bird jinks one way and then back; its neighbours copy it a moment later
 
-    <div class="controls">
-        <h1>Boids Simulation</h1>
-        <div class="subtitle">Interactive steering behaviors demo</div>
-
-        <div class="control-group">
-            <h3>Presets</h3>
-            <div class="preset-buttons">
-                <button onclick="applyPreset('default')">Default</button>
-                <button onclick="applyPreset('chaotic')">Chaotic</button>
-                <button onclick="applyPreset('tight')">Tight Flocks</button>
-                <button onclick="applyPreset('flowing')">Flowing</button>
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Population</h3>
-            <div class="slider-container">
-                <label>
-                    <span>Boid Count</span>
-                    <span class="value" id="countValue">300</span>
-                </label>
-                <input type="range" id="count" min="50" max="1000" value="300" step="50">
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Steering Weights</h3>
-            <div class="slider-container">
-                <label>
-                    <span>Separation</span>
-                    <span class="value" id="separationValue">1.5</span>
-                </label>
-                <input type="range" id="separation" min="0" max="3" value="1.5" step="0.1">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Alignment</span>
-                    <span class="value" id="alignmentValue">1.0</span>
-                </label>
-                <input type="range" id="alignment" min="0" max="3" value="1.0" step="0.1">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Cohesion</span>
-                    <span class="value" id="cohesionValue">1.0</span>
-                </label>
-                <input type="range" id="cohesion" min="0" max="3" value="1.0" step="0.1">
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Physics</h3>
-            <div class="slider-container">
-                <label>
-                    <span>Target Speed</span>
-                    <span class="value" id="speedValue">2.0</span>
-                </label>
-                <input type="range" id="speed" min="0.5" max="5" value="2.0" step="0.1">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Max Force</span>
-                    <span class="value" id="forceValue">0.1</span>
-                </label>
-                <input type="range" id="force" min="0.01" max="0.5" value="0.1" step="0.01">
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Perception</h3>
-            <div class="slider-container">
-                <label>
-                    <span>Sense Radius</span>
-                    <span class="value" id="senseRadiusValue">50</span>
-                </label>
-                <input type="range" id="senseRadius" min="20" max="150" value="50" step="5">
-            </div>
-            <div class="slider-container">
-                <label>
-                    <span>Separation Radius</span>
-                    <span class="value" id="sepRadiusValue">25</span>
-                </label>
-                <input type="range" id="sepRadius" min="10" max="80" value="25" step="5">
-            </div>
-        </div>
-
-        <div class="control-group">
-            <h3>Visualization</h3>
-            <div class="checkbox-container">
-                <input type="checkbox" id="showTrails" checked>
-                <label for="showTrails" style="margin: 0; cursor: pointer;">Motion Trails</label>
-            </div>
-            <div class="checkbox-container">
-                <input type="checkbox" id="showDebug">
-                <label for="showDebug" style="margin: 0; cursor: pointer;">Debug Vectors</label>
-            </div>
-        </div>
-
-        <button onclick="resetBoids()">Reset Simulation</button>
-
-        <div class="separator"></div>
-
-        <div class="stats">
-            <div class="stats-item">
-                <span>FPS:</span>
-                <span class="stats-value" id="fps">60</span>
-            </div>
-            <div class="stats-item">
-                <span>Active Boids:</span>
-                <span class="stats-value" id="activeBoids">300</span>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // ============================================================================
-        // VECTOR MATH
-        // ============================================================================
-
-        class Vec2 {
-            constructor(x = 0, y = 0) {
-                this.x = x;
-                this.y = y;
-            }
-
-            add(v) {
-                return new Vec2(this.x + v.x, this.y + v.y);
-            }
-
-            sub(v) {
-                return new Vec2(this.x - v.x, this.y - v.y);
-            }
-
-            mult(scalar) {
-                return new Vec2(this.x * scalar, this.y * scalar);
-            }
-
-            div(scalar) {
-                return new Vec2(this.x / scalar, this.y / scalar);
-            }
-
-            mag() {
-                return Math.sqrt(this.x * this.x + this.y * this.y);
-            }
-
-            magSq() {
-                return this.x * this.x + this.y * this.y;
-            }
-
-            normalize() {
-                const m = this.mag();
-                if (m > 0) {
-                    return this.div(m);
-                }
-                return new Vec2(0, 0);
-            }
-
-            setMag(mag) {
-                return this.normalize().mult(mag);
-            }
-
-            limit(max) {
-                const mSq = this.magSq();
-                if (mSq > max * max) {
-                    return this.setMag(max);
-                }
-                return new Vec2(this.x, this.y);
-            }
-
-            dist(v) {
-                const dx = this.x - v.x;
-                const dy = this.y - v.y;
-                return Math.sqrt(dx * dx + dy * dy);
-            }
-
-            copy() {
-                return new Vec2(this.x, this.y);
-            }
+function createFlock({count = 2000, seed = "dusk"} = {}) {
+  const f = () => new Float32Array(count), rand = seeded(seed), N = count, K = WATCHED;
+  const x = f(), y = f(), z = f(), vx = f(), vy = f(), vz = f(), ax = f(), ay = f(), az = f(), alarm = f(), rest = f(), side = f(), near = f(), hx = f(), hy = f(), hz = f(), wx = f(), wy = f(), wz = f();
+  const watch = new Int16Array(N * K), seen = new Uint8Array(N);
+  // Three hashed grids: a fine one for birds in the flock, wider ones for its edge and for a bird on its own.
+  const TABLE = 8192, grids = [2.3, 4.6, 12].map(size => ({size, inv: 1 / size, head: new Int32Array(TABLE), next: new Int32Array(N), key: new Int32Array(N)}));
+  const hash = key => (Math.imul(key, 0x9E3779B1) >>> 19);
+  function fill(g) {
+    g.head.fill(-1);
+    for (let i = 0; i < flock.n; i++) {
+      const key = (Math.floor(x[i] * g.inv) + 512) + (Math.floor(y[i] * g.inv) + 512) * 1024 + (Math.floor(z[i] * g.inv) + 512) * 1048576, h = hash(key);
+      g.key[i] = key; g.next[i] = g.head[h]; g.head[h] = i;
+    }
+  }
+  const bestD = new Float32Array(K), bestI = new Int32Array(K);
+  /** The nearest birds to bird i, at most WATCHED of them, none further than one cell of the grid. */
+  function look(i, g) {
+    const cx = Math.floor(x[i] * g.inv) + 512, cy = Math.floor(y[i] * g.inv) + 512, cz = Math.floor(z[i] * g.inv) + 512, far = g.size * g.size; let n = 0;
+    for (let dz = -1; dz < 2; dz++) for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
+      const key = cx + dx + (cy + dy) * 1024 + (cz + dz) * 1048576; let left = 24, hops = 400;     // in a crush, a bird looks at so many and no more
+      for (let j = g.head[hash(key)]; j >= 0 && left > 0 && hops > 0; j = g.next[j], hops--) {
+        if (g.key[j] !== key || j === i) continue;
+        left--;
+        const ex = x[j] - x[i], ey = y[j] - y[i], ez = z[j] - z[i], d = ex * ex + ey * ey + ez * ez;
+        if (d > far || (n === K && d >= bestD[K - 1])) continue;
+        let p = n < K ? n++ : K - 1;
+        while (p > 0 && bestD[p - 1] > d) { bestD[p] = bestD[p - 1]; bestI[p] = bestI[p - 1]; p--; }
+        bestD[p] = d; bestI[p] = j;
+      }
+    }
+    return n;
+  }
+  // Where the birds are, in cells of 11 metres: how many, and the sum of their places.
+  const PER = 1 / 11, CX = 26, CY = 9, crowd = new Float32Array(CX * CX * CY * 4), cellOf = (v, n, mid) => Math.max(1, Math.min(n - 2, Math.floor(v * PER) + mid));
+  function gather() {
+    crowd.fill(0);
+    for (let i = 0; i < flock.n; i++) { const c = (cellOf(x[i], CX, 13) + CX * (cellOf(z[i], CX, 13) + CX * cellOf(y[i], CY, 1))) * 4; crowd[c]++; crowd[c + 1] += x[i]; crowd[c + 2] += y[i]; crowd[c + 3] += z[i]; }
+  }
+  /** The way from bird i to the middle of the birds within about a cell and a half of it. */
+  function lean(i) {
+    const cx = cellOf(x[i], CX, 13), cy = cellOf(y[i], CY, 1), cz = cellOf(z[i], CX, 13); let k = 0, a = 0, b = 0, c = 0;
+    for (let dy = -1; dy < 2; dy++) for (let dz = -1; dz < 2; dz++) for (let dx = -1; dx < 2; dx++) { const q = (cx + dx + CX * (cz + dz + CX * (cy + dy))) * 4; k += crowd[q]; a += crowd[q + 1]; b += crowd[q + 2]; c += crowd[q + 3]; }
+    const inv = 1 / k; hx[i] = a * inv - x[i]; hy[i] = b * inv - y[i]; hz[i] = c * inv - z[i];
+  }
+  const flock = {
+    n: N, count: N, x, y, z, vx, vy, vz, ax, ay, az, alarm, watch, seen, time: 0, tick: 0,
+    /** Which rules are in force, and how far each has faded in or out. */
+    rules: {apart: true, match: true, close: true}, force: {apart: 1, match: 1, close: 1},
+    cx: 0, cy: 0, cz: 0, spread: 0, order: 0, gap: 0,
+    step() {
+      const {rules, force} = flock, n = flock.n; flock.time += STEP; flock.tick++;
+      const ease = (now, on) => now + Math.max(-STEP * 1.6, Math.min(STEP * 1.6, (on ? 1 : 0) - now));
+      force.apart = ease(force.apart, rules.apart); force.match = ease(force.match, rules.match); force.close = ease(force.close, rules.close);
+      for (const g of grids) fill(g); gather();
+      for (let i = flock.tick & 3; i < n; i += 4) {           // each bird looks round fifteen times a second
+        let m = look(i, grids[0]); if (m < K) m = look(i, grids[1]); if (m < K) m = look(i, grids[2]);
+        lean(i); seen[i] = m; for (let q = 0; q < m; q++) watch[i * K + q] = bestI[q];
+        near[i] = m ? Math.sqrt(bestD[0]) : 9;
+      }
+      const t = flock.time, rx = ROOST.x + 9 * Math.sin(t * .13), rz = ROOST.z + 7 * Math.sin(t * .17 + 1), ry = ROOST.y + 3 * Math.sin(t * .21 + 2);
+      const wa = BIRD.apart * force.apart, wm = BIRD.match * force.match, wc = BIRD.close * force.close, invGap = 1 / BIRD.gap;
+      for (let i = 0; i < n; i++) {
+        const m = seen[i], vxi = vx[i], vyi = vy[i], vzi = vz[i]; let fx = 0, fy = 0, fz = 0;
+        if (m) {
+          let sx = 0, sy = 0, sz = 0, mx = 0, my = 0, mz = 0;
+          for (let q = 0; q < m; q++) {
+            const j = watch[i * K + q], ex = x[j] - x[i], ey = y[j] - y[i], ez = z[j] - z[i], d = Math.sqrt(ex * ex + ey * ey + ez * ez) + 1e-4;
+            if (d < BIRD.gap) { const w = (1 - d * invGap) * (1 / d); sx -= ex * w; sy -= ey * w; sz -= ez * w; }          // keep apart
+            mx += vx[j]; my += vy[j]; mz += vz[j];                                                                       // match
+            if (alarm[j] > 0 && alarm[j] < ALARM.passOn && rest[i] <= 0) { alarm[i] = 1; rest[i] = ALARM.rests; side[i] = side[j]; }
+          }
+          const each = 1 / m, hold = wc * Math.min(1, 9 / (Math.abs(hx[i]) + Math.abs(hy[i]) + Math.abs(hz[i]) + .01));      // stay close
+          fx = sx * wa + (mx * each - vxi) * wm + hx[i] * hold; fy = sy * wa + (my * each - vyi) * wm + hy[i] * hold * BIRD.flat; fz = sz * wa + (mz * each - vzi) * wm + hz[i] * hold;
         }
-
-        // ============================================================================
-        // BOID CLASS
-        // ============================================================================
-
-        class Boid {
-            constructor(x, y) {
-                this.position = new Vec2(x, y);
-                this.velocity = new Vec2(Math.random() * 2 - 1, Math.random() * 2 - 1);
-                this.velocity = this.velocity.setMag(config.targetSpeed);
-                this.acceleration = new Vec2(0, 0);
-
-                // Visual properties
-                this.hue = Math.random() * 60 + 180; // Blue-cyan range
-            }
-
-            // Reynolds steering behaviors
-            separate(boids) {
-                const desired = new Vec2(0, 0);
-                let count = 0;
-
-                for (let other of boids) {
-                    const d = this.position.dist(other.position);
-                    if (other !== this && d > 0 && d < config.separationRadius) {
-                        const diff = this.position.sub(other.position).normalize();
-                        const strength = Math.max(0, 1 - d / config.separationRadius);
-                        const influence = strength / d;
-                        desired.x += diff.x * influence;
-                        desired.y += diff.y * influence;
-                        count++;
-                    }
-                }
-
-                if (count > 0) {
-                    const desiredVel = new Vec2(desired.x, desired.y).setMag(config.targetSpeed * config.separationWeight);
-                    return desiredVel.sub(this.velocity).limit(config.maxForce);
-                }
-                return new Vec2(0, 0);
-            }
-
-            align(boids) {
-                const desired = new Vec2(0, 0);
-                let count = 0;
-
-                for (let other of boids) {
-                    const d = this.position.dist(other.position);
-                    if (other !== this && d > 0 && d < config.senseRadius) {
-                        desired.x += other.velocity.x;
-                        desired.y += other.velocity.y;
-                        count++;
-                    }
-                }
-
-                if (count > 0) {
-                    const avgVel = desired.div(count);
-                    const desiredVel = avgVel.setMag(config.targetSpeed * config.alignmentWeight);
-                    return desiredVel.sub(this.velocity).limit(config.maxForce);
-                }
-                return new Vec2(0, 0);
-            }
-
-            cohere(boids) {
-                const desired = new Vec2(0, 0);
-                let count = 0;
-
-                for (let other of boids) {
-                    const d = this.position.dist(other.position);
-                    if (other !== this && d > 0 && d < config.senseRadius) {
-                        desired.x += other.position.x;
-                        desired.y += other.position.y;
-                        count++;
-                    }
-                }
-
-                if (count > 0) {
-                    const center = desired.div(count);
-                    const toCenter = center.sub(this.position);
-                    if (toCenter.mag() > 0) {
-                        const desiredVel = toCenter.setMag(config.targetSpeed * config.cohesionWeight);
-                        return desiredVel.sub(this.velocity).limit(config.maxForce);
-                    }
-                }
-                return new Vec2(0, 0);
-            }
-
-            flock(boids) {
-                const separation = this.separate(boids);
-                const alignment = this.align(boids);
-                const cohesion = this.cohere(boids);
-
-                // Accumulate steering forces
-                this.acceleration = separation.add(alignment).add(cohesion);
-            }
-
-            update() {
-                // Update velocity with steering
-                this.velocity = this.velocity.add(this.acceleration);
-
-                // Normalize to target speed (constant speed model)
-                if (this.velocity.mag() > 0) {
-                    this.velocity = this.velocity.setMag(config.targetSpeed);
-                }
-
-                // Update position
-                this.position = this.position.add(this.velocity);
-
-                // Reset acceleration
-                this.acceleration = new Vec2(0, 0);
-
-                // Wrap around screen edges (toroidal world)
-                if (this.position.x < 0) this.position.x = canvas.width;
-                if (this.position.x > canvas.width) this.position.x = 0;
-                if (this.position.y < 0) this.position.y = canvas.height;
-                if (this.position.y > canvas.height) this.position.y = 0;
-            }
-
-            draw(ctx, showDebug) {
-                // Draw the boid as a triangle pointing in direction of velocity
-                const angle = Math.atan2(this.velocity.y, this.velocity.x);
-                const size = 8;
-
-                ctx.save();
-                ctx.translate(this.position.x, this.position.y);
-                ctx.rotate(angle);
-
-                // Main triangle
-                ctx.fillStyle = `hsl(${this.hue}, 70%, 60%)`;
-                ctx.beginPath();
-                ctx.moveTo(size, 0);
-                ctx.lineTo(-size, size / 2);
-                ctx.lineTo(-size, -size / 2);
-                ctx.closePath();
-                ctx.fill();
-
-                // Outline
-                ctx.strokeStyle = `hsl(${this.hue}, 70%, 80%)`;
-                ctx.lineWidth = 1;
-                ctx.stroke();
-
-                ctx.restore();
-
-                // Debug visualization
-                if (showDebug) {
-                    // Sense radius
-                    ctx.strokeStyle = 'rgba(100, 200, 255, 0.1)';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.arc(this.position.x, this.position.y, config.senseRadius, 0, Math.PI * 2);
-                    ctx.stroke();
-
-                    // Separation radius
-                    ctx.strokeStyle = 'rgba(255, 100, 100, 0.15)';
-                    ctx.beginPath();
-                    ctx.arc(this.position.x, this.position.y, config.separationRadius, 0, Math.PI * 2);
-                    ctx.stroke();
-
-                    // Velocity vector
-                    ctx.strokeStyle = 'rgba(100, 255, 100, 0.5)';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.moveTo(this.position.x, this.position.y);
-                    const velEnd = this.position.add(this.velocity.mult(10));
-                    ctx.lineTo(velEnd.x, velEnd.y);
-                    ctx.stroke();
-                }
-            }
-        }
-
-        // ============================================================================
-        // CONFIGURATION & STATE
-        // ============================================================================
-
-        const config = {
-            boidCount: 300,
-            targetSpeed: 2.0,
-            maxForce: 0.1,
-            senseRadius: 50,
-            separationRadius: 25,
-            separationWeight: 1.5,
-            alignmentWeight: 1.0,
-            cohesionWeight: 1.0,
-            showTrails: true,
-            showDebug: false
-        };
-
-        const presets = {
-            default: {
-                separationWeight: 1.5,
-                alignmentWeight: 1.0,
-                cohesionWeight: 1.0,
-                targetSpeed: 2.0,
-                maxForce: 0.1,
-                senseRadius: 50,
-                separationRadius: 25
-            },
-            chaotic: {
-                separationWeight: 0.5,
-                alignmentWeight: 0.3,
-                cohesionWeight: 0.2,
-                targetSpeed: 3.5,
-                maxForce: 0.3,
-                senseRadius: 40,
-                separationRadius: 15
-            },
-            tight: {
-                separationWeight: 2.5,
-                alignmentWeight: 2.0,
-                cohesionWeight: 2.0,
-                targetSpeed: 1.5,
-                maxForce: 0.15,
-                senseRadius: 80,
-                separationRadius: 30
-            },
-            flowing: {
-                separationWeight: 1.2,
-                alignmentWeight: 1.8,
-                cohesionWeight: 0.8,
-                targetSpeed: 2.5,
-                maxForce: 0.08,
-                senseRadius: 60,
-                separationRadius: 20
-            }
-        };
-
-        // ============================================================================
-        // CANVAS & RENDERING
-        // ============================================================================
-
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        let boids = [];
-        let lastTime = 0;
-        let fps = 60;
-
-        function resizeCanvas() {
-            canvas.width = window.innerWidth - 320; // Account for sidebar
-            canvas.height = window.innerHeight;
-        }
-
-        function initBoids() {
-            boids = [];
-            for (let i = 0; i < config.boidCount; i++) {
-                boids.push(new Boid(
-                    Math.random() * canvas.width,
-                    Math.random() * canvas.height
-                ));
-            }
-        }
-
-        function resetBoids() {
-            initBoids();
-        }
-
-        // ============================================================================
-        // ANIMATION LOOP
-        // ============================================================================
-
-        function animate(currentTime) {
-            requestAnimationFrame(animate);
-
-            // Calculate FPS
-            const deltaTime = currentTime - lastTime;
-            lastTime = currentTime;
-            fps = Math.round(1000 / deltaTime);
-
-            // Clear canvas with trail effect or full clear
-            if (config.showTrails) {
-                ctx.fillStyle = 'rgba(15, 20, 25, 0.15)';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-            } else {
-                ctx.fillStyle = '#0f1419';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-            }
-
-            // Update and draw boids
-            for (let boid of boids) {
-                boid.flock(boids);
-            }
-
-            for (let boid of boids) {
-                boid.update();
-                boid.draw(ctx, config.showDebug);
-            }
-
-            // Update stats
-            document.getElementById('fps').textContent = fps;
-            document.getElementById('activeBoids').textContent = boids.length;
-        }
-
-        // ============================================================================
-        // UI CONTROLS
-        // ============================================================================
-
-        function setupControls() {
-            // Boid count
-            const countSlider = document.getElementById('count');
-            const countValue = document.getElementById('countValue');
-            countSlider.addEventListener('input', (e) => {
-                config.boidCount = parseInt(e.target.value);
-                countValue.textContent = config.boidCount;
-
-                // Adjust boid count
-                while (boids.length < config.boidCount) {
-                    boids.push(new Boid(
-                        Math.random() * canvas.width,
-                        Math.random() * canvas.height
-                    ));
-                }
-                while (boids.length > config.boidCount) {
-                    boids.pop();
-                }
-            });
-
-            // Separation weight
-            const separationSlider = document.getElementById('separation');
-            const separationValue = document.getElementById('separationValue');
-            separationSlider.addEventListener('input', (e) => {
-                config.separationWeight = parseFloat(e.target.value);
-                separationValue.textContent = config.separationWeight.toFixed(1);
-            });
-
-            // Alignment weight
-            const alignmentSlider = document.getElementById('alignment');
-            const alignmentValue = document.getElementById('alignmentValue');
-            alignmentSlider.addEventListener('input', (e) => {
-                config.alignmentWeight = parseFloat(e.target.value);
-                alignmentValue.textContent = config.alignmentWeight.toFixed(1);
-            });
-
-            // Cohesion weight
-            const cohesionSlider = document.getElementById('cohesion');
-            const cohesionValue = document.getElementById('cohesionValue');
-            cohesionSlider.addEventListener('input', (e) => {
-                config.cohesionWeight = parseFloat(e.target.value);
-                cohesionValue.textContent = config.cohesionWeight.toFixed(1);
-            });
-
-            // Target speed
-            const speedSlider = document.getElementById('speed');
-            const speedValue = document.getElementById('speedValue');
-            speedSlider.addEventListener('input', (e) => {
-                config.targetSpeed = parseFloat(e.target.value);
-                speedValue.textContent = config.targetSpeed.toFixed(1);
-            });
-
-            // Max force
-            const forceSlider = document.getElementById('force');
-            const forceValue = document.getElementById('forceValue');
-            forceSlider.addEventListener('input', (e) => {
-                config.maxForce = parseFloat(e.target.value);
-                forceValue.textContent = config.maxForce.toFixed(2);
-            });
-
-            // Sense radius
-            const senseRadiusSlider = document.getElementById('senseRadius');
-            const senseRadiusValue = document.getElementById('senseRadiusValue');
-            senseRadiusSlider.addEventListener('input', (e) => {
-                config.senseRadius = parseFloat(e.target.value);
-                senseRadiusValue.textContent = config.senseRadius.toFixed(0);
-            });
-
-            // Separation radius
-            const sepRadiusSlider = document.getElementById('sepRadius');
-            const sepRadiusValue = document.getElementById('sepRadiusValue');
-            sepRadiusSlider.addEventListener('input', (e) => {
-                config.separationRadius = parseFloat(e.target.value);
-                sepRadiusValue.textContent = config.separationRadius.toFixed(0);
-            });
-
-            // Show trails
-            const showTrailsCheckbox = document.getElementById('showTrails');
-            showTrailsCheckbox.addEventListener('change', (e) => {
-                config.showTrails = e.target.checked;
-            });
-
-            // Show debug
-            const showDebugCheckbox = document.getElementById('showDebug');
-            showDebugCheckbox.addEventListener('change', (e) => {
-                config.showDebug = e.target.checked;
-            });
-        }
-
-        function applyPreset(presetName) {
-            const preset = presets[presetName];
-            if (!preset) return;
-
-            // Update config
-            Object.assign(config, preset);
-
-            // Update UI sliders
-            document.getElementById('separation').value = preset.separationWeight;
-            document.getElementById('separationValue').textContent = preset.separationWeight.toFixed(1);
-
-            document.getElementById('alignment').value = preset.alignmentWeight;
-            document.getElementById('alignmentValue').textContent = preset.alignmentWeight.toFixed(1);
-
-            document.getElementById('cohesion').value = preset.cohesionWeight;
-            document.getElementById('cohesionValue').textContent = preset.cohesionWeight.toFixed(1);
-
-            document.getElementById('speed').value = preset.targetSpeed;
-            document.getElementById('speedValue').textContent = preset.targetSpeed.toFixed(1);
-
-            document.getElementById('force').value = preset.maxForce;
-            document.getElementById('forceValue').textContent = preset.maxForce.toFixed(2);
-
-            document.getElementById('senseRadius').value = preset.senseRadius;
-            document.getElementById('senseRadiusValue').textContent = preset.senseRadius.toFixed(0);
-
-            document.getElementById('sepRadius').value = preset.separationRadius;
-            document.getElementById('sepRadiusValue').textContent = preset.separationRadius.toFixed(0);
-        }
-
-        // ============================================================================
-        // INITIALIZATION
-        // ============================================================================
-
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-        setupControls();
-        initBoids();
-        requestAnimationFrame(animate);
-
-        // Add click to spawn boids
-        canvas.addEventListener('click', (e) => {
-            const rect = canvas.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-
-            for (let i = 0; i < 10; i++) {
-                boids.push(new Boid(
-                    x + (Math.random() - 0.5) * 50,
-                    y + (Math.random() - 0.5) * 50
-                ));
-            }
-        });
-    </script>
+        // Not Reynolds: a weak pull to the roost, a height to keep, a speed to keep, and a little will of its own.
+        const ox = rx - x[i], oz = rz - z[i], r = Math.sqrt(ox * ox + oz * oz) + 1e-4, over = Math.max(0, r - ROOST.reach);
+        if (over > 0) { const along = (ox * vxi + oz * vzi) * (1 / (vxi * vxi + vzi * vzi + 1e-4)), tx = ox - vxi * along, tz = oz - vzi * along, h = 1 / (Math.sqrt(tx * tx + tz * tz) + .05), pull = Math.min(ROOST.most + over * .25, over * ROOST.pull) * (along < 0 ? 1 : Math.min(1, h * r * .3 + .2)) * h; fx += tx * pull; fz += tz * pull; } fy += (ry - y[i]) * .5 - vyi * .7; if (y[i] < 4) fy += (4 - y[i]) * 12;
+        wx[i] += (rand() - .5) * 2.2 - wx[i] * STEP * .4; wy[i] += (rand() - .5) * 1.1 - wy[i] * STEP * .4; wz[i] += (rand() - .5) * 2.2 - wz[i] * STEP * .4;     // where it would drift by itself
+        fx += wx[i]; fy += wy[i]; fz += wz[i];
+        const v = Math.sqrt(vxi * vxi + vyi * vyi + vzi * vzi) + 1e-4, keep = (BIRD.speed - v) * 2 * (1 / v);
+        fx += vxi * keep; fy += vyi * keep; fz += vzi * keep;
+        if (alarm[i] > 0) { const s = (alarm[i] > .5 ? 1 : -1) * side[i] * 20 * (1 / v); fx += -vzi * s; fz += vxi * s; alarm[i] = Math.max(0, alarm[i] - STEP * (1 / ALARM.lasts)); }
+        if (rest[i] > 0) rest[i] -= STEP;
+        const a = Math.sqrt(fx * fx + fy * fy + fz * fz), cut = a > BIRD.most ? BIRD.most * (1 / a) : 1;
+        ax[i] += (fx * cut - ax[i]) * .16; ay[i] += (fy * cut - ay[i]) * .16; az[i] += (fz * cut - az[i]) * .16;           // it takes a wing a moment to bite
+      }
+      for (let i = 0; i < n; i++) {
+        let a = vx[i] + ax[i] * STEP, b = vy[i] + ay[i] * STEP, c = vz[i] + az[i] * STEP; const v = Math.sqrt(a * a + b * b + c * c) + 1e-4, k = Math.max(BIRD.slowest, Math.min(BIRD.fastest, v)) * (1 / v);
+        a *= k; b *= k; c *= k; vx[i] = a; vy[i] = b; vz[i] = c; x[i] += a * STEP; y[i] = Math.max(.6, y[i] + b * STEP); z[i] += c * STEP;
+      }
+      if (flock.tick % 6 === 0) flock.measure();
+    },
+    /** order: 1 when all fly one way, near 0 when none agree. spread: how far a typical bird is from the middle. gap: a typical distance to the nearest bird. */
+    measure() {
+      const n = flock.n, inv = 1 / n; let sx = 0, sy = 0, sz = 0, ux = 0, uy = 0, uz = 0, s = 0, g = 0;
+      for (let i = 0; i < n; i++) { sx += x[i]; sy += y[i]; sz += z[i]; const v = 1 / (Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i]) + 1e-4); ux += vx[i] * v; uy += vy[i] * v; uz += vz[i] * v; g += near[i]; }
+      sx *= inv; sy *= inv; sz *= inv; for (let i = 0; i < n; i++) { const a = x[i] - sx, b = y[i] - sy, c = z[i] - sz; s += a * a + b * b + c * c; }
+      flock.cx = sx; flock.cy = sy; flock.cz = sz; flock.order = Math.sqrt(ux * ux + uy * uy + uz * uz) * inv; flock.spread = Math.sqrt(s * inv); flock.gap = g * inv;
+    },
+    /** A clap along a line of sight: from a point, in a direction of length 1. Birds within `reach` metres of the line take fright. */
+    startle(px, py, pz, dx, dy, dz, reach = 3.5) {
+      let hit = 0; const s = rand() < .5 ? 1 : -1;
+      for (let i = 0; i < flock.n; i++) {
+        const a = x[i] - px, b = y[i] - py, c = z[i] - pz, along = a * dx + b * dy + c * dz; if (along < 0) continue;
+        const e = a - dx * along, g = b - dy * along, h = c - dz * along; if (e * e + g * g + h * h < reach * reach) { alarm[i] = 1; rest[i] = ALARM.rests; side[i] = s; hit++; }
+      }
+      return hit;
+    },
+    frightened() { let k = 0; for (let i = 0; i < flock.n; i++) if (alarm[i] > 0) k++; return k; }
+  };
+  const wide = Math.cbrt(N * 1.1);
+  for (let i = 0; i < N; i++) {
+    const a = rand() * 6.2832, r = Math.sqrt(rand()) * wide; x[i] = Math.cos(a) * r; z[i] = Math.sin(a) * r; y[i] = ROOST.y + (rand() - .5) * wide * .7;
+    vx[i] = 8.5 + rand(); vy[i] = rand() - .5; vz[i] = (rand() - .5) * 2; near[i] = 1;
+  }
+  flock.measure();
+  return flock;
+}
+// MODEL END
+
+// ---- the page --------------------------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id), canvas = $("world"), params = new URLSearchParams(location.search);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mix = (a, b, k) => a + (b - a) * k, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const S = {
+  flock: null, was: null, paused: reduced, lost: false, clock: 0, cssW: 1, cssH: 1, dpr: 1, quality: 0, awake: 0, frames: 0, sound: false, hintStep: 0, told: "",
+  ride: -1, rideMix: 0, rideGoal: 0, yaw: 0, pitch: 0, lookAt: -9, seed: params.get("seed") || "dusk"
+};
+const glow = {of: null};      // how brightly each bird is picked out while you ride
+// The camera: where it is, and three directions of length 1. sx, sy, sz: the middle of the flock, smoothed. rp, rf: your bird, smoothed.
+const cam = {p: [0, 2, 44], f: [0, .3, -1], u: [0, 1, 0], r: [1, 0, 0], sx: 0, sy: 15, sz: -8, back: 44, rp: null, rf: null, roll: 0, tan: .5};
+const norm = v => { const k = 1 / (Math.hypot(v[0], v[1], v[2]) + 1e-9); return [v[0] * k, v[1] * k, v[2] * k]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+// ---- drawing -----------------------------------------------------------------------------------------------------------------
+const SUN = norm([.34, .035, -1]);
+const NOISE = `
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 6; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }`;
+const FULL = `#version 300 es
+out vec2 uv; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+// The evening sky, painted once: across is the compass, up is the height above the horizon (finer near the horizon).
+const PAINT = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform vec3 sun;${NOISE}
+void main() {
+  float az = (uv.x - .5) * 6.2831853, el = uv.y * uv.y * 1.5707963; vec3 d = vec3(sin(az) * cos(el), sin(el), -cos(az) * cos(el));
+  float toSun = max(0., dot(d, sun)), s = .5 + .5 * dot(normalize(vec3(d.x, 0., d.z)), normalize(vec3(sun.x, 0., sun.z))), h = sin(el);
+  vec3 low = mix(vec3(.42, .27, .42), vec3(1., .52, .25), pow(s, 2.2)), mid = mix(vec3(.25, .22, .42), vec3(.86, .40, .42), pow(s, 1.6)), high = mix(vec3(.10, .12, .29), vec3(.25, .20, .42), s), top = vec3(.055, .075, .20);
+  vec3 c = mix(low, mid, smoothstep(0., .17, h)); c = mix(c, high, smoothstep(.10, .46, h)); c = mix(c, top, smoothstep(.40, .98, h));
+  c += vec3(1., .62, .28) * (pow(toSun, 10.) * .20 + pow(toSun, 90.) * .38);
+  vec2 q = d.xz * (1. / (h + .11)); float streak = fbm(q * vec2(.55, 1.5) + vec2(3.1, 8.)), fine = fbm(q * vec2(1.7, 4.6) + 4.);
+  float cloud = smoothstep(.47, .78, streak * .74 + fine * .30) * smoothstep(.015, .10, h) * (1. - .45 * smoothstep(.5, .95, h));
+  vec3 lit = mix(vec3(.44, .28, .46), vec3(1., .56, .36), pow(s, 1.8)), dark = mix(vec3(.17, .15, .31), vec3(.45, .23, .36), s);
+  c = mix(c, mix(dark, lit, smoothstep(.35, .72, fine + (1. - h) * .16)), cloud * .80);
+  c += vec3(1., .88, .62) * smoothstep(.99972, .99990, toSun) * 1.4 * (1. - cloud * .5);
+  float star = step(.9985, hash(floor(vec2(uv.x * 1400., uv.y * 420.)))); c += star * smoothstep(.55, .95, h) * (1. - cloud) * .5;
+  // the far shore: a low wood, taller here and there, and a church
+  vec2 ring = vec2(sin(az), cos(az)); float wood = .010 + .022 * fbm(ring * 5. + 9.) + .012 * fbm(ring * 42.) + .008 * noise(ring * 190.) + .022 * smoothstep(.55, .8, noise(ring * 2.2 + 5.));
+  float at = abs(az - .02), tower = (1. - smoothstep(.0060, .0075, at)) * step(el, .054), spire = 1. - smoothstep(-.0008, .0008, at - max(0., .092 - el) * .17), nave = (1. - smoothstep(.026, .0275, abs(az - .042))) * (1. - smoothstep(-.0010, .0010, el - .040 + max(0., abs(az - .042) - .006) * .5));
+  float land = max(1. - smoothstep(wood - .0012, wood + .0012, el), max(tower, max(spire * step(.054, el), nave))); vec3 ground = mix(vec3(.055, .045, .10), vec3(.15, .075, .11), pow(s, 3.)); ground += vec3(.10, .055, .06) * (1. - smoothstep(.0, .035, el)) * s;
+  c = mix(c, ground, land); c = mix(c, vec3(1., .78, .42), (1. - smoothstep(.0012, .0024, abs(az - .046))) * (1. - smoothstep(.0028, .0040, abs(el - .0215))));
+  o = vec4(c, 1.);
+}`;
+const SKY = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D sky; uniform vec3 f, u, r, eye; uniform vec2 view; uniform float time;${NOISE}
+vec3 at(vec3 d) { float el = asin(clamp(d.y, 0., 1.)); return textureLod(sky, vec2(atan(d.x, -d.z) * .15915494 + .5, clamp(sqrt(el * .63661977), .004, .998)), 0.).rgb; }
+void main() {
+  vec2 p = uv * 2. - 1.; vec3 d = normalize(f + r * p.x * view.x + u * p.y * view.y), c;
+  if (d.y >= 0.) c = at(d);
+  else {
+    float t = eye.y * (1. / max(-d.y, 1e-4)); vec2 w = eye.xz + d.xz * t; float calm = 1. / (1. + t * .035);
+    vec2 n = vec2(noise(w * vec2(.55, 1.4) + time * vec2(.22, .5)) + .5 * noise(w * vec2(1.7, 3.8) - time * vec2(.3, .7)) - .75, noise(w * vec2(.8, 1.9) - time * vec2(.2, .4) + 7.) - .5) * vec2(.045, .16) * (.25 + calm);
+    float lift = -d.y + n.y * (.30 - .5 * d.y) + .001; vec3 back = normalize(vec3(d.x + n.x, abs(lift), d.z));
+    float shine = mix(.94, .34, smoothstep(.0, .62, -d.y)); c = at(back) * shine * vec3(.86, .84, .95) + vec3(.012, .014, .035);
+    c += vec3(.10, .055, .05) * (1. - smoothstep(.0, .02, -d.y));
+  }
+  c += (hash(gl_FragCoord.xy + fract(time)) - .5) * .012;                       // hides the steps between two shades
+  o = vec4(c, 1.);
+}`;
+const BIRDS = `#version 300 es
+precision highp float; layout(location = 0) in vec3 at; layout(location = 1) in vec4 where; layout(location = 2) in vec4 going; layout(location = 3) in vec4 turn;
+uniform vec3 f, u, r, eye; uniform vec2 view; uniform float time, lead, size, mirror; out vec3 vp; out float vglow, far;
+void main() {
+  vec3 fwd = normalize(going.xyz), up0 = normalize(vec3(0., 9.8, 0.) + turn.xyz * 1.15), side = normalize(cross(fwd, up0)), up = cross(side, fwd);
+  float z = abs(at.z), seed = where.w, beat = time * (43. + 7. * fract(seed * 7.7)) + seed * 40., work = smoothstep(-.45, .25, sin(time * (1.1 + fract(seed * 3.3)) + seed * 60.));
+  float lift = (sin(beat) * .95 + .12) * mix(.10, 1., work) + .10, tip = sin(beat - .9) * .8 * mix(.05, 1., work), out1 = max(0., z - .04), out2 = max(0., z - .22);
+  vec3 q = at; q.y += out1 * lift + out2 * tip; q.z *= 1. - .16 * abs(lift); q.x -= out2 * .25 * (1. - work);
+  vec3 p = where.xyz + going.xyz * lead + (fwd * q.x + up * q.y + side * q.z) * size; if (mirror > 0.) { p.y = -p.y; p.x += sin(p.z * 1.3 + time * 1.7 + p.y * 2.) * .12; }
+  vp = p; vglow = turn.w; vec3 e = p - eye; float w = dot(e, f); far = length(e);
+  gl_Position = vec4(dot(e, r) * (1. / view.x), dot(e, u) * (1. / view.y), w * 1.0004 - .2, w);
+}`;
+const FEATHERS = `#version 300 es
+precision highp float; in vec3 vp; in float vglow, far; out vec4 o; uniform vec3 eye, sun; uniform float mirror;
+void main() {
+  vec3 n = normalize(cross(dFdx(vp), dFdy(vp))), v = normalize(eye - vp); if (dot(n, v) < 0.) n = -n;
+  float warm = max(0., dot(n, sun)), through = max(0., -dot(n, sun)), rim = pow(1. - max(0., dot(n, v)), 3.);
+  vec3 c = vec3(.040, .032, .060) + vec3(1., .50, .26) * (warm * .42 + through * .10) + vec3(.16, .17, .34) * (.35 + .35 * n.y) * .45 + vec3(.9, .5, .4) * rim * .10 + vec3(.02, .09, .07) * max(0., n.y);
+  c = mix(c, vec3(.42, .26, .36), clamp((far - 30.) * .0045, 0., .34)); c += vec3(1., .66, .26) * vglow * (.55 + .5 * rim);
+  o = vec4(c, mirror > 0. ? .34 : 1.);
+}`;
+const THREAD = `#version 300 es
+precision highp float; layout(location = 0) in vec4 at; uniform vec3 f, u, r, eye; uniform vec2 view; out float k;
+void main() { vec3 e = at.xyz - eye; float w = dot(e, f); k = at.w; gl_Position = vec4(dot(e, r) * (1. / view.x), dot(e, u) * (1. / view.y), w * 1.0004 - .2, w); }`;
+const SPUN = `#version 300 es
+precision highp float; in float k; out vec4 o; void main() { o = vec4(1., .76, .42, k); }`;
+
+/** One starling, one unit from wing tip to wing tip: x forward, y up, z out along the wing. */
+function birdShape() {
+  const v = [], tri = (...p) => { for (const q of p) v.push(q[0], q[1], q[2]); };
+  const nose = [.31, -.005, 0], front = [[.15, .055, 0], [.14, 0, .048], [.14, -.052, 0], [.14, 0, -.048]], rear = [[-.10, .040, 0], [-.10, 0, .036], [-.10, -.036, 0], [-.10, 0, -.036]], tail = [[-.29, .004, .062], [-.27, .004, 0], [-.29, .004, -.062]];
+  for (let i = 0; i < 4; i++) { const j = (i + 1) & 3, a = front[i], b = front[j], c = rear[i], d = rear[j]; tri(nose, a, b); tri(a, c, b); tri(b, c, d); }
+  const [t0, t1, t2] = tail, [top, right, under, left] = rear;
+  tri(top, right, t0); tri(top, t0, t1); tri(top, t1, t2); tri(top, t2, left); tri(under, t0, right); tri(under, t1, t0); tri(under, t2, t1); tri(under, left, t2);
+  for (const s of [1, -1]) {
+    const a = [.135, .012, .035 * s], b = [-.075, .008, .035 * s], c = [.165, .012, .20 * s], d = [-.065, .004, .20 * s], e = [.085, .008, .36 * s], g = [-.040, .002, .34 * s], tip = [-.045, 0, .50 * s];
+    tri(a, c, b); tri(c, d, b); tri(c, e, d); tri(e, g, d); tri(e, tip, g);
+  }
+  return new Float32Array(v);
+}
+function createRenderer(target) {
+  const gl = target.getContext("webgl2", {antialias: true, alpha: false, powerPreference: "high-performance"}); if (!gl) return null;
+  const shader = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+  function program(a, b) {
+    const p = gl.createProgram(), at = new Map(); gl.attachShader(p, shader(gl.VERTEX_SHADER, a)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, b)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || "shader");
+    return {p, u(name) { if (!at.has(name)) at.set(name, gl.getUniformLocation(p, name)); return at.get(name); }};
+  }
+  const sky = program(FULL, SKY), birds = program(BIRDS, FEATHERS), thread = program(THREAD, SPUN), empty = gl.createVertexArray();
+  const tex = gl.createTexture(), TW = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), TH = 1024;
+  gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, TW, TH);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const paint = program(FULL, PAINT), fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.viewport(0, 0, TW, TH); gl.useProgram(paint.p); gl.uniform3fv(paint.u("sun"), SUN);
+  gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteProgram(paint.p);
+  const shape = birdShape(), corners = Math.round(shape.length * (1 / 3)), vao = gl.createVertexArray(), mesh = gl.createBuffer(), each = gl.createBuffer(); let room = 0;
+  gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, mesh); gl.bufferData(gl.ARRAY_BUFFER, shape, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, each); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(i + 1, 1); }
+  const lines = gl.createVertexArray(), lineData = gl.createBuffer(); gl.bindVertexArray(lines); gl.bindBuffer(gl.ARRAY_BUFFER, lineData); gl.bufferData(gl.ARRAY_BUFFER, 4096, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  const camera = p => { gl.uniform3fv(p.u("f"), cam.f); gl.uniform3fv(p.u("u"), cam.u); gl.uniform3fv(p.u("r"), cam.r); gl.uniform3fv(p.u("eye"), cam.p); gl.uniform2f(p.u("view"), cam.tan * target.width * (1 / target.height), cam.tan); };
+  return {
+    resize(w, h, dpr) { const a = Math.max(1, Math.round(w * dpr)), b = Math.max(1, Math.round(h * dpr)); if (target.width !== a || target.height !== b) { target.width = a; target.height = b; } },
+    /** data: twelve numbers a bird. net: corners of the threads to the birds it copies, each with a brightness. */
+    draw({data, n, time, lead, size, net, netN}) {
+      if (gl.isContextLost()) return;
+      gl.viewport(0, 0, target.width, target.height); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+      gl.useProgram(sky.p); gl.bindTexture(gl.TEXTURE_2D, tex); camera(sky); gl.uniform1f(sky.u("time"), time); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindBuffer(gl.ARRAY_BUFFER, each); if (room < data.byteLength) { room = data.byteLength; gl.bufferData(gl.ARRAY_BUFFER, room, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * 12);
+      gl.useProgram(birds.p); camera(birds); gl.uniform1f(birds.u("time"), time); gl.uniform1f(birds.u("lead"), lead); gl.uniform1f(birds.u("size"), size); gl.uniform3fv(birds.u("sun"), SUN); gl.bindVertexArray(vao);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(birds.u("mirror"), 1); gl.drawArraysInstanced(gl.TRIANGLES, 0, corners, n);
+      gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.uniform1f(birds.u("mirror"), 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, corners, n);
+      if (netN) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); gl.useProgram(thread.p); camera(thread); gl.bindVertexArray(lines); gl.bindBuffer(gl.ARRAY_BUFFER, lineData); gl.bufferSubData(gl.ARRAY_BUFFER, 0, net, 0, netN * 4); gl.drawArrays(gl.TRIANGLES, 0, netN); gl.depthMask(true); }
+    }
+  };
+}
+let R = null; const drawable = () => { try { R = params.get("webgl") === "0" ? null : createRenderer(canvas); } catch (err) { console.warn(String(err)); R = null; } };
+
+// ---- the camera --------------------------------------------------------------------------------------------------------------
+/** On the shore it turns to keep the middle of the flock in sight and backs off when the flock spreads. On a bird it follows just behind. */
+function moveCamera(dt) {
+  const F = S.flock, soft = 1 - Math.exp(-dt * 1.5), tall = S.cssH > S.cssW, away = S.clock - S.lookAt > 5 && !drag;
+  if (away) { S.yaw *= Math.exp(-dt * .8); S.pitch *= Math.exp(-dt * .8); }
+  cam.sx += (F.cx - cam.sx) * soft; cam.sy += (F.cy - cam.sy) * soft; cam.sz += (F.cz - cam.sz) * soft;
+  const wide = clamp(F.spread, 6, 18), goal = (tall ? 38 : 30) + wide * (tall ? 1.7 : 1.1); cam.back += (goal - cam.back) * (1 - Math.exp(-dt * .5));
+  cam.tan = mix(tall ? .62 : .46, tall ? .85 : .62, S.rideMix);
+  const p = [Math.sin(S.clock * .03) * 3, 1.9, cam.back - 8], aim = norm([cam.sx * .82 - p[0], cam.sy - 3.3 - p[1], cam.sz - p[2]]);
+  let f = turned(aim, S.yaw, S.pitch), u = [0, 1, 0], pos = p;
+  if (S.rideMix > 0 && cam.rp) {
+    const k = S.rideMix * S.rideMix * (3 - 2 * S.rideMix), g = turned(cam.rf, S.yaw, S.pitch), side = norm(cross(cam.rf, [0, 1, 0])), behind = 1.55;
+    const seat = [cam.rp[0] - g[0] * behind, Math.max(.7, cam.rp[1] - g[1] * behind + .42), cam.rp[2] - g[2] * behind];
+    pos = [mix(p[0], seat[0], k), mix(p[1], seat[1], k), mix(p[2], seat[2], k)]; f = norm([mix(f[0], g[0], k), mix(f[1], g[1] - .05, k), mix(f[2], g[2], k)]);
+    const tilt = reduced ? 0 : cam.roll * k; u = norm([side[0] * tilt, 1, side[2] * tilt]);
+  }
+  cam.p = pos; cam.f = f; cam.r = norm(cross(f, u)); cam.u = cross(cam.r, f);
+}
+/** A direction turned to one side and up or down. */
+function turned(d, yaw, pitch) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), a = d[0] * c - d[2] * s, b = d[0] * s + d[2] * c, flat = Math.hypot(a, b) + 1e-6, el = clamp(Math.atan2(d[1], flat) + pitch, -1.2, 1.35), k = Math.cos(el) * (1 / flat);
+  return [a * k, Math.sin(el), b * k];
+}
+/** Follow the bird smoothly: a camera bolted to a starling would make anyone ill. */
+function followBird(dt) {
+  const i = S.ride, F = S.flock; if (i < 0) return;
+  // It looks where the bird flies, and a little toward the rest of the flock.
+  const at = [F.x[i], F.y[i], F.z[i]], v = [F.vx[i], F.vy[i], F.vz[i]], ahead = norm([v[0], v[1] * .35, v[2]]), mid = [F.cx - at[0], (F.cy - at[1]) * .6, F.cz - at[2]], lean = Math.min(.8, Math.hypot(mid[0], mid[1], mid[2]) * .07), to = norm(mid), go = norm([ahead[0] + to[0] * lean, ahead[1] + to[1] * lean, ahead[2] + to[2] * lean]); if (!cam.rp) { cam.rp = at; cam.rf = go; }
+  const a = 1 - Math.exp(-dt * 9), b = 1 - Math.exp(-dt * 2.6), side = cross(go, [0, 1, 0]);
+  cam.rp = cam.rp.map((w, q) => { const on = w + v[q] * dt; return on + (at[q] - on) * a; }); cam.rf = norm(cam.rf.map((w, q) => w + (go[q] - w) * b));
+  const bank = clamp((F.ax[i] * side[0] + F.az[i] * side[2]) * .024, -.27, .27); cam.roll += (bank - cam.roll) * (1 - Math.exp(-dt * 2));
+}
+
+// ---- the loop ----------------------------------------------------------------------------------------------------------------
+let raf = 0, last = 0, acc = 0, ema = 16.7, floor = 16.7, slow = 0, fast = 0, holdUp = 0, data = null, drag = null; const net = new Float32Array(WATCHED * 24);
+const dprFor = () => Math.min(window.devicePixelRatio || 1, 2) * [1, .8, .65, .5][S.quality];
+const most = () => clamp(Math.round(S.cssW * S.cssH * .0032), 1200, 3000);
+function adapt(ms) {
+  if (ms > 250) return;                                  // a stall, not a measure
+  ema += (ms - ema) * .08; floor = Math.min(floor + .002, Math.max(6, ms)); const target = Math.max(floor * 1.5, 20);
+  if (ema > target + 2) { if (++slow > 40 && S.quality < 3) { S.quality++; slow = 0; holdUp = 240; sharpen(); } } else slow = 0;
+  if (holdUp > 0) holdUp--; else if (ema < floor * 1.2 + 1.5 && S.quality > 0) { if (++fast > 300) { S.quality--; fast = 0; holdUp = 600; sharpen(); } } else fast = 0;
+}
+function sharpen() { S.dpr = dprFor(); if (R) R.resize(S.cssW, S.cssH, S.dpr); }
+function draw() {
+  const F = S.flock; if (!F || !R || S.lost) return;
+  const n = F.n; if (!data || data.length < n * 12) data = new Float32Array(F.count * 12);
+  for (let i = 0, k = 0; i < n; i++, k += 12) { data[k] = F.x[i]; data[k + 1] = F.y[i]; data[k + 2] = F.z[i]; data[k + 3] = i * .6180339 % 1; data[k + 4] = F.vx[i]; data[k + 5] = F.vy[i]; data[k + 6] = F.vz[i]; data[k + 7] = 1; data[k + 8] = F.ax[i]; data[k + 9] = F.ay[i]; data[k + 10] = F.az[i]; data[k + 11] = glow.of[i] * S.rideMix; }
+  R.draw({data, n, time: S.clock + acc, lead: acc, size: mix(.66, .44, S.rideMix), net, netN: threads()});
+}
+/** Thin ribbons from your bird to the ones it copies. */
+function threads() {
+  const i = S.ride, F = S.flock; if (i < 0 || S.rideMix < .5) return 0;
+  let n = 0; const place = j => [F.x[j] + F.vx[j] * acc, F.y[j] + F.vy[j] * acc, F.z[j] + F.vz[j] * acc], a = place(i), h = .006;
+  for (let q = 0; q < F.seen[i]; q++) {
+    const j = F.watch[i * WATCHED + q], b = place(j), k = glow.of[j] * (S.rideMix - .5) * .9 * F.force.match, s = norm(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [b[0] - cam.p[0], b[1] - cam.p[1], b[2] - cam.p[2]]));
+    for (const [e, sg, dim] of [[a, 1, .2], [a, -1, .2], [b, 1, 1], [a, -1, .2], [b, -1, 1], [b, 1, 1]]) { net[n * 4] = e[0] + s[0] * h * sg; net[n * 4 + 1] = e[1] + s[1] * h * sg; net[n * 4 + 2] = e[2] + s[2] * h * sg; net[n * 4 + 3] = k * dim; n++; }
+  }
+  return n;
+}
+function shine(dt) {
+  const F = S.flock, i = S.ride, up = Math.min(1, dt * 5), down = Math.exp(-dt * 3), g = glow.of, full = S.paused ? Number(F.rules.match) : F.force.match; for (let j = 0; j < F.n; j++) if (g[j] > 0) g[j] = g[j] < .004 ? 0 : g[j] * down;
+  if (i >= 0 && S.rideGoal) for (let q = 0; q < F.seen[i]; q++) { const j = F.watch[i * WATCHED + q]; g[j] += Math.max(0, full - g[j]) * up; }
+}
+function frame(now) {
+  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
+  if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !drag && S.rideMix === S.rideGoal) return;
+  if (!S.paused) {
+    acc += dt; let n = 0; while (acc >= STEP && n < 6) { S.flock.step(); acc -= STEP; n++; } if (acc >= STEP) acc = 0;
+    S.clock += n * STEP;                                  // the flock, the wings and the water share one clock, however slow the device
+    notice(); followBird(dt);
+  } else if (S.ride >= 0 && !cam.rp) followBird(0);
+  const quick = reduced ? 1 : dt * .55; S.rideMix += clamp(S.rideGoal - S.rideMix, -quick, quick); if (!S.rideGoal && S.rideMix === 0) { S.ride = -1; cam.rp = null; }
+  shine(dt); moveCamera(dt); draw();
+}
+function start() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
+function stop() { cancelAnimationFrame(raf); raf = 0; }
+function wake() { S.awake = 120; }
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); sound.suspend(); } else if (!S.lost && R) { start(); sound.resume(); } });
+
+// ---- words -------------------------------------------------------------------------------------------------------------------
+const live = $("live"); let sayAt = 0;
+/** Answers to the visitor are always read out. The page's own remarks (`aside`) wait their turn. */
+function say(text, aside = false) { const now = performance.now(); if (aside && now - sayAt < 3000) return; sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+const PRESS = "Press Play to let them fly."; const hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"); let hintTimer = 0;
+function setHint(a, b = "", keep = 0) { h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
+const RULES = ["apart", "match", "close"];
+const GONE = new Map([["apart", ["Nobody keeps a distance.", "They crowd into a knot."]], ["match", ["Nobody copies a heading.", "They mill about like gnats."]], ["close", ["Nobody stays close.", "The flock comes loose."]]]);
+/** The second line is said only once the flock has really done it. */
+function notice() {
+  const F = S.flock, off = RULES.filter(k => !F.rules[k]);
+  if (off.length === 1) {
+    const [k] = off, done = k === "apart" ? F.spread < S.was.spread * .55 : k === "match" ? F.order < .35 : F.gap > S.was.gap * 1.3;
+    if (done && S.told !== k) { S.told = k; const [a, b] = GONE.get(k); setHint(a, b, 9000); say(b, true); }
+  } else if (off.length === 0 && S.told && S.told !== "whole" && F.order > .6 && F.gap < S.was.gap * 1.25 && F.gap > S.was.gap * .8) {
+    S.told = "whole"; if (S.rideGoal) return; setHint("A flock again.", S.hintStep < 2 ? "Now see it from inside." : "", 8000); say("A flock again.", true);
+    if (S.hintStep < 2) { S.hintStep = 2; rideBtn.classList.add("nudge"); setTimeout(() => rideBtn.classList.remove("nudge"), 8000); }
+  }
+  sound.follow();
+}
+
+// ---- what you can do ---------------------------------------------------------------------------------------------------------
+function setRule(k, on) {
+  const F = S.flock, whole = RULES.every(q => F.rules[q]); if (whole && (S.told === "" || S.told === "whole")) S.was = {spread: F.spread, gap: F.gap};
+  F.rules[k] = on; $(k).setAttribute("aria-pressed", String(on)); S.told = on ? "back" : "gone"; const off = RULES.filter(q => !F.rules[q]); wake();
+  if (off.length === 3) { setHint("No rules, no flock.", "Only birds that share a lake.", 9000); say("All three rules are off."); }
+  else if (!on) { const [a] = GONE.get(k); setHint(a); say(a); }
+  else if (off.length) { const [a] = GONE.get(off[0]); setHint(off.length === 1 ? a : "One rule back.", "", 6000); say($(k).textContent + " is back."); }
+  else { setHint("All three again.", "", 6000); say("All three rules are back."); }
+  sound.rule(on);
+}
+for (const k of RULES) $(k).addEventListener("click", () => S.lost || setRule(k, $(k).getAttribute("aria-pressed") !== "true"));
+const rideBtn = $("ride");
+function setRide(on) {
+  const F = S.flock; rideBtn.textContent = on ? "Back to the shore" : "Ride a bird"; rideBtn.classList.remove("nudge"); S.yaw = S.pitch = 0; S.hintStep = 2;
+  if (on) {
+    if (S.ride < 0) { let d = 1e9; for (let i = 0; i < F.n; i++) { const e = [F.x[i] - F.cx, F.y[i] - F.cy, F.z[i] - F.cz], back = F.spread * .11, q = Math.hypot(e[0] + F.vx[i] * back, e[1] - 1, e[2] + F.vz[i] * back); if (q < d) { d = q; S.ride = i; } }   // one toward the back, with the flock ahead of it
+    cam.rp = null; }
+    S.rideGoal = 1; if (F.rules.match) { setHint(F.rules.apart ? "It copies its nearest seven." : "It copies seven birds near it.", "The glowing ones.", 9000); say("You are riding one bird. The birds it copies are glowing."); } else { setHint("It copies nobody.", "Match is off.", 9000); say("You are riding one bird. Match is off, so it copies nobody."); }
+  } else { S.rideGoal = 0; setHint("Take a rule away.", "", 5000); say("Back on the shore."); }
+  wake(); sound.follow();
+}
+rideBtn.addEventListener("click", () => S.lost || setRide(!S.rideGoal));
+/** The line of sight through a point on the page. */
+function sight(px, py) { const a = (px * (1 / S.cssW) * 2 - 1) * cam.tan * S.cssW * (1 / S.cssH), b = (1 - py * (1 / S.cssH) * 2) * cam.tan; return norm([cam.f[0] + cam.r[0] * a + cam.u[0] * b, cam.f[1] + cam.r[1] * a + cam.u[1] * b, cam.f[2] + cam.r[2] * a + cam.u[2] * b]); }
+/** A clap along a line of sight: the birds near it take fright, and their neighbours copy them. */
+function clap(d) {
+  if (S.paused) { setHint("The flock is paused.", PRESS, 4000); say("The flock is paused. " + PRESS); return; }
+  const [x, y, z] = cam.p, F = S.flock;
+  if (F.startle(x, y, z, d[0], d[1], d[2]) || F.startle(x, y, z, d[0], d[1], d[2], 9)) { sound.clap(); if (S.hintStep === 0) S.hintStep = 1; setHint("A wave of fright.", "Each bird jinks when a neighbour does.", 5000); say("You startled them. Each bird jinks when a neighbour does, so a wave runs through the flock."); }
+  else { setHint("No birds there.", "Tap the flock to startle it.", 3000); say("No birds there."); }
+}
+canvas.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button > 0 || S.lost) return; canvas.setPointerCapture(e.pointerId); drag = {id: e.pointerId, x: e.offsetX, y: e.offsetY, lx: e.offsetX, ly: e.offsetY, far: false}; wake(); });
+canvas.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return; if (Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) > 9) { drag.far = true; canvas.style.cursor = "grabbing"; }
+  if (drag.far) { const k = cam.tan * 2 * (1 / S.cssH); look((drag.lx - e.offsetX) * k, (e.offsetY - drag.ly) * k); } drag.lx = e.offsetX; drag.ly = e.offsetY;
+});
+function letGo(e) { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; canvas.style.cursor = ""; if (e.type === "pointerup" && !d.far && !S.lost) clap(sight(e.offsetX, e.offsetY)); }
+canvas.addEventListener("pointerup", letGo); canvas.addEventListener("pointercancel", letGo); canvas.addEventListener("lostpointercapture", letGo);
+function look(a, b) { S.yaw = clamp(S.yaw + a, -3.1, 3.1); S.pitch = clamp(S.pitch + b, -.7, .9); S.lookAt = S.clock; wake(); }
+canvas.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || S.lost) return; const k = e.key.toLowerCase(), once = !e.repeat; let used = true;
+  if (k === "arrowleft") look(-.09, 0); else if (k === "arrowright") look(.09, 0); else if (k === "arrowup") look(0, .06); else if (k === "arrowdown") look(0, -.06);
+  else if (k === "1" || k === "2" || k === "3") { if (once) $(RULES[Number(k) - 1]).click(); }
+  else if (k === "enter") { if (once) { const F = S.flock; clap(norm([F.cx - cam.p[0], F.cy - cam.p[1], F.cz - cam.p[2]])); } }
+  else if (k === " ") { if (once) setPaused(!S.paused); } else if (k === "r") { if (once) setRide(!S.rideGoal); } else used = false;
+  if (used) e.preventDefault();
+});
+addEventListener("keydown", e => { if (e.key === "Escape" && S.rideGoal && !S.lost && !$("sheet").open) setRide(false); });      // from the buttons too
+const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
+function setPaused(p) {
+  S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12");
+  if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p); wake();
+}
+pauseBtn.addEventListener("click", () => setPaused(!S.paused));
+function begin() {
+  const F = S.flock = createFlock({count: most(), seed: S.seed}); glow.of = new Float32Array(F.count); for (let i = 0; i < 420; i++) F.step();
+  S.was = {spread: F.spread, gap: F.gap}; S.told = ""; S.hintStep = 0; S.ride = -1; S.rideGoal = S.rideMix = 0; S.yaw = S.pitch = 0; cam.rp = null; cam.sx = F.cx; cam.sy = F.cy; cam.sz = F.cz; acc = 0;
+  for (const k of RULES) $(k).setAttribute("aria-pressed", "true"); rideBtn.textContent = "Ride a bird"; setHint("Take a rule away."); wake();
+}
+$("again").addEventListener("click", () => { if (S.lost) return; begin(); say("Started again. All three rules are on."); });
+const sheet = $("sheet"); $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+const soundBtn = $("sound");
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
+
+// ---- sound: wings, and a low evening chord that thins when the flock falls apart -----------------------------------------------
+const sound = (() => {
+  let ctx = null, on = false, master, wings, band, burst; const chord = [];
+  function build() {
+    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let b = 0; for (let i = 0; i < len; i++) { b = b * .96 + (Math.random() * 2 - 1) * .2; d[i] = b; }
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; band = ctx.createBiquadFilter(); band.type = "bandpass"; band.frequency.value = 700; band.Q.value = .7; wings = ctx.createGain(); wings.gain.value = .05; src.connect(band); band.connect(wings); wings.connect(master);
+    burst = ctx.createGain(); burst.gain.value = 0; const hi = ctx.createBiquadFilter(); hi.type = "highpass"; hi.frequency.value = 1400; src.connect(hi); hi.connect(burst); burst.connect(master); src.start();
+    for (const f of [73.4, 110, 146.8, 220, 277.2]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.value = 0; o.connect(g); g.connect(master); o.start(); chord.push(g); }
+  }
+  return {
+    enable(v) { on = v; if (v) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .6, ctx.currentTime, .3); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15); },
+    suspend() { if (ctx && on) ctx.suspend(); }, resume() { if (ctx && on) ctx.resume(); }, pause(p) { if (ctx && on) master.gain.setTargetAtTime(p ? 0 : .6, ctx.currentTime, .2); },
+    follow() { if (!ctx || !on || S.frames % 12) return; const t = ctx.currentTime, near = S.rideMix, tight = clamp(S.flock.order, 0, 1); wings.gain.setTargetAtTime(.05 + near * .16, t, .4); band.frequency.setTargetAtTime(520 + 500 * near + 260 * (1 - tight), t, .5); chord.forEach((g, i) => g.gain.setTargetAtTime(.030 * clamp(tight * 6 - i, 0, 1), t, .8)); },
+    clap() { if (!ctx || !on) return; const t = ctx.currentTime; burst.gain.cancelScheduledValues(t); burst.gain.setValueAtTime(0, t); burst.gain.linearRampToValueAtTime(.5, t + .25); burst.gain.setTargetAtTime(0, t + .5, .7); },
+    rule(back) { if (!ctx || !on) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = back ? 440 : 293.7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.3); }
+  };
+})();
+
+// ---- starting ----------------------------------------------------------------------------------------------------------------
+function resize() { const r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; S.cssW = r.width; S.cssH = r.height; sharpen(); wake(); if (S.flock && !S.lost) { moveCamera(0); draw(); } }
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; drag = null; canvas.style.cursor = ""; stop(); sound.suspend(); });
+canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { sharpen(); wake(); if (!document.hidden) { start(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the flock again.</p></div>"; noPicture(); } });
+function noPicture() { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
+function boot() {
+  drawable(); if (!R) { noPicture(); return; }
+  resize(); if (reduced) setPaused(true); begin(); moveCamera(9); draw(); new ResizeObserver(resize).observe(canvas); start();
+}
+boot();
+</script>
 </body>
 </html>

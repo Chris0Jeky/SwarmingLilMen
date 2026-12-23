@@ -1,0 +1,45 @@
+/* Colour roles. Every component and drawing in the kit reads these names and nothing else.
+   They are registered as colours, so a canvas can read the resolved value and a palette
+   change can cross-fade. A page may define its own values instead of using palettes.css. */
+@property --ground { syntax: "<color>"; inherits: true; initial-value: #e8eef9 }
+@property --paper  { syntax: "<color>"; inherits: true; initial-value: #ffffff }
+@property --ink    { syntax: "<color>"; inherits: true; initial-value: #121c37 }
+@property --muted  { syntax: "<color>"; inherits: true; initial-value: #40506d }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #ad0958 }
+@property --link   { syntax: "<color>"; inherits: true; initial-value: #1744ab }
+@property --good   { syntax: "<color>"; inherits: true; initial-value: #006457 }
+@property --bad    { syntax: "<color>"; inherits: true; initial-value: #963709 }
+/* Three pigments for drawn lines, and three for light in a sky. Never used for text. */
+@property --art0   { syntax: "<color>"; inherits: true; initial-value: #045395 }
+@property --art1   { syntax: "<color>"; inherits: true; initial-value: #6246cb }
+@property --art2   { syntax: "<color>"; inherits: true; initial-value: #c32569 }
+@property --sky0   { syntax: "<color>"; inherits: true; initial-value: #fedda3 }
+@property --sky1   { syntax: "<color>"; inherits: true; initial-value: #fb91ae }
+@property --sky2   { syntax: "<color>"; inherits: true; initial-value: #828ff4 }
+
+@layer kit {
+  /* Derived roles are worked out wherever a palette is set, so a section can carry its own. */
+  :root, [data-palette] {
+    --line:    color-mix(in oklab, var(--ink) 16%, var(--paper));
+    --stroke:  color-mix(in oklab, var(--muted) 78%, var(--paper));
+    --soft:    color-mix(in oklab, var(--link) 6%, var(--paper));
+    --wash:    color-mix(in oklab, var(--accent) 9%, var(--paper));
+    --raise:   0 1px 2px rgb(8 12 30 / .08), 0 12px 32px -16px rgb(8 12 30 / .22);
+    accent-color: var(--accent);
+  }
+  :root { background: var(--ground); color: var(--ink) }
+  [data-palette]:not(:root) { color: var(--ink) }
+  ::selection { background: color-mix(in oklab, var(--accent) 30%, var(--paper)); color: var(--ink) }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px }
+
+  /* Opt in with data-relight on the root: a palette change then fades instead of cutting. */
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-relight] {
+      transition: --ground .6s, --paper .6s, --ink .6s, --muted .6s, --accent .6s, --link .6s,
+        --good .6s, --bad .6s, --art0 .6s, --art1 .6s, --art2 .6s, --sky0 .6s, --sky1 .6s, --sky2 .6s;
+    }
+  }
+  @media (forced-colors: active) {
+    :root, [data-palette] { --line: CanvasText; --stroke: CanvasText }
+  }
+}

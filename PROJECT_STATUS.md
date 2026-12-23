@@ -23,7 +23,7 @@ New boids behavior belongs in `CanonicalWorld`; a different state/update model h
 `Core/<Name>/` foundation and one registration in `SwarmSim.Cli/Engines.cs`. Discovery comes from
 that registry: `--list-engines` and `--engine NAME --describe-engine`, optionally `--json`, expose supported
 configuration, counts, observations and metrics without running a simulation. See the
-[eight-study integration map](docs/SIMULATION_CATALOG.md).
+[browser-study integration map](docs/SIMULATION_CATALOG.md).
 
 The common layer now includes actual simulation mechanisms: immutable ordered synchronous
 `SimulationSchedule` phases are used by Vicsek, ACO, Firefly and reaction–diffusion; typed
@@ -35,9 +35,10 @@ worlds, dynamic lifecycle/event semantics, checkpoint restore or a universal sta
 [kernel contract](docs/SIMULATION_KERNEL.md) and [fingerprint contract](docs/MODEL_STATE_HASHES.md)
 state these limits explicitly.
 
-The eight browser demos remain separate implementations; five study families now have native
-counterparts with documented differences. Avalanche, PSO and Ecogenesis remain browser-only.
-The public Pages site is unchanged. Combat, metabolism, reproduction and cross-group interactions
+The twelve browser demos remain separate implementations; five study families now have native
+counterparts with documented differences. Avalanche, PSO, Ecogenesis, Crossing crowds, Phantom jam,
+Bait ball and Night roads remain browser-only. The publication allowlist holds eleven of them (all but
+Ecogenesis); the public Pages site shows whichever were on it at the last manual dispatch. Combat, metabolism, reproduction and cross-group interactions
 are not made active merely because `SimConfig` contains related settings.
 
 ### Historical scientific qualification — 2026-11-02
@@ -94,7 +95,7 @@ measurements and limitations remain historical evidence, not new performance res
   mutations. Generation publication is explicit. See [simulation kernel](docs/SIMULATION_KERNEL.md).
 - **Registry-derived discovery** ([#226](https://github.com/Chris0Jeky/SwarmingLilMen/pull/226)):
   CLI text/JSON discovery exposes actual native support and metric costs; the catalogue maps all
-  eight studies and separates model subsets from browser equivalence.
+  every browser study and separates model subsets from browser equivalence.
 - **Finite scalar deposits** ([#228](https://github.com/Chris0Jeky/SwarmingLilMen/pull/228)):
   an overflowing finite sum now fails before changing the destination cell. Two tests failed on
   the preceding implementation; all six focused cases pass. Ordinary float rounding is unchanged,

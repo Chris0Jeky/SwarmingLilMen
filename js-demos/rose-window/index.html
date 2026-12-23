@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rose window: a sandpile in stained glass · SwarmingLilMen</title>
+<meta name="description" content="Hold a dark window and pour light in. One rule passes it from pane to pane and draws a rose nobody planned. Then break it, and pour the same light back in any order.">
+<meta name="theme-color" content="#07060b">
+<style>
+@font-face { font-family: "National Park"; src: url(../type/national-park.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url(../type/sofia-sans.woff2) format("woff2"); font-weight: 1 1000; font-display: swap }
+:root { color-scheme: dark;
+  --display: "National Park", system-ui, sans-serif; --body: "Sofia Sans", system-ui, sans-serif;
+  --night: #07060b; --ink: #fff4e2; --muted: #ecdcc6; --gold: #ffc061; --glass: rgba(13, 10, 18, .76); --edge: rgba(255, 205, 140, .42); --focus: #9fd8ff;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
+body { position: fixed; inset: 0 }
+canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; outline: none; background: var(--night); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+a, button { -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
+canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
+.veil { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(5, 4, 9, .7), rgba(5, 4, 9, 0) 20%), linear-gradient(to top, rgba(5, 4, 9, .74), rgba(5, 4, 9, 0) 24%) }
+.back, .title, .hint, .tools, .row { position: absolute; z-index: 2 }
+.back { z-index: 5; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 16px); color: var(--muted); font: 500 .95rem var(--body); text-decoration: none; padding: 10px 6px 10px 0; min-height: 44px; display: inline-flex; align-items: center; text-shadow: 0 1px 8px #000 }
+.back:hover { color: #fff } .back::before { content: "\2039"; margin-right: .45em; font-size: 1.3em; line-height: 1 }
+.title { top: calc(var(--safe-t) + 52px); left: calc(var(--safe-l) + 16px); margin: 0; pointer-events: none; font: 700 clamp(2rem, 7.5vw, 3.1rem) / 1 var(--display); letter-spacing: -.02em; text-shadow: 0 2px 22px rgba(0, 0, 0, .85), 0 0 36px rgba(255, 170, 90, .25) }
+.title small { display: block; margin-top: .5rem; font: 450 clamp(.95rem, 3.4vw, 1.1rem) / 1.3 var(--body); letter-spacing: 0; color: var(--muted); text-shadow: 0 1px 10px #000; font-variant-numeric: tabular-nums }
+.tools { top: calc(var(--safe-t) + 10px); right: calc(var(--safe-r) + 12px); display: flex; gap: 8px }
+.round { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); display: grid; place-items: center; padding: 0; cursor: pointer; transition: transform .15s, background .2s, border-color .2s }
+.round:hover { background: rgba(38, 26, 22, .88); border-color: var(--gold) } .round:active { transform: scale(.94) }
+.round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.round[aria-pressed="true"] { border-color: var(--gold); color: #ffe0a8 }
+.hint { left: 0; right: 0; bottom: calc(var(--safe-b) + 80px); text-align: center; padding: 0 20px; pointer-events: none }
+.hint p { margin: 0; font: 650 clamp(1.4rem, 5.8vw, 2.1rem) / 1.12 var(--display); letter-spacing: -.01em; text-shadow: 0 2px 18px #000, 0 0 4px rgba(0, 0, 0, .95), 0 0 40px #000; transition: opacity .9s }
+.hint p + p { margin-top: .35rem; font: 450 clamp(1rem, 3.6vw, 1.15rem) / 1.3 var(--body); color: var(--muted) }
+.hint.quiet p { opacity: 0 }
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) { .hint { top: calc(var(--safe-t) + 176px); bottom: auto; left: calc(var(--safe-l) + 28px); right: auto; width: min(17rem, 21vw); padding: 0; text-align: left } .hint p { font-size: 1.75rem } }
+.row { left: 0; right: 0; bottom: calc(var(--safe-b) + 14px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 12px }
+.pill { min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); font: 560 1rem var(--body); cursor: pointer; transition: transform .15s, background .2s, border-color .2s, opacity .3s }
+.pill:hover { border-color: var(--gold); background: rgba(38, 26, 22, .88) } .pill:active { transform: scale(.97) }
+.pill.main { background: linear-gradient(#ffd591, #ffb056); color: #251305; border-color: #ffdfae; font-weight: 680 } .pill.main:hover { background: linear-gradient(#ffe4b4, #ffc074) }
+.pill[aria-disabled="true"] { opacity: .55; cursor: default }
+.pill.nudge { animation: nudge 2.4s ease-in-out 3 }
+@keyframes nudge { 50% { box-shadow: 0 0 0 7px rgba(255, 192, 97, .28), 0 0 26px rgba(255, 192, 97, .5) } }
+.cursor { position: absolute; z-index: 2; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid var(--focus); box-shadow: 0 0 0 2px rgba(0, 0, 0, .6), 0 0 22px rgba(159, 216, 255, .55); pointer-events: none }
+#cat { position: absolute; z-index: 1; left: 0; top: 0; pointer-events: none; overflow: visible; --rim: #8fa0ff }
+#cat .fur { fill: #07060a } #cat .rim { fill: none; stroke: var(--rim); stroke-width: 1.6; stroke-linecap: round; opacity: .85 }
+#cat #tail { fill: none; stroke: #07060a; stroke-width: 9; stroke-linecap: round } #cat #tailRim { fill: none; stroke: var(--rim); stroke-width: 1.4; stroke-linecap: round; opacity: .55 }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.gone, .noscript { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 28px; text-align: center; background: radial-gradient(ellipse at 50% 40%, #1d1430, #07060b 70%) }
+.gone h2, .noscript h2 { margin: 0 0 .6rem; font: 700 clamp(1.8rem, 6vw, 2.6rem) / 1.1 var(--display) } .gone p, .noscript p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+dialog { width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--edge); border-radius: 18px; background: #141019; color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, .7) }
+dialog::backdrop { background: rgba(4, 3, 7, .74) }
+dialog .sheet { padding: 22px 22px 18px; overflow: auto; max-height: calc(100dvh - 42px) }
+dialog h2 { margin: 0 0 .6rem; font: 700 1.6rem / 1.1 var(--display) } dialog p { margin: 0 0 .8rem; font-size: 1.02rem; line-height: 1.5 }
+dialog h3 { margin: 1.1rem 0 .3rem; font: 650 1rem var(--display); color: #ffd58f } dialog a { color: #ffd58f }
+dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 } dialog .pill { margin-top: .4rem }
+@media (min-width: 900px) { .title, .back { left: calc(var(--safe-l) + 28px) } .tools { right: calc(var(--safe-r) + 24px) } .row { gap: 12px } }
+@media (max-width: 420px) { .pill { padding: 0 15px; font-size: .97rem } .row { gap: 6px } }
+@media (prefers-reduced-motion: reduce) { .pill.nudge { animation: none } .hint p { transition: none } }
+@media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
+</style>
+</head>
+<body>
+<canvas id="world" tabindex="0" role="application" aria-label="A round window in a dark chapel. Arrow keys move a cursor over the glass. Hold Space to pour light in."></canvas>
+<div class="veil"></div>
+<svg id="cat" viewBox="-50 -100 100 104" width="100" height="104" aria-hidden="true" hidden>
+  <path id="tail"/><path id="tailRim"/>
+  <path class="fur" d="M-25 0C-33 -11 -28 -33 -17 -46C-12 -52 -11 -58 -11 -68L11 -68C11 -58 12 -52 17 -46C28 -33 33 -11 25 0Q0 5 -25 0Z"/>
+  <path class="rim" d="M-27 -3C-32.500 -14 -27 -33 -17 -46C-14.500 -49 -13 -52 -12 -56M27 -3C32.500 -14 27 -33 17 -46C14.500 -49 13 -52 12 -56"/>
+  <g id="head"><path class="fur" d="M-15 -66C-17 -73 -16 -84 -14 -92Q-8 -88 -5 -83Q0 -84.500 5 -83Q8 -88 14 -92C16 -84 17 -73 15 -66C12 -56 -12 -56 -15 -66Z"/>
+    <path class="rim" d="M-15.500 -70C-16.500 -77 -15.500 -85 -14 -92Q-8 -88 -5 -83Q0 -84.500 5 -83Q8 -88 14 -92C15.500 -85 16.500 -77 15.500 -70"/></g>
+</svg>
+<a class="back" href="../index.html">SwarmingLilMen</a>
+<h1 class="title">Rose window<small id="sub">Nobody drew this one.</small></h1>
+<div class="tools">
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
+  <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
+</div>
+<div class="hint" id="hint" aria-hidden="true"><p id="hint1">Hold the glass. Pour light in.</p><p id="hint2"></p></div>
+<div class="cursor" id="cursor" hidden></div>
+<div class="row">
+  <button class="pill main" id="smash" type="button">Break it</button>
+  <button class="pill" id="brim" type="button">Fill it up</button>
+  <button class="pill" id="how" type="button">How it works</button>
+</div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the window cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<noscript><div class="noscript"><div><h2>Rose window</h2><p>A dark chapel with a round window. You pour light in, and one rule passes it from pane to pane until a rose appears that nobody drew. Break it, pour the same light back in any order, and the same window returns. It needs JavaScript to run.</p></div></div></noscript>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
+  <h2 id="sheetTitle">How it works</h2>
+  <p>A pane holds up to three grains of light, and the number gives its colour: none is dark, then blue, red and gold. A pane with four gives one to each of its four neighbours. They may now have four, and so it runs on. At the stone rim the light is lost. That is the whole rule.</p>
+  <p>Your finger is repeated eight times round the window, as in a kaleidoscope. The rest of the pattern is the rule's own.</p>
+  <h3>Why it comes back the same</h3>
+  <p>The order does not matter. This was proved in 1990. When you break the window, the page pours every grain back at the pane where it first went in, in shuffled order, then compares the two windows pane by pane.</p>
+  <h3>Filled up</h3>
+  <p>Three grains go into every pane, and your finger now drops one grain in one place. The first moves most of the window. After that one may move nothing or thousands of panes, and you cannot tell which by looking. The rule is from 1987, as a picture of why slides and quakes come in all sizes. Real sand is less obliging: this is a rule on a grid. The <a href="../avalanche-lab/index.html">Avalanche lab</a> has the same rule as a workbench, with sinks and charts.</p>
+  <h3>Sources</h3>
+  <p class="src">Bak, Tang and Wiesenfeld, "Self-organized criticality: an explanation of 1/f noise", Physical Review Letters 59, 381 (1987), doi 10.1103/PhysRevLett.59.381.</p>
+  <p class="src">Deepak Dhar, "Self-organized critical state of sandpile automaton models", Physical Review Letters 64, 1613 (1990), doi 10.1103/PhysRevLett.64.1613.</p>
+  <button class="pill main" id="closeSheet" type="button">Close</button>
+</div></dialog>
+<script>
+"use strict";
+// MODEL START: the Abelian sandpile on a round grid, with no drawing in it, so tests can run it on its own.
+function seeded(text) {
+  let h = 1779033703 ^ text.length;
+  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const RADIUS = 60;           // panes from the middle of the window to its rim
+const MOST_GRAINS = 60000;   // a finger stops pouring here, so that a broken window mends in reasonable time
+
+/** The places a point (dx, dy) from the middle is repeated: up to eight, by the symmetry of the square grid. */
+function eightfold(dx, dy) {
+  const out = [];
+  for (const [a, b] of [[dx, dy], [-dx, dy], [dx, -dy], [-dx, -dy], [dy, dx], [-dy, dx], [dy, -dx], [-dy, -dx]]) if (!out.some(q => q[0] === a && q[1] === b)) out.push([a, b]);
+  return out;
+}
+
+function createPile(radius = RADIUS) {
+  const n = 2 * radius + 3, mid = radius + 1, N = n * n;
+  const grid = new Int32Array(N), mask = new Uint8Array(N), heat = new Float32Array(N), given = new Int32Array(N), stamp = new Int32Array(N);
+  let queue = new Int32Array(N), next = new Int32Array(N), count = 0, more = 0; const waiting = new Uint8Array(N), share = new Int32Array(N);
+  let cells = 0, slide = 1;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (Math.hypot(x - mid, y - mid) <= radius + .3) { mask[y * n + x] = 1; cells++; }
+  const pile = {
+    n, mid, radius, grid, mask, heat, cells,
+    /** How many grains have gone in at each pane. The order is not kept, because it does not matter. */
+    given, total: 0, lost: 0, topplings: 0, moved: 0, sweeps: 0,
+    get busy() { return count; },
+    inside: (x, y) => x >= 0 && y >= 0 && x < n && y < n && mask[y * n + x] === 1,
+    /** Put k grains in pane i, and remember them. */
+    give(i, k) { if (!mask[i] || k < 1) return 0; grid[i] += k; given[i] += k; pile.total += k; if (grid[i] > 3 && !waiting[i]) { waiting[i] = 1; queue[count++] = i; } return k; },
+    pour(dx, dy, k) { let sum = 0; for (const [a, b] of eightfold(dx, dy)) if (pile.inside(mid + a, mid + b)) sum += pile.give((mid + b) * n + mid + a, k); return sum; },
+    /** Begin counting the panes that topple from here on as one slide. */
+    mark() { slide++; pile.moved = 0; },
+    /** Every pane that has four or more passes them on, all at once. Returns how many panes did. */
+    sweep() {
+      const done = count; more = 0;
+      for (let c = 0; c < count; c++) { const i = queue[c]; share[c] = grid[i] >> 2; waiting[i] = 0; }
+      for (let c = 0; c < count; c++) {
+        const i = queue[c], s = share[c]; grid[i] -= s * 4; pile.topplings += s; heat[i] = 1;
+        if (stamp[i] !== slide) { stamp[i] = slide; pile.moved++; }
+        for (let d = 0; d < 4; d++) { const q = d === 0 ? i - 1 : d === 1 ? i + 1 : d === 2 ? i - n : i + n; if (mask[q]) grid[q] += s; else pile.lost += s; }
+      }
+      const add = i => { if (mask[i] && grid[i] > 3 && !waiting[i]) { waiting[i] = 1; next[more++] = i; } };
+      for (let c = 0; c < count; c++) { const i = queue[c]; add(i); add(i - 1); add(i + 1); add(i - n); add(i + n); }
+      const t = queue; queue = next; next = t; count = more; if (done) pile.sweeps++;
+      return done;
+    },
+    settle() { while (count) pile.sweep(); return pile; },
+    lit() { let c = 0; for (let i = 0; i < N; i++) if (mask[i] && grid[i] > 0) c++; return c; },
+    held() { let c = 0; for (let i = 0; i < N; i++) c += grid[i]; return c; },
+    /** Every grain ever given, as the pane it went in at, in shuffled order. */
+    shuffled(rand) {
+      const out = new Uint16Array(pile.total); let k = 0;
+      for (let i = 0; i < N; i++) for (let g = 0; g < given[i]; g++) out[k++] = i;
+      for (let a = k - 1; a > 0; a--) { const b = rand() * (a + 1) | 0, t = out[a]; out[a] = out[b]; out[b] = t; }
+      return out;
+    },
+    /** Top every pane up to three, the most it can hold. Returns the grains used, pane by pane from the middle outward when `within` grows. */
+    fill(within = Infinity) { let c = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; if (mask[i] && grid[i] < 3 && Math.hypot(x - mid, y - mid) <= within) c += pile.give(i, 3 - grid[i]); } return c; },
+    same(other) { let c = 0; for (let i = 0; i < N; i++) if (mask[i] && grid[i] === other.grid[i]) c++; return c; }
+  };
+  return pile;
+}
+/** What the page pours in by itself when it opens: rings of [right, down, grains], one set chosen each time. */
+const OPENINGS = [
+  [[0, 0, 1000], [20, 8, 500], [40, 0, 800], [44, 24, 500]],
+  [[0, 0, 2000], [22, 0, 900], [44, 18, 700], [33, 33, 300]],
+  [[0, 0, 5200], [38, 16, 900], [52, 0, 220], [37, 37, 240]],
+  [[0, 0, 800], [17, 0, 700], [24, 24, 900], [46, 0, 700], [46, 20, 420]]
+];
+// MODEL END
+// ---- drawing: WebGL 2 only; the model above never sees any of this ----------------------------------------------------------
+// Lengths in the shaders are window pixels, y down. The room is a wall with the round window in it and a floor in front, seen by someone
+// standing: a point on the floor is a share `s` of the way from the wall to the eye, and light falls from the window to the floor in one slant.
+const COMMON = `
+precision highp float; precision highp sampler2D; precision highp int;
+uniform vec2 uC; uniform float uR, uFloor, uHor, uSlant, uSide, uZ; uniform vec2 uRes; uniform float uDpr;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.2); a *= .5; } return s / .9375; }
+const float PAD = 1.04;                                   // the window's own picture reaches a little past the rim
+vec2 toUv(vec2 w) { return w / PAD * .5 + .5; }           // window units (the rim is 1) to that picture
+// The place in the window whose light passes a point of the room: q in pixels, s how far it is from the wall to the eye.
+vec2 source(vec2 q, float s) { vec2 p = vec2((q.x - uC.x) * (1. - s) - s * uSide * uR, uHor + (q.y - uHor) * (1. - s) - s / uSlant); return (p - vec2(0., uC.y)) / uR; }
+`;
+const VS_FULL = `#version 300 es
+out vec2 vUv;
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+
+const FS_WINDOW = `#version 300 es
+${COMMON}
+in vec2 vUv; out vec4 o; uniform sampler2D uState; uniform float uN, uRad, uSky; uniform vec2 uSun;
+vec2 at(ivec2 c) { return texelFetch(uState, clamp(c, ivec2(0), ivec2(int(uN) - 1)), 0).rg * 255.; }
+void main() {
+  vec2 w = (vUv * 2. - 1.) * PAD, g = w * (uRad + .5) + uN * .5; ivec2 c = ivec2(floor(g)); vec2 f = fract(g); float r = length(w), px = fwidth(g.x);
+  vec2 me = at(c); float h = me.r, k = min(h, 3.);
+  // lead runs only where two colours meet, so equal panes join into one larger piece
+  float d = 9.;
+  if (min(at(c + ivec2(-1, 0)).r, 3.) != k) d = min(d, f.x); if (min(at(c + ivec2(1, 0)).r, 3.) != k) d = min(d, 1. - f.x);
+  if (min(at(c + ivec2(0, -1)).r, 3.) != k) d = min(d, f.y); if (min(at(c + ivec2(0, 1)).r, 3.) != k) d = min(d, 1. - f.y);
+  float lead = smoothstep(.13 - px * .5, .13 + px * .5, d);
+  float id = h21(vec2(c) + 3.), streak = vn(vec2(g.x * .9 + id * 7., g.y * .22 + g.x * .12)), ripple = fbm(g * .55);
+  float rim = smoothstep(.15, 1., r);
+  vec3 dark = vec3(.0035, .0065, .022) * (.7 + .8 * ripple);
+  vec3 blue = mix(vec3(.006, .075, .70), vec3(.004, .19, .55), rim), red = mix(vec3(.74, .008, .030), vec3(.52, .004, .15), rim), gold = mix(vec3(1., .50, .045), vec3(1., .30, .020), rim);
+  vec3 col = k < .5 ? dark : k < 1.5 ? blue : k < 2.5 ? red : gold;
+  col *= .72 + .34 * id + .3 * (streak - .5) + .3 * (ripple - .5);
+  float sun = exp(-dot(w - uSun, w - uSun) * 2.1);
+  col *= (.42 + 1.25 * sun) * uSky;
+  // a pane that is passing light on runs hot, like glass in the fire, and cools to its colour when it has done
+  float hot = me.g / 255.; hot = hot * hot * (3. - 2. * hot);
+  col = mix(col * (1. + .5 * hot), vec3(1.05, .40, .055) * (.75 + .5 * ripple + .5 * sun), hot * .86);
+  if (h > 7.5) col = mix(col, vec3(1.7, 1.15, .48) * (.8 + .16 * log2(h)), clamp(log2(h / 7.) / 3., 0., 1.));                // one that holds far too much is white hot
+  col *= mix(mix(.02, .8, hot), 1., lead);
+  col += vec3(.02, .022, .03) * (1. - lead) * sun * uSky;
+  float edge = 1. - smoothstep(1. - .5 / uRad, 1. + .5 / uRad, r);
+  o = vec4(clamp(col * edge * .4, 0., 1.), 1.);
+}`;
+
+// The stone, painted once for each size of the window: how pale it is, how it faces the glass, and how deep in shade.
+const FS_STONE = `#version 300 es
+${COMMON}
+in vec2 vUv; out vec4 o; uniform vec4 uCandle[12];
+void main() {
+  vec2 q = vec2(vUv.x, 1. - vUv.y) * uRes, w = (q - uC) / uR; float r = length(w), px = 1. / uR, tone = .5, face = .5, shade = 1.;
+  if (q.y < uFloor) {
+    float bh = .215, row = floor(w.y / bh), bx = w.x / .43 + .5 * mod(row, 2.) + .13 * h21(vec2(row, 2.)); vec2 bl = vec2(floor(bx), row), bf = vec2(fract(bx) * .43, fract(w.y / bh) * bh);
+    float joint = min(min(bf.x, .43 - bf.x), min(bf.y, bh - bf.y));
+    float grain = fbm(w * 14.), fine = vn(w * 90.), big = fbm(w * 2.3 + 9.);
+    tone = .34 + .24 * h21(bl + 7.) + .22 * (grain - .5) + .12 * (fine - .5) + .2 * (big - .5);
+    tone *= .55 + .45 * smoothstep(.004, .016 + px, joint);
+    face = .5 + (fbm(w * 14. + .06) - grain) * 2.2 + .22 * (smoothstep(.0, .03, bf.y) - smoothstep(bh - .03, bh, bf.y));
+    // the shafts either side, in pairs, and the dark aisle beyond them
+    float ax = abs(w.x), sx = (ax - 1.62) / .085, tx = (ax - 1.82) / .085;
+    if (w.y > -.55 && min(abs(sx), abs(tx)) < 1.) { float u = abs(sx) < 1. ? sx : tx; float ring = smoothstep(.0, .02, abs(abs(w.y - .1) - .05)); tone = (.42 + .14 * (fbm(vec2(w.x * 30., w.y * 5.)) - .5)) * (.6 + .4 * ring); face = .5 - u * .75; shade = .35 + .65 * sqrt(max(0., 1. - u * u)); }
+    else if (w.y > -.55 && ax > 1.5 && ax < 2.) shade = .55 + .45 * smoothstep(0., .05, min(abs(ax - 1.62), abs(ax - 1.82)) - .085);
+    if (ax > 1.92 && w.y > -.6) shade *= .42 * (1. - .7 * smoothstep(1.95, 2.6, ax));
+    // the vault: ribs that spring from the shafts and meet above the window
+    if (w.y < -.55) {
+      float bow = length(vec2(ax + 1.05, (w.y + .55) * 1.02)), u = (bow - 2.67) / .085, v = (bow - 2.87) / .085, e = abs(u) < 1. ? u : v;
+      if (abs(e) < 1.) { tone = .44 + .1 * (grain - .5); face = .5 - e * .75; shade = .35 + .65 * sqrt(1. - e * e); } else if (bow > 2.77) shade *= .42 * (bow < 2.9 ? 1. : 1. - .7 * smoothstep(2.95, 3.6, bow));
+    }
+    if (abs(w.y + .55) < .05 && ax > 1.51 && ax < 1.93) { float e = (w.y + .55) / .05; tone = .5; face = .5 + e * .4; shade = .5 + .5 * abs(sin(e * 4.7)); }
+    // the deep round frame: a splay cut in wedges, with a roll either side
+    if (r < 1.30) {
+      float a = atan(w.y, w.x) / 6.28318 * 40., j = abs(fract(a) - .5) * 6.28318 / 40. * r, wedge = .4 + .16 * h21(vec2(floor(a + .5), 4.)) + .2 * (grain - .5);
+      tone = wedge * (.5 + .5 * smoothstep(.0, .012 + px, .0785 * r - j)); shade = 1.; face = .95;
+      float in1 = (r - 1.045) / .035, out1 = (r - 1.255) / .045;
+      if (abs(in1) < 1.) { tone = .55; face = .75 - in1 * .5; shade = .4 + .6 * sqrt(1. - in1 * in1); }
+      if (abs(out1) < 1.) { tone = .5; face = .55 - out1 * .5; shade = .35 + .65 * sqrt(1. - out1 * out1); }
+      shade *= .55 + .45 * smoothstep(1.085, 1.12, r) * (1. - smoothstep(1.18, 1.21, r)) + .45 * step(1.21, r) + .45 * step(r, 1.085);
+    } else shade *= .45 + .55 * smoothstep(1.30, 1.42, r);
+    shade *= .35 + .65 * smoothstep(0., .10, (uFloor - q.y) / uR);
+    if ((uFloor - q.y) / uR < .085) { float u = (uFloor - q.y) / uR; tone = .4; face = .4; shade = .3 + 7. * abs(u - .04); }
+  } else {
+    float s = 1. - (uFloor - uHor) / (q.y - uHor); vec2 p = vec2(w.x * (1. - s), s * uZ), t = vec2(p.x + p.y, p.x - p.y) / .36, id = floor(t), f = fract(t);
+    float aa = fwidth(t.x) + fwidth(t.y), joint = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)), wear = fbm(p * 7.) - .5;
+    float check = mod(id.x + id.y, 2.); tone = mix(.30, .66, check) + .16 * (h21(id) - .5) + .3 * wear; tone = mix(tone, .46, smoothstep(.5, 1.4, aa));
+    tone *= mix(1., smoothstep(0., .03 + aa * .5, joint) * .6 + .4, 1. - smoothstep(.3, .9, aa));
+    face = .5 + wear; shade = .5 + .5 * smoothstep(0., .06, s);
+  }
+  // candles stand along the foot of the wall
+  float wax = 0.; for (int i = 0; i < 12; i++) { vec4 c = uCandle[i]; if (c.w < .5) continue; vec2 e = (q - c.xy) / uR; float hw = .017, body = step(abs(e.x), hw) * step(0., e.y) * step(e.y, c.z); if (body > 0.) { wax = 1. - .75 * e.y / c.z; face = .5 - e.x / hw * .4; } }
+  o = vec4(clamp(tone, 0., 1.), clamp(face, 0., 1.), clamp(shade, 0., 1.), wax);
+}`;
+
+// Light in the air: how much of the window can be seen from each point between the eye and the wall. Drawn small, it has no edges.
+const FS_AIR = `#version 300 es
+${COMMON}
+in vec2 vUv; out vec4 o; uniform sampler2D uWin; uniform float uTime, uSteps;
+void main() {
+  vec2 q = vec2(vUv.x, 1. - vUv.y) * uRes; vec3 sum = vec3(0.); float j = h21(gl_FragCoord.xy), end = q.y > uFloor ? 1. - (uFloor - uHor) / (q.y - uHor) : .86;
+  for (float i = 0.; i < uSteps; i++) {
+    float s = (i + j) / uSteps * end; vec2 w = source(q, s); if (dot(w, w) > 1.1) continue;
+    float dust = .55 + .9 * vn(vec2(q.x * (1. - s), q.y * (1. - s)) / uR * 2.6 + vec2(uTime * .03, s * 5. - uTime * .05));
+    sum += textureLod(uWin, toUv(w), 3.4 + s * 1.4).rgb * dust * exp(-s * .9);
+  }
+  o = vec4(sqrt(clamp(sum / uSteps * end * 1.9, 0., 1.)), 1.);
+}`;
+
+const FS_ROOM = `#version 300 es
+${COMMON}
+in vec2 vUv; out vec4 o; uniform sampler2D uWin, uStone, uAir; uniform float uTime, uLod, uFade, uFlick, uGlassOut; uniform vec4 uRack[2]; uniform vec4 uPing;
+void main() {
+  vec2 q = vec2(vUv.x, 1. - vUv.y) * uRes, w = (q - uC) / uR; float r = length(w); vec4 st = texture(uStone, vUv); vec3 col;
+  vec3 mean = textureLod(uWin, vec2(.5), uLod).rgb * 1.3, moon = vec3(.010, .013, .026);
+  vec3 warm = vec3(0.); for (int i = 0; i < 2; i++) { vec2 e = (q - uRack[i].xy) / uR; e.y *= q.y > uFloor ? 3. : 1.; warm += vec3(1., .46, .13) * uRack[i].z * exp(-length(e) * 3.1) * uFlick; }
+  if (q.y < uFloor) {
+    vec2 n = w / max(r, .001); vec3 near = textureLod(uWin, toUv(n * min(r, .86)), 4.6).rgb;
+    float reach = r < 1.3 ? 1.35 * exp(-(r - 1.) * 2.2) : .62 * exp(-(r - 1.3) * 1.5);
+    vec3 light = near * reach * (.35 + 1.3 * st.g) + mean * .16 + moon * (.4 + .9 * st.g) * exp(-max(0., r - 1.) * .6) + warm * .55;
+    col = st.r * st.r * st.b * light * 2.3 + st.a * vec3(1., .62, .30) * (.10 + .55 * uFlick * st.a);
+  } else {
+    float s = 1. - (uFloor - uHor) / (q.y - uHor); vec2 f = source(q, s); float in1 = 1. - smoothstep(.96, 1.08, length(f));
+    vec3 pool = textureLod(uWin, toUv(f), 2.2 + 1.6 * s).rgb * in1;
+    vec2 m = (vec2(q.x, 2. * uFloor - q.y) - uC) / uR; m.x += (st.r - .5) * .05; vec3 mirror = dot(m, m) < 1.05 ? textureLod(uWin, toUv(m), 3.2).rgb : vec3(0.);
+    col = st.r * st.b * (pool * 3.6 + mean * .22 + moon * .5 + warm * .8) + mirror * (.16 + .22 * (1. - s)) * st.b;
+  }
+  float px = 1. / uR, glass = 1. - smoothstep(1. - px, 1. + px, r);
+  if (glass > 0.) {
+    vec3 seen = textureLod(uWin, toUv(w), 0.).rgb * 2.9;
+    // with the glass gone there is the night outside
+    if (uGlassOut > 0.) { float star = step(.9965, h21(floor(w * 70.))) * (.4 + .6 * h21(floor(w * 70.) + 3.)); vec3 sky = mix(vec3(.010, .018, .055), vec3(.05, .05, .10), smoothstep(-1., 1., w.y)) + star * .6; seen += sky * uGlassOut * (1. - smoothstep(.0, .06, dot(seen, vec3(.4)))); }
+    col = mix(col, seen, glass);
+  }
+  vec3 halo = textureLod(uWin, toUv(w * min(1., .9 / max(r, .001))), 5.2).rgb * exp(-max(0., r - .85) * 3.4); col += halo * (.26 - .16 * glass);
+  vec3 air = texture(uAir, vUv).rgb; col += air * air * (1.05 - .80 * glass);
+  if (uPing.z >= 0.) { float a = uPing.z, rr = (.03 + .26 * (1. - exp(-a * 3.4))) * uR, dd = length(q - uPing.xy), t = (dd - rr) / (2. * uDpr); col += vec3(1., .8, .5) * exp(-t * t) * exp(-a * 3.) * uPing.w; }
+  // keep the hue as it brightens, and let only the very brightest go pale
+  col *= uFade * 1.5; float top = max(col.r, max(col.g, col.b)), to = 1. - exp(-top); col = mix(col * to / max(top, 1e-4), 1. - exp(-col), .28); col = pow(col, vec3(.4545));
+  vec2 v = vUv - .5; col *= 1. - dot(v, v) * .55; col += (h21(gl_FragCoord.xy + fract(uTime)) - .5) / 200.;
+  o = vec4(col, 1.);
+}`;
+
+// Broken glass: one small piece for each pane that had light in it. All of its flight is worked out here from the time since the break.
+const VS_SHARD = `#version 300 es
+${COMMON}
+uniform sampler2D uOld; uniform float uN, uRad, uAge; uniform vec2 uHit; out vec4 vCol;
+void main() {
+  int i = gl_InstanceID, n = int(uN); ivec2 c = ivec2(i % n, i / n); float h = min(3., texelFetch(uOld, c, 0).r * 255.);
+  vec2 w = (vec2(c) + .5 - uN * .5) / (uRad + .5); float a = h21(vec2(c) + 1.7), b = h21(vec2(c) + 8.3), e = h21(vec2(c) + 21.1);
+  float t = uAge - length(w - uHit) * .28 - a * .10; vec2 tri = gl_VertexID == 0 ? vec2(-.6, -.6) : gl_VertexID == 1 ? vec2(.7, -.3) : vec2(-.1, .75);
+  gl_Position = vec4(2., 2., 0., 1.); vCol = vec4(0.);
+  if (h < .5) return;
+  t = max(t, 0.); vec2 v = normalize(w - uHit + .001) * (.2 + .5 * a) + vec2((b - .5) * .5, -.3 * e); vec2 p = w + v * t + vec2(0., 1.7) * t * t;
+  float ground = (uFloor - uC.y) / uR + .05 + .5 * b * b, rest = clamp((p.y - ground) * 3., 0., 1.); p.y = min(p.y, ground);
+  float ang = (a * 9. - 4.) * t + b * 6. * min(1., t * 9.), flip = cos(t * (4. + 9. * e)), size = (1.15 / uRad) * (1. + .9 * e * min(1., t * 4.)); mat2 m = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+  p += m * (tri * vec2(flip, 1.)) * size; vec2 q = uC + p * uR;
+  gl_Position = vec4(q.x / uRes.x * 2. - 1., 1. - q.y / uRes.y * 2., 0., 1.);
+  vec3 col = h < 1.5 ? vec3(.10, .38, 1.) : h < 2.5 ? vec3(.92, .10, .22) : vec3(1., .72, .28); float glint = pow(abs(flip), 8.);
+  float al = (1. - rest * .999) * (1. - smoothstep(1.8, 2.3, uAge)); vCol = vec4((col * (.35 + .5 * abs(flip)) + glint * .35) * al, al * .85);
+}`;
+const FS_FLAT = `#version 300 es
+precision highp float; in vec4 vCol; out vec4 o; void main() { o = vCol; }`;
+
+// Sparks: dust that shows only where there is light in the air, candle flames, and the grains flying home when the window mends.
+const VS_SPARK = `#version 300 es
+${COMMON}
+uniform sampler2D uAir; uniform float uTime, uKind, uAmount; uniform vec4 uCandle[12]; uniform vec2 uGoal[48]; out vec4 vCol; flat out float vKind;
+void main() {
+  float id = float(gl_VertexID), a = h21(vec2(id, 3.1)), b = h21(vec2(id, 9.7)), c = h21(vec2(id, 27.3)); vKind = uKind; vec2 q; float size = 2.;
+  if (uKind < .5) {
+    q = vec2(fract(a + uTime * .006 * (c - .3)), fract(b + uTime * .009 * (a - .75))) * uRes + vec2(sin(uTime * .3 + a * 30.), cos(uTime * .23 + b * 30.)) * uR * .03;
+    vec3 l = textureLod(uAir, vec2(q.x / uRes.x, 1. - q.y / uRes.y), 0.).rgb; l *= l; float tw = .5 + .5 * sin(uTime * (.6 + c) + c * 40.); vCol = vec4((l * 1.6 + dot(l, vec3(.5))) * (.3 + .7 * tw), 1.); size = (1.3 + 2.2 * c * c) * uDpr;
+  } else if (uKind < 1.5) {
+    vec4 k = uCandle[gl_VertexID]; float fl = .86 + .14 * sin(uTime * (7. + a * 5.) + a * 40.) * sin(uTime * 3.1 + b * 20.); q = k.xy + vec2(sin(uTime * 2.3 + b * 30.) * .004, -.035) * uR; size = k.w > .5 ? .34 * uR * fl : 0.; vCol = vec4(fl, a, 0., 1.);
+  } else {
+    float life = fract(uTime * (.55 + .35 * a) + b), e = life * life * (3. - 2. * life); vec2 goal = uGoal[int(c * 47.99)]; vec2 from = vec2(uC.x + (a - .5) * uR * 2.6, uFloor + uR * (.04 + .5 * b));
+    vec2 to = uC + goal * uR, mid = vec2(mix(from.x, to.x, .3) + (b - .5) * uR * .9, mix(from.y, to.y, .55)); q = mix(mix(from, mid, e), mix(mid, to, e), e);
+    float on = step(h21(vec2(id, 51.)), uAmount) * smoothstep(0., .12, life) * (1. - smoothstep(.9, 1., life)); vCol = vec4(mix(vec3(1., .74, .34), vec3(1., .93, .74), c) * on, 1.); size = on > 0. ? (2.2 + 3.2 * a) * uDpr : 0.;
+  }
+  gl_Position = vec4(q.x / uRes.x * 2. - 1., 1. - q.y / uRes.y * 2., 0., 1.); gl_PointSize = size; if (size <= 0.) gl_Position = vec4(2., 2., 0., 1.);
+}`;
+const FS_SPARK = `#version 300 es
+precision highp float; in vec4 vCol; flat in float vKind; out vec4 o;
+void main() {
+  vec2 p = gl_PointCoord * 2. - 1.; float d = length(p);
+  if (vKind > .5 && vKind < 1.5) {
+    vec2 f = p * vec2(9., 5.2) + vec2(0., .15); float up = clamp(-f.y * .5 + .5, 0., 1.), flame = 1. - smoothstep(.55, 1., length(vec2(f.x / (1.05 - .8 * up), f.y)));
+    vec3 c = mix(vec3(1., .50, .12), vec3(1., .93, .72), flame * (1. - up * .5)) * flame * 1.1 + vec3(1., .46, .14) * pow(max(0., 1. - d), 3.) * .30; o = vec4(c * vCol.x, 1.); return;
+  }
+  o = vec4(vCol.rgb * (1. - smoothstep(.1, 1., d)), 1.);
+}`;
+
+function compileProgram(gl, vs, fs) {
+  const mk = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; };
+  const p = gl.createProgram(), a = mk(gl.VERTEX_SHADER, vs), b = mk(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(a) || gl.getShaderInfoLog(b) || gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i), name = info.name.replace("[0]", ""); u[name] = gl.getUniformLocation(p, info.name); }
+  return {p, u};
+}
+function createRenderer(canvas) {
+  const gl = canvas.getContext("webgl2", {antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "default"});
+  if (!gl) return null;
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const prog = {glass: compileProgram(gl, VS_FULL, FS_WINDOW), stone: compileProgram(gl, VS_FULL, FS_STONE), air: compileProgram(gl, VS_FULL, FS_AIR), room: compileProgram(gl, VS_FULL, FS_ROOM), shard: compileProgram(gl, VS_SHARD, FS_FLAT), spark: compileProgram(gl, VS_SPARK, FS_SPARK)};
+  const texture = (w, h, internal, min, mag, levels = 1) => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mag); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texStorage2D(gl.TEXTURE_2D, levels, internal, w, h); return t;
+  };
+  const target = (w, h, internal, min, levels = 1) => { const tex = texture(w, h, internal, min, gl.LINEAR, levels), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); return {tex, fb, w, h, levels}; };
+  const drop = t => { if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); } };
+  const bind = (unit, tex, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, unit); };
+  let win = null, stone = null, air = null, state = null, old = null, n = 0, L = null;
+  const scene = P => { gl.useProgram(P.p); const u = P.u; gl.uniform2f(u.uC, L.cx, L.cy); gl.uniform1f(u.uR, L.r); gl.uniform1f(u.uFloor, L.floor); gl.uniform1f(u.uHor, L.horizon); gl.uniform1f(u.uSlant, L.slant); gl.uniform1f(u.uSide, L.side); gl.uniform1f(u.uZ, 3.2); gl.uniform2f(u.uRes, L.w, L.h); gl.uniform1f(u.uDpr, L.dpr); return u; };
+  const pass = (t, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fb : null); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  return {
+    gl,
+    setGrid(size) { n = size; state = texture(n, n, gl.RG8, gl.NEAREST, gl.NEAREST); old = texture(n, n, gl.RG8, gl.NEAREST, gl.NEAREST); },
+    upload(data, which = "state") { gl.bindTexture(gl.TEXTURE_2D, which === "old" ? old : state); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, n, gl.RG, gl.UNSIGNED_BYTE, data); },
+    /** A new shape or sharpness: repaint the stone. */
+    resize(layout) {
+      L = layout; if (canvas.width !== L.w) canvas.width = L.w; if (canvas.height !== L.h) canvas.height = L.h;
+      drop(win); drop(stone); drop(air); const size = Math.max(64, Math.min(1400, Math.ceil(L.r * 2.08))), k = 5 * L.dpr;
+      win = target(size, size, gl.SRGB8_ALPHA8, gl.LINEAR_MIPMAP_LINEAR, 1 + Math.floor(Math.log2(size))); stone = target(L.w, L.h, gl.RGBA8, gl.LINEAR);
+      air = target(Math.max(8, Math.ceil(L.w / k)), Math.max(8, Math.ceil(L.h / k)), gl.RGBA8, gl.LINEAR);
+      gl.disable(gl.BLEND); gl.bindVertexArray(vao); const u = scene(prog.stone); gl.uniform4fv(u.uCandle, L.candles); pass(stone, L.w, L.h);
+    },
+    /** One picture. `glass` says whether the window itself changed since the last one. */
+    draw(f) {
+      gl.disable(gl.BLEND); gl.bindVertexArray(vao); let u;
+      if (f.glass) { u = scene(prog.glass); bind(0, state, u.uState); gl.uniform1f(u.uN, n); gl.uniform1f(u.uRad, RADIUS); gl.uniform1f(u.uSky, 1); gl.uniform2f(u.uSun, f.sun[0], f.sun[1]); pass(win, win.w, win.h); gl.bindTexture(gl.TEXTURE_2D, win.tex); gl.generateMipmap(gl.TEXTURE_2D); }
+      u = scene(prog.air); bind(0, win.tex, u.uWin); gl.uniform1f(u.uTime, f.time); gl.uniform1f(u.uSteps, f.steps); pass(air, air.w, air.h);
+      u = scene(prog.room); bind(0, win.tex, u.uWin); bind(1, stone.tex, u.uStone); bind(2, air.tex, u.uAir); gl.uniform1f(u.uTime, f.time); gl.uniform1f(u.uLod, win.levels - 2); gl.uniform1f(u.uFade, f.fade); gl.uniform1f(u.uFlick, f.flicker); gl.uniform1f(u.uGlassOut, f.glassOut); gl.uniform4fv(u.uRack, L.racks); gl.uniform4fv(u.uPing, f.ping); pass(null, L.w, L.h);
+      gl.enable(gl.BLEND);
+      if (f.shards >= 0) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); u = scene(prog.shard); bind(0, old, u.uOld); gl.uniform1f(u.uN, n); gl.uniform1f(u.uRad, RADIUS); gl.uniform1f(u.uAge, f.shards); gl.uniform2f(u.uHit, f.hit[0], f.hit[1]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, n * n); }
+      gl.blendFunc(gl.ONE, gl.ONE); u = scene(prog.spark); bind(0, air.tex, u.uAir); gl.uniform1f(u.uTime, f.time); gl.uniform4fv(u.uCandle, L.candles);
+      gl.uniform1f(u.uKind, 0); gl.drawArrays(gl.POINTS, 0, f.dust); gl.uniform1f(u.uKind, 1); gl.drawArrays(gl.POINTS, 0, 12);
+      if (f.mend > 0) { gl.uniform1f(u.uKind, 2); gl.uniform1f(u.uAmount, f.mend); gl.uniform2fv(u.uGoal, f.goals); gl.drawArrays(gl.POINTS, 0, 700); }
+      gl.disable(gl.BLEND);
+    }
+  };
+}
+
+// ---- the page ---------------------------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const canvas = $("world"), reduced = matchMedia("(prefers-reduced-motion: reduce)").matches, params = new URLSearchParams(location.search);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), rand = seeded("looks " + Math.random()), many = n => n.toLocaleString("en-GB");
+// `act` is what the light is doing: pour (the visitor's turn), fall (broken glass), mend (the same light coming back) or fill (up to the brim).
+const S = {
+  pile: null, target: null, act: "pour", brim: false, paused: reduced, clock: 6, fade: 0, opening: Math.floor(rand() * OPENINGS.length), auto: [], wait: 0, hold: null, held: 0, ping: null,
+  broke: 0, grains: null, given: 0, mendT: 0, mendFor: 8, hit: [0, 0], goals: new Float32Array(96), glass: true, hot: false, quality: 0, layout: null, cssW: 1, cssH: 1, pace: 0, slide: false, drops: 0,
+  poured: false, said: false, full: false, awake: 0, frames: 0, hop: -9, look: [0, -.5], sound: false, lost: false, wasLive: false, cat: null
+};
+let R = params.get("webgl") === "0" ? null : createRenderer(canvas);   // ?webgl=0 shows what a browser without WebGL 2 sees
+let bytes = null;
+
+function layoutFor(cssW, cssH, dpr) {
+  const wide = cssW > cssH * 1.05, r = wide ? Math.min(cssH * .325, cssW * .30) : Math.min(cssW * .445, cssH * .25), cy = wide ? cssH * .03 + r * 1.14 : Math.max(138 + r * 1.06, cssH * .375), floor = wide ? cy + r * 1.22 : cy + r * 1.42;
+  const horizon = floor - r * (wide ? .30 : .42), px = q => q * dpr, L = {cx: px(cssW / 2), cy: px(cy), r: px(r), floor: px(floor), horizon: px(horizon), slant: 1 / px(r * (wide ? 3.7 : 3.9)), side: .34, w: Math.max(2, Math.round(cssW * dpr)), h: Math.max(2, Math.round(cssH * dpr)), dpr, css: {cx: cssW / 2, cy, r, floor, horizon, wide}};
+  // candles in two small groups, left and right of the pool of light
+  const c = L.candles = new Float32Array(48), q = seeded("candles"), at = wide ? 1.12 : .80, racks = L.racks = new Float32Array(8);
+  for (let i = 0; i < 12; i++) { const side = i < 6 ? -1 : 1, k = i % 6, tall = .10 + .11 * q(); c[i * 4] = px(cssW / 2 + side * r * (at + (k - 2.5) * .068)); c[i * 4 + 1] = px(floor + r * (.02 + .03 * (k % 2)) - r * tall); c[i * 4 + 2] = tall; c[i * 4 + 3] = !wide && k % 2 && k > 2 ? 0 : 1; }
+  for (let i = 0; i < 2; i++) { racks[i * 4] = px(cssW / 2 + (i ? 1 : -1) * r * at); racks[i * 4 + 1] = px(floor - r * .14); racks[i * 4 + 2] = .5; }
+  return L;
+}
+const key = {x: 0, y: -22};         // the keyboard's place on the glass, in panes from the middle
+const dprFor = () => Math.min(2, window.devicePixelRatio || 1) * [1, .85, .7, .58][S.quality];
+function resize() {
+  const b = canvas.getBoundingClientRect(); S.cssW = Math.max(2, b.width); S.cssH = Math.max(2, b.height); S.layout = layoutFor(S.cssW, S.cssH, dprFor());
+  R.resize(S.layout); S.glass = true; placeCat(); if (!$("cursor").hidden) showCursor(); if (S.pile) paint();
+}
+const toPane = (px, py) => { const c = S.layout.css, k = RADIUS + .5; return [Math.round((px - c.cx) / c.r * k), Math.round((py - c.cy) / c.r * k)]; };
+const toCss = (dx, dy) => { const c = S.layout.css, k = RADIUS + .5; return [c.cx + dx / k * c.r, c.cy + dy / k * c.r]; };
+
+// ---- what happens to the light ----------------------------------------------------------------------------------------------
+function open(kind) {
+  const recipe = OPENINGS[kind % OPENINGS.length], p = S.pile = createPile(); S.target = null; S.brim = false; S.act = "pour"; S.hold = null; S.slide = false; S.poured = false; S.broke = 0;
+  p.pour(...recipe[0]); if (reduced) for (const q of recipe.slice(1)) p.pour(...q); p.settle(); p.heat.fill(0);
+  S.auto = reduced ? [] : recipe.slice(1).map(([x, y, k]) => ({x, y, left: k, rate: Math.ceil(k / 75)})); S.wait = .7; S.glass = true; buttons();
+}
+/** One sixtieth of a second. Light goes in, then runs as far as this step allows. */
+function tick() {
+  const p = S.pile;
+  if (S.act === "pour") {
+    if (S.hold && !S.brim) {
+      S.held += 1 / 60; const [dx, dy] = S.hold, k = Math.min(1 + Math.floor(S.held * 3), 8); S.poured = true;
+      if (p.total < MOST_GRAINS) p.pour(dx, dy, k); else if (!S.full) { S.full = true; setHint("That is all the light there is.", "Now break it."); say("That is all the light there is. Now break it."); }
+    } else if (S.auto.length && (S.wait -= 1 / 60) < 0) { const a = S.auto[0], k = Math.min(a.left, a.rate); p.pour(a.x, a.y, k); if (!(a.left -= k)) { S.auto.shift(); S.wait = .35; } }
+  } else if (S.act === "mend") {
+    // the first grains go in a few at a time, so they can be seen; then faster
+    S.mendT += 1 / 60; const g = S.grains, want = Math.min(g.length, Math.floor(g.length * Math.pow(clamp(S.mendT / S.mendFor, 0, 1), 2.2)) + Math.floor(S.mendT * 20));
+    while (S.given < want) p.give(g[S.given++], 1);
+    if (S.given >= g.length && !p.busy) return mended();
+  }
+  let sweeps = S.act === "mend" ? 14 : S.brim ? Math.floor(Math.min(9, 1 + (S.pace += .035))) : 10, n = 0; const before = p.topplings, t0 = performance.now();
+  while (p.busy && sweeps-- > 0) { p.sweep(); if (++n % 4 === 0 && performance.now() - t0 > 5) break; }
+  sound.run(p.topplings - before);
+  if (S.slide && !p.busy) slid();
+}
+function dropOne(dx, dy) {
+  const p = S.pile, i = (p.mid + dy) * p.n + p.mid + dx; if (p.busy) { p.settle(); if (S.slide) slid(); }           // the last slide ends at once, so each count is of one grain
+  p.mark(); S.pace = 0; p.give(i, 1); p.heat[i] = 1; S.hot = true; S.slide = true; S.poured = true; if (!p.busy) slid();
+}
+function slid() {
+  S.slide = false; const m = S.pile.moved, line = m === 0 ? "That grain moved nothing." : `That one grain moved ${many(m)} ${m === 1 ? "pane" : "panes"}.`; S.drops++; $("sub").textContent = line; say(line);
+  if (m > 2500) S.hop = S.clock; if (S.drops === 1) setHint("Drop another.", "Guess how far it will go.", 7000); else if (S.drops === 4) setHint("The rule is the same each time.", "The slide is not.", 7000);
+}
+function smash() {
+  const p = S.pile; S.hold = null; S.auto = []; S.slide = false; p.settle();
+  S.target = p; S.grains = p.shuffled(rand); S.given = 0; S.mendT = 0; S.mendFor = 7 + p.total / 12000; S.broke = 0; S.act = "fall"; S.hop = S.clock;
+  pack(p); R.upload(bytes, "old"); S.pile = createPile(); S.glass = true; const n = p.n;
+  for (let k = 0; k < 48; k++) { const i = S.grains[Math.floor(rand() * S.grains.length)]; S.goals[k * 2] = (i % n - p.mid) / (RADIUS + .5); S.goals[k * 2 + 1] = (Math.floor(i / n) - p.mid) / (RADIUS + .5); }
+  $("sub").textContent = `${many(p.total)} grains of light, shuffled.`; setHint("Now the same light again,", "poured back in shuffled order."); say("The window is broken. The same light is poured back in shuffled order."); sound.smash(); buttons();
+}
+function mended() {
+  const p = S.pile, same = p.same(S.target), all = same === p.cells; S.act = "pour"; S.target = null; S.grains = null; S.hop = S.clock;
+  $("sub").textContent = all ? `All ${many(p.cells)} panes as they were.` : `${many(same)} of ${many(p.cells)} panes as they were.`;
+  setHint(all ? "The same window." : "Not quite the same window.", all ? "The order never mattered." : "", 9000); say($("sub").textContent + (all ? " The same window. The order never mattered." : "")); sound.whole(); buttons();
+}
+function fillUp() {
+  S.pile.settle(); S.hold = null; S.auto = []; S.slide = false; S.brim = true; S.drops = 0; S.fillAt = 0; S.act = "fill"; S.poured = true; buttons();
+  $("sub").textContent = "Three grains in every pane."; setHint("Filled to the brim."); sound.whole();
+}
+function filling(dt) { S.fillAt += dt * 70; S.pile.fill(S.fillAt); S.glass = true; if (S.fillAt > RADIUS + 2) { S.act = "pour"; buttons(); setHint("Now drop one more grain.", "Tap the glass."); say("Every pane holds three. Press Space to drop one more grain."); } }
+function pack(p) { const n = p.n * p.n; if (!bytes || bytes.length !== n * 2) bytes = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { bytes[i * 2] = p.grid[i] > 255 ? 255 : p.grid[i]; bytes[i * 2 + 1] = p.heat[i] * (reduced ? 90 : 255); } }
+
+// ---- one picture ------------------------------------------------------------------------------------------------------------
+const ping4 = new Float32Array(4), sunAt = [0, 0];
+function paint() {
+  if (!R || S.lost || !S.layout) return; const p = S.pile, t = S.clock;
+  if (S.glass) { pack(p); R.upload(bytes); }
+  const age = S.ping ? (performance.now() - S.ping.t0) / 1000 : 9; if (age < 1.6) { ping4[0] = S.ping.x * S.layout.dpr; ping4[1] = S.ping.y * S.layout.dpr; ping4[2] = age; ping4[3] = 1; } else ping4[2] = -1;
+  sunAt[0] = -.24 + .08 * Math.sin(t * .021); sunAt[1] = -.20 + .06 * Math.cos(t * .017);
+  const out = S.act === "fall" ? clamp((S.broke - .05) * 4, 0, 1) : S.act === "mend" ? 1 - clamp(S.mendT / S.mendFor * 1.6, 0, 1) : 0;
+  R.draw({glass: S.glass, sun: sunAt, time: t, steps: [14, 11, 9, 8][S.quality], fade: S.fade, flicker: .9 + .1 * Math.sin(t * 9) * Math.sin(t * 4.3), glassOut: out, ping: ping4, shards: S.act === "fall" && !reduced ? S.broke : -1, hit: S.hit, dust: [260, 200, 140, 90][S.quality], mend: S.act === "mend" && !reduced ? clamp((1 - S.mendT / S.mendFor) * 3, 0, 1) * .9 : 0, goals: S.goals});
+  S.glass = false;
+}
+let raf = 0, last = 0, acc = 0, due = 0, tried = 0, before = 0, slow = 0, fast = 0, holdUp = 0, ema = 16.7;
+/** Work out how long frames really take while something moves, and give up sharpness before smoothness. */
+function adapt(ms) {
+  if (ms > 250) return; ema += (ms - ema) * .08;
+  if (tried > 0 && --tried === 0 && ema > before * .9) { S.quality--; holdUp = Infinity; resize(); }                 // less sharp was no faster, so the drawing is not what is slow
+  if (holdUp === Infinity || tried > 0) return;
+  if (ema > 22) { fast = 0; if (++slow > 40 && S.quality < 3) { before = ema; tried = 90; S.quality++; slow = 0; holdUp = 600; resize(); } }
+  else { slow = 0; if (holdUp > 0) holdUp--; else if (ema < 17.6 && S.quality > 0 && ++fast > 900) { S.quality--; fast = 0; holdUp = 3600; resize(); } }
+}
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  const live = !S.paused && (S.act !== "pour" || S.hold !== null || S.pile.busy > 0 || S.auto.length > 0 || S.hot || S.clock - S.hop < 1.2) || S.ping !== null && now - S.ping.t0 < 1600 || S.fade < 1;
+  if (now < due - 2) return; due = Math.max(due + (live ? 1000 / 60 : 1000 / 30), now);      // sixty pictures a second at most on any screen, and thirty when only the candles move
+  const ms = now - last; last = now; if (live && S.wasLive) adapt(ms); S.wasLive = live;
+  if (S.paused && !live && !S.awake) return; if (S.awake) S.awake--;
+  const dt = Math.min(.1, ms / 1000); S.fade = Math.min(1, S.fade + dt * 1.6); S.frames++;
+  if (!S.paused) {
+    S.clock += dt; acc = Math.min(acc + dt, 1 / 15);
+    if (S.act === "fall") { S.broke += dt; if (S.broke > (reduced ? .5 : 2.1)) { S.act = "mend"; S.glass = true; } } else if (S.act === "fill") filling(dt);
+    if (S.act === "pour" || S.act === "mend") { const was = S.pile.topplings, held = S.pile.total; while (acc >= 1 / 60) { acc -= 1 / 60; tick(); } if (S.pile.topplings !== was || S.pile.total !== held) { S.glass = true; S.hot = true; } } else acc = 0;
+    if (S.hot) { const h = S.pile.heat, f = Math.exp(-dt * 3.4); let top = 0; for (let i = 0; i < h.length; i++) if (h[i] > 0) { h[i] = h[i] < .01 ? 0 : h[i] * f; if (h[i] > top) top = h[i]; } S.hot = top > 0; S.glass = true; }
+    cat(S.clock);
+  }
+  count(); paint();
+}
+let countAt = 0;
+function count() { if (S.act !== "pour" || S.brim || !S.poured || S.clock - countAt < .15 || !S.hold && !S.pile.busy) return; countAt = S.clock; $("sub").textContent = `${many(S.pile.total)} grains of light`; }
+function start() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
+function stop() { cancelAnimationFrame(raf); raf = 0; }
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); letGo(); sound.suspend(); } else { if (!S.lost && R) start(); sound.resume(); } });
+
+// ---- the cat ------------------------------------------------------------------------------------------------------------------
+// It sits with its back to us and watches the glass. It has no part in the model.
+function placeCat() {
+  const c = S.layout.css, s = c.wide ? .30 : .22, y = c.horizon + (c.floor - c.horizon) / (1 - s); S.cat = {x: c.cx - c.r * (c.wide ? 1.02 : .62), y, size: c.r * (c.wide ? .0052 : .0050)}; $("cat").removeAttribute("hidden"); cat(S.clock);
+}
+function cat(t) {
+  const k = S.cat, el = $("cat"), hop = clamp((t - S.hop) / .5, 0, 1), up = hop < 1 && !reduced ? Math.sin(hop * Math.PI) * 13 : 0, w = reduced ? .4 : Math.sin(t * .9) * Math.sin(t * .37 + 1);
+  el.style.transform = `translate(${(k.x - 50 * k.size).toFixed(1)}px, ${(k.y - (100 + up) * k.size).toFixed(1)}px) scale(${k.size.toFixed(3)})`; el.style.transformOrigin = "0 0";
+  const tip = 10 * w, d = `M16 -4C34 -2 42 ${(-6 - tip * .4).toFixed(1)} 46 ${(-14 - tip).toFixed(1)}C48 ${(-21 - tip).toFixed(1)} 43 ${(-26 - tip * 1.2).toFixed(1)} 39 ${(-23 - tip * 1.3).toFixed(1)}`; $("tail").setAttribute("d", d); $("tailRim").setAttribute("d", d);
+  const gx = S.hold ? clamp(S.hold[0] / RADIUS, -1, 1) : .35 * Math.sin(t * .13), gy = S.hold ? clamp(S.hold[1] / RADIUS, -1, 1) : -.4; S.look[0] += (gx - S.look[0]) * .06; S.look[1] += (gy - S.look[1]) * .06;
+  $("head").setAttribute("transform", `translate(${(S.look[0] * 3.5).toFixed(2)} ${(S.look[1] * 2 - (up ? 3 : 0)).toFixed(2)}) rotate(${(S.look[0] * 9).toFixed(1)} 0 -60)`);
+  // the light on its fur is the light of the window
+  if (S.glass && S.pile) { const c = [0, 0, 0, 0], g = S.pile.grid; for (let i = 0; i < g.length; i += 7) if (S.pile.mask[i]) c[Math.min(3, g[i])]++; const a = c[0] + c[1] + c[2] + c[3], v = [.24 * c[1] + .92 * c[2] + 1.05 * c[3], .42 * c[1] + .25 * c[2] + .72 * c[3], .95 * c[1] + .34 * c[2] + .38 * c[3]].map(x => Math.round(clamp(60 + 235 * x / a, 0, 255))); el.style.setProperty("--rim", `rgb(${v[0]},${v[1]},${v[2]})`); }
+}
+
+// ---- words ------------------------------------------------------------------------------------------------------------------
+const liveEl = $("live"), PRESS = "Press Play to let the light run."; let hintTimer = 0;
+function say(text) { liveEl.textContent = ""; setTimeout(() => { liveEl.textContent = text; }, 60); }
+function setHint(a, b = "", keep = 0) { $("hint1").textContent = a; $("hint2").textContent = b || (S.paused ? PRESS : ""); $("hint").classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => $("hint").classList.add("quiet"), keep); }
+function buttons() { const off = String(S.act !== "pour"); $("smash").setAttribute("aria-disabled", off); $("brim").setAttribute("aria-disabled", off); }
+
+// ---- touching ---------------------------------------------------------------------------------------------------------------
+/** Put light in at a pane. Says whether there is glass there. */
+function grab(dx, dy) {
+  const p = S.pile; if (!p.inside(p.mid + dx, p.mid + dy)) return false; if (S.act !== "pour") return true;
+  if (S.paused) setPaused(false); S.auto = []; sound.touch(); if (S.brim) { dropOne(dx, dy); return true; }
+  S.hold = [dx, dy]; S.held = 0; S.full = false; if (p.total < MOST_GRAINS) p.pour(dx, dy, 12); S.glass = true; S.hot = true;
+  if (!S.said) setHint("One rule: a pane with four", "gives one to each neighbour."); return true;
+}
+function letGo() {
+  if (!S.hold) return; S.hold = null; if (S.said) return;
+  if (S.held > .5) { S.said = true; setHint("Nobody drew this rose.", "Try another place. Then break it.", 9000); $("smash").classList.add("nudge"); setTimeout(() => $("smash").classList.remove("nudge"), 8000); } else setHint("Hold the glass. Pour light in.");
+}
+let finger = null;
+const pointAt = e => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+canvas.addEventListener("pointerdown", e => { if (finger !== null || !e.isPrimary || S.lost) return; canvas.setPointerCapture(e.pointerId); finger = e.pointerId; const [x, y] = pointAt(e); S.ping = {x, y, t0: performance.now()}; $("cursor").hidden = true; if (!grab(...toPane(x, y))) setHint("That is stone.", "Hold the glass.", 2600); });
+canvas.addEventListener("pointermove", e => { if (e.pointerId !== finger || !S.hold) return; const [x, y] = pointAt(e), d = toPane(x, y); if (S.pile.inside(S.pile.mid + d[0], S.pile.mid + d[1])) S.hold = d; });
+const release = e => { if (e.pointerId === finger) { finger = null; letGo(); } };
+canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release); canvas.addEventListener("lostpointercapture", release); canvas.addEventListener("contextmenu", e => e.preventDefault());
+function showCursor() { const [x, y] = toCss(key.x, key.y); $("cursor").hidden = false; $("cursor").style.transform = `translate(${x}px, ${y}px)`; return [x, y]; }
+canvas.addEventListener("keydown", e => {
+  const dirs = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}, name = e.key, dir = dirs[name];
+  if (dir) { e.preventDefault(); const s = e.shiftKey ? 1 : 4, x = key.x + dir[0] * s, y = key.y + dir[1] * s; if (Math.hypot(x, y) <= RADIUS) { key.x = x; key.y = y; } showCursor(); if (S.hold) S.hold = [key.x, key.y]; }
+  else if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (e.repeat || S.hold || S.lost) return; const [x, y] = showCursor(); S.ping = {x, y, t0: performance.now()}; grab(key.x, key.y); }
+});
+canvas.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") letGo(); });
+canvas.addEventListener("blur", () => { $("cursor").hidden = true; if (finger === null) letGo(); });
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); stop(); S.lost = true; });
+canvas.addEventListener("webglcontextrestored", () => { S.lost = false; R = createRenderer(canvas); R.setGrid(S.pile.n); if (S.act === "fall") S.act = "mend"; resize(); if (!document.hidden) start(); });
+
+// ---- buttons ----------------------------------------------------------------------------------------------------------------
+function setPaused(p) { S.paused = p; $("pause").setAttribute("aria-label", p ? "Play" : "Pause"); $("pauseIcon").setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); if ($("hint2").textContent === PRESS) $("hint2").textContent = ""; } sound.pause(p); }
+$("pause").addEventListener("click", () => setPaused(!S.paused));
+$("smash").addEventListener("click", () => { if (S.act !== "pour" || S.lost) return; if (S.paused) setPaused(false); S.hit = [rand() * .8 - .4, rand() * .6 - .4]; $("smash").classList.remove("nudge"); S.said = true; smash(); });
+$("brim").addEventListener("click", () => { if (S.act !== "pour" || S.lost) return; if (S.paused) setPaused(false); S.said = true; fillUp(); });
+$("again").addEventListener("click", () => { if (S.fade < 1) return; S.fade = 0; S.said = false; open(++S.opening); $("sub").textContent = "Nobody drew this one."; setHint("Hold the glass. Pour light in."); say("Started again with another window."); });
+const sheet = $("sheet");
+$("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+$("sound").addEventListener("click", () => { const on = S.sound = !S.sound; $("wave").setAttribute("d", on ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); $("sound").setAttribute("aria-pressed", String(on)); $("sound").setAttribute("aria-label", on ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(on); });
+
+// ---- sound: glass that rings as light passes, more and higher the more panes move ----------------------------------------------
+const sound = (() => {
+  let ctx = null, master, room, noise, on = false, due = 0, flow = 0; const q = seeded("bells"), SCALE = [293.66, 349.23, 392, 440, 523.25, 587.33, 698.46, 783.99, 880, 1046.5, 1174.66, 1396.91];
+  function build() {
+    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; master.connect(lim); lim.connect(ctx.destination);
+    // a stone room: noise that dies away over three seconds
+    const len = Math.floor(ctx.sampleRate * 3), ir = ctx.createBuffer(2, len, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { const e = i / len; lp += ((q() * 2 - 1) - lp) * (.5 - .4 * e); d[i] = lp * Math.pow(1 - e, 3.2); } }
+    room = ctx.createConvolver(); room.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .5; room.connect(wet); wet.connect(master);
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = q() * 2 - 1;
+  }
+  function bell(f, g, at = 0, long = 1.6) {
+    const t = ctx.currentTime + at, out = ctx.createGain(), pan = ctx.createStereoPanner(); pan.pan.value = q() * 1.2 - .6; out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(g, t + .006); out.gain.exponentialRampToValueAtTime(.0001, t + long); out.connect(pan); pan.connect(master); pan.connect(room);
+    for (const [m, a] of [[1, 1], [2.76, .32], [5.4, .1]]) { const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = f * m; v.gain.value = a; o.connect(v); v.connect(out); o.start(t); o.stop(t + long + .05); }
+  }
+  const ready = () => ctx && on && !S.paused;
+  return {
+    enable(v) { on = v; if (v) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(.8, ctx.currentTime, .06); bell(587.33, .12); bell(880, .08, .12); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .05); setTimeout(() => { if (!on) ctx.suspend(); }, 400); } },
+    suspend() { if (ctx) ctx.suspend(); }, resume() { if (ctx && on && !S.paused) ctx.resume(); },
+    pause(p) { if (!ctx || !on) return; if (p) { master.gain.setTargetAtTime(0, ctx.currentTime, .05); setTimeout(() => { if (S.paused) ctx.suspend(); }, 400); } else { ctx.resume(); master.gain.setTargetAtTime(.8, ctx.currentTime, .06); } },
+    touch() { if (ready()) bell(293.66 * (q() < .5 ? 1 : 1.5), .13); },
+    /** n panes passed light on in this step. */
+    run(n) { flow += (n - flow) * .12; if (!ready() || flow < .5 || ctx.currentTime < due) return; const k = clamp(Math.log2(1 + flow) / 11, 0, 1); due = ctx.currentTime + .22 - .15 * k; bell(SCALE[clamp(Math.floor(q() * 5 + k * 7), 0, SCALE.length - 1)], .03 + .06 * k, 0, 1.1); },
+    smash() { if (!ready()) return; const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = "highpass"; f.frequency.value = 2600; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.22, t + .004); g.gain.exponentialRampToValueAtTime(.0006, t + .7); s.connect(f); f.connect(g); g.connect(master); g.connect(room); s.start(t); s.stop(t + .8); for (let i = 0; i < 26; i++) bell(1400 + q() * 3600, .022 + .02 * q(), .02 + q() * q() * 1.7, .35); },
+    whole() { if (!ready()) return; const chord = [293.66, 440, 587.33, 880]; chord.forEach((f, i) => bell(f, .11, i * .09, 2.8)); }
+  };
+})();
+
+// ---- starting ---------------------------------------------------------------------------------------------------------------
+if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
+else {
+  if (params.get("open")) S.opening = Number(params.get("open")) || 0;
+  open(S.opening); R.setGrid(S.pile.n); if (reduced) { S.fade = 1; setPaused(true); setHint("Hold the glass. Pour light in."); } resize();
+  new ResizeObserver(() => { if (Math.abs(canvas.clientWidth - S.cssW) > .5 || Math.abs(canvas.clientHeight - S.cssH) > .5) { resize(); S.awake = 2; } }).observe(canvas); start();
+  window.roseWindow = {S};
+}
+</script>
+</body>
+</html>

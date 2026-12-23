@@ -1,0 +1,28 @@
+/* Type roles and a fluid scale. A page names its own faces by setting the three families.
+   No size is fixed in px and every maximum is at most 2.5 times its minimum, so zoom works. */
+@layer kit {
+  :root {
+    --display: "Arial Narrow", system-ui, sans-serif;
+    --body: system-ui, sans-serif;
+    --mono: ui-monospace, Consolas, monospace;
+    --step--1: .875rem;
+    --step-0: clamp(1.0625rem, 1.02rem + .2vw, 1.1875rem);
+    --step-1: clamp(1.2rem, 1.1rem + .45vw, 1.5rem);
+    --step-2: clamp(1.6rem, 1.3rem + 1.3vw, 2.4rem);
+    --step-3: clamp(2.2rem, 1.6rem + 2.7vw, 4rem);
+    --step-4: clamp(3.1rem, 1.9rem + 5.6vw, 7.2rem);
+    --gap: clamp(1rem, .7rem + 1.2vw, 1.75rem);
+    --edge: clamp(1.15rem, 4.2vw, 4.5rem);
+    --rest: clamp(4.5rem, 3rem + 5vw, 8rem);
+  }
+  html { font: 400 var(--step-0)/1.55 var(--body); text-size-adjust: 100% }
+  body { margin: 0; min-height: 100dvh; overflow-wrap: break-word }
+  h1, h2, h3 { font-family: var(--display); font-weight: 500; text-wrap: balance; margin: 0 }
+  h1 { font-size: var(--step-4); line-height: .9; letter-spacing: -.025em }
+  h2 { font-size: var(--step-3); line-height: .96; letter-spacing: -.02em }
+  h3 { font-size: var(--step-1); line-height: 1.15; font-weight: 600 }
+  p, li, dd, figcaption { text-wrap: pretty }
+  p { max-width: 62ch; margin: 0 }
+  a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: .2em }
+  a:hover { text-decoration-thickness: 2px }
+}

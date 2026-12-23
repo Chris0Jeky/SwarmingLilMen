@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fireflies: how a river of lights finds one beat · SwarmingLilMen</title>
+<meta name="description" content="Hundreds of fireflies in the trees along a dark river, each on its own beat. Show them one with a lamp and they keep it, and then there is light enough to see what else is there.">
+<meta name="theme-color" content="#05101a">
+<style>
+@font-face { font-family: "National Park"; src: url(../type/national-park.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url(../type/sofia-sans.woff2) format("woff2"); font-weight: 1 1000; font-display: swap }
+:root { color-scheme: dark;
+  --display: "National Park", system-ui, sans-serif; --body: "Sofia Sans", system-ui, sans-serif;
+  --night: #05101a; --ink: #f6ffe9; --muted: #d6e8d2; --lamp: #cfee6a; --lamp2: #e8ff9e; --glass: rgba(6, 20, 26, .78); --edge: rgba(200, 240, 160, .42); --focus: #ffc26b;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
+body { position: fixed; inset: 0 }
+canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; outline: none; background: var(--night) }
+a, button { -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
+canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
+.veil { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(to bottom, rgba(3, 9, 18, .62), rgba(3, 9, 18, 0) 24%),
+  linear-gradient(to top, rgba(3, 9, 14, .72), rgba(3, 9, 14, 0) 26%) }
+.back, .title, .hint, .tools, .row { position: absolute; z-index: 2 }
+.back { z-index: 5 !important; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 16px); color: var(--muted); font: 500 .95rem var(--body); text-decoration: none; padding: 10px 6px 10px 0; min-height: 44px; display: inline-flex; align-items: center; text-shadow: 0 1px 8px #000 }
+.back:hover { color: #fff } .back::before { content: "\2039"; margin-right: .45em; font-size: 1.3em; line-height: 1 }
+.title { top: calc(var(--safe-t) + 52px); left: calc(var(--safe-l) + 16px); margin: 0; pointer-events: none; font: 700 clamp(2rem, 7.5vw, 3.1rem) / 1 var(--display); letter-spacing: -.02em; text-shadow: 0 2px 22px rgba(0, 0, 0, .85), 0 0 36px rgba(255, 150, 60, .28) }
+.title small { display: block; margin-top: .5rem; font: 450 clamp(.95rem, 3.4vw, 1.1rem) / 1.3 var(--body); letter-spacing: 0; color: var(--muted); text-shadow: 0 1px 10px #000 }
+.tools { top: calc(var(--safe-t) + 10px); right: calc(var(--safe-r) + 12px); display: flex; gap: 8px }
+.round { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); display: grid; place-items: center; padding: 0; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s, border-color .2s }
+.round:hover { background: rgba(18, 48, 50, .9); border-color: var(--lamp) } .round:active { transform: scale(.94) }
+.round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.round[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp2) }
+.hint { left: 0; right: 0; bottom: calc(var(--safe-b) + 84px); text-align: center; padding: 0 20px; pointer-events: none }
+.hint p { margin: 0; font: 650 clamp(1.45rem, 6vw, 2.25rem) / 1.12 var(--display); letter-spacing: -.01em; text-shadow: 0 2px 20px #000, 0 0 3px rgba(0, 0, 0, .9); transition: opacity .9s }
+.hint p + p { margin-top: .4rem; font: 450 clamp(1rem, 3.6vw, 1.2rem) / 1.3 var(--body); color: var(--muted) }
+.hint.quiet p { opacity: .0 }
+.row { left: 0; right: 0; bottom: calc(var(--safe-b) + 14px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 12px }
+.pill { min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); font: 560 1rem var(--body); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s, border-color .2s, box-shadow .4s }
+.pill:hover { border-color: var(--lamp); background: rgba(18, 48, 50, .9) } .pill:active { transform: scale(.97) }
+.pill.main { background: linear-gradient(#ffcf86, #ffab4d); color: #251305; border-color: #ffd9a0; font-weight: 680 }
+.pill.main:hover { background: linear-gradient(#ffe0a8, #ffbb66) }
+.pill[aria-pressed="true"] { border-color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp) }
+.pill.nudge { animation: nudge 2.4s ease-in-out 3 }
+@keyframes nudge { 50% { box-shadow: 0 0 0 7px rgba(255, 179, 90, .3), 0 0 26px rgba(255, 179, 90, .55) } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.gone { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; padding: 28px; text-align: center; background: radial-gradient(ellipse at 50% 40%, #12353c, #05101a 70%) }
+.gone h2 { margin: 0 0 .6rem; font: 700 clamp(1.8rem, 6vw, 2.6rem) / 1.1 var(--display) } .gone p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+dialog { width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--edge); border-radius: 18px; background: #0c222a; color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, .7) }
+dialog::backdrop { background: rgba(2, 4, 10, .72) }
+dialog .sheet { padding: 22px 22px 18px; overflow: auto; max-height: calc(100dvh - 42px) }
+dialog h2 { margin: 0 0 .6rem; font: 700 1.6rem / 1.1 var(--display) }
+dialog p { margin: 0 0 .8rem; font-size: 1.02rem; line-height: 1.5 }
+dialog h3 { margin: 1.1rem 0 .3rem; font: 650 1rem var(--display); color: var(--lamp2) }
+dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 }
+dialog .pill { margin-top: .4rem }
+.noscript { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 28px; text-align: center; background: #05101a }
+.noscript h2 { margin: 0 0 .6rem; font: 700 2rem / 1.1 var(--display) } .noscript p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+@media (min-width: 900px) { .title { left: calc(var(--safe-l) + 28px) } .back { left: calc(var(--safe-l) + 28px) } .tools { right: calc(var(--safe-r) + 24px) } .row { gap: 12px } }
+@media (max-width: 420px) { .pill { padding: 0 14px; font-size: .95rem } .row { gap: 6px } }
+@media (prefers-reduced-motion: reduce) { .pill.nudge { animation: none } .hint p { transition: none } }
+@media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
+#ring { position: absolute; left: 0; top: 0; width: 200px; height: 200px; pointer-events: none } #ring[hidden] { display: none }
+canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px }
+@media (max-width: 360px) { .row { gap: 5px } .pill { padding: 0 8px; font-size: .88rem } .hint p:first-child { font-size: 1.12rem } }
+@media (max-height: 460px) { .hint { bottom: calc(var(--safe-b) + 66px) } }
+</style>
+</head>
+<body>
+<canvas id="world" tabindex="0" role="application" aria-label="Trees along a dark river, full of fireflies. Enter shines a lamp in a tree, left and right choose the tree, F follows one firefly, Space pauses."></canvas>
+<canvas id="ring" aria-hidden="true" hidden></canvas>
+<div class="veil"></div>
+<a class="back" href="../index.html">SwarmingLilMen</a>
+<h1 class="title">Fireflies<small id="sub">Each keeps its own beat</small></h1>
+<div class="tools">
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
+  <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
+</div>
+<div class="hint" id="hint" aria-hidden="true"><p id="hint1">Tap a tree. They answer.</p><p id="hint2"></p></div>
+<div class="row">
+  <button class="pill main" id="lamp" type="button">Shine</button>
+  <button class="pill" id="follow" type="button">Follow one</button>
+  <button class="pill" id="how" type="button">How it works</button>
+</div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the river cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<noscript><div class="noscript"><div><h2>Fireflies</h2><p>Hundreds of fireflies in the trees along a river, each flashing to its own beat. Show them one beat with a lamp and they keep it. It needs JavaScript to run.</p></div></div></noscript>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
+  <h2 id="sheetTitle">How it works</h2>
+  <p>Every firefly has a clock that comes round about once a second, and it flashes at the top. When it sees a flash close by it moves its clock a little toward it: if it was about to flash it hurries, if it has just flashed it waits. That is the whole rule.</p>
+  <p>Each clock runs a little fast or slow, and each firefly watches at most fourteen others within about a metre. Left alone they agree in patches, and the patches disagree. Your lamp is a flash they can all see. Show it on one beat for a while and most of them hold that beat by themselves.</p>
+  <p>In 1968 John and Elisabeth Buck described trees full of fireflies in Thailand that flash together. In a New Guinea kind that flashes about once a second, light sets the clock back to its start, as the Bucks and others reported in 1981. Arthur Winfree studied crowds of clocks that nudge each other in 1967.</p>
+  <h3>What is simplified</h3>
+  <p>Here a flash moves the clock only part of the way, and it can hurry a firefly as well as hold it back. How far they see, how strongly they are moved and how much the clocks differ were chosen for this page. These fireflies sit still. Real ones also fly about.</p>
+  <p>The crocodile is not part of the model. It lies low in the water from the start, and the page lets it rise once they keep one beat.</p>
+  <h3>Sources</h3>
+  <p class="src">Winfree, "Biological rhythms and the behavior of populations of coupled oscillators", Journal of Theoretical Biology 16, 15 (1967), doi 10.1016/0022-5193(67)90051-3.</p>
+  <p class="src">Buck and Buck, "Mechanism of Rhythmic Synchronous Flashing of Fireflies", Science 159, 1319 (1968), doi 10.1126/science.159.3821.1319.</p>
+  <p class="src">Buck and others, "Control of flashing in fireflies V. Pacemaker synchronization in Pteroptyx cribellata", Journal of Comparative Physiology A 144, 287 (1981), doi 10.1007/BF00612560.</p>
+  <button class="pill main" id="closeSheet" type="button">Close</button>
+</div></dialog>
+<script>
+"use strict";
+// MODEL START: fireflies in the trees along a river, with no drawing in it, so tests can run it on its own.
+// Metres and seconds. x runs along the bank, y is up from the water. Every firefly has a clock from 0 to 1 and flashes at 1.
+const STEP = 1 / 60;
+function seeded(text) {
+  let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) * 2.3283064365386963e-10; };
+}
+/** beat: seconds between flashes when left alone. spread: how much that differs between them. sees: how far, in metres. pull: how far the lights round it move its clock. */
+const FIREFLY = {beat: 1.05, spread: .018, wobble: .012, sees: .9, most: 14, pull: .16, lamp: 3.4, faint: .10};
+/** Trees along a bank that runs from -half to half: each a trunk and some rounded clumps of leaves. */
+function plant(half, rand) {
+  const trees = [], stand = Math.max(3, Math.round(half * .5)), apart = half * 2 * (1 / stand);
+  for (let i = 0; i < stand; i++) {
+    const x = -half + apart * (i + .5 + (rand() - .5) * .22), tall = 5.4 + rand() * 3.2, wide = 1.55 + rand() * .75, clumps = [], many = 15 + Math.floor(rand() * 5);
+    for (let k = 0; k < many; k++) { const a = k * 2.4 + rand() * .7, d = Math.sqrt((k + .5) * (1 / many)); clumps.push({x: x + Math.cos(a) * d * wide * .92, y: tall * (.66 + Math.sin(a) * d * (Math.sin(a) > 0 ? .29 : .25)), r: (.55 + rand() * .35) * (1.18 - .35 * d)}); }
+    trees.push({x, tall, wide, clumps});
+  }
+  return trees;
+}
+function createBank({half = 12, count = 700, seed = "river"} = {}) {
+  const rand = seeded(seed), trees = plant(half, rand), f = () => new Float32Array(count), x = f(), y = f(), clock = f(), beat = f(), pace = f(), since = f(), tree = new Uint8Array(count), start = new Uint32Array(count + 1), watchers = [];
+  const area = trees.map(t => t.clumps.reduce((s, c) => s + c.r * c.r, 0)), whole = area.reduce((s, q) => s + q, 0);
+  for (let i = 0; i < count; i++) {
+    let pick = rand() * whole, t = 0; while (t < trees.length - 1 && pick > area[t]) { pick -= area[t]; t++; }
+    const {clumps} = trees[t]; let c = 0; while (c < clumps.length - 1 && pick > clumps[c].r * clumps[c].r) { pick -= clumps[c].r * clumps[c].r; c++; }
+    const a = rand() * 6.2832, q = Math.sqrt(rand()) * clumps[c].r * 1.02; tree[i] = t; x[i] = clumps[c].x + Math.cos(a) * q; y[i] = Math.max(.5, clumps[c].y + Math.sin(a) * q * .85);
+    clock[i] = rand(); beat[i] = FIREFLY.beat * (1 + FIREFLY.spread * (rand() + rand() + rand() - 1.5) * 2); pace[i] = 1 / beat[i]; since[i] = clock[i] * beat[i];
+  }
+  // They sit still, so who watches whom is worked out once: each picks up to MOST lights from those within sight.
+  for (let i = 0; i < count; i++) watchers.push([]);
+  const links = new Uint8Array(count), reach = Math.min(FIREFLY.lamp, half * .36);
+  for (let i = 0; i < count; i++) {
+    const near = []; for (let j = 0; j < count; j++) if (j !== i && (x[i] - x[j]) ** 2 + (y[i] - y[j]) ** 2 < FIREFLY.sees * FIREFLY.sees) near.push(j);
+    for (let k = 0; k < FIREFLY.most && near.length; k++) { const at = Math.floor(rand() * near.length); watchers[near[at]].push(i); near[at] = near[near.length - 1]; near.pop(); links[i]++; }
+  }
+  const watch = []; watchers.forEach((list, i) => { start[i] = watch.length; for (const j of list) watch.push(j); }); start[count] = watch.length;
+  const lit = []; const turn = v => v - Math.round(v);          // a clock as the nearest way to a flash: -.5 to .5
+  const bank = {
+    n: count, half, trees, x, y, tree, clock, beat, since, links, start, watch, lit, time: 0, together: 0, share: 0, phase: 0,
+    /** A lamp shown once. Near it clocks jump most of the way to a flash, far off only a little. Gives how many were moved most of the way. */
+    lamp(px, py) { let k = 0; for (let i = 0; i < count; i++) { const d = ((x[i] - px) ** 2 + (y[i] - py) ** 2) * (1 / (reach * reach)), s = FIREFLY.faint + (.92 - FIREFLY.faint) * Math.exp(-d); if (s > .5) k++; nudge(i, -turn(clock[i]) * s); } return k; },
+    scatter() { for (let i = 0; i < count; i++) { clock[i] = rand(); since[i] = clock[i] * beat[i]; } bank.measure(); },
+    step() {
+      bank.time += STEP; lit.length = 0;
+      for (let i = 0; i < count; i++) { since[i] += STEP; clock[i] += STEP * pace[i]; if (clock[i] >= 1) { clock[i] -= 1; since[i] = 0; lit.push(i); pace[i] = 1 / (beat[i] * (1 + FIREFLY.wobble * (rand() + rand() - 1) * 2)); } }
+      // Everyone who flashed in this step is seen by those who watch them. Just before its own flash a firefly hurries, just after it waits.
+      for (const i of lit) for (let k = start[i]; k < start[i + 1]; k++) { const j = watch[k]; push[j] -= Math.sin(clock[j] * 6.2831853) * FIREFLY.pull * (1 / links[j]); }
+      for (let i = 0; i < count; i++) if (push[i]) { nudge(i, push[i] * .5); push[i] = 0; }
+      bank.measure();
+    },
+    /** together: 1 when all clocks agree, near 0 when they do not. share: the part of them within a tenth of a beat of the middle. */
+    measure() {
+      let c = 0, s = 0; for (let i = 0; i < count; i++) { const a = clock[i] * 6.2831853; c += Math.cos(a); s += Math.sin(a); } bank.together = Math.sqrt(c * c + s * s) * (1 / count); bank.phase = Math.atan2(s, c) * .15915494;
+      let k = 0; for (let i = 0; i < count; i++) if (Math.abs(turn(clock[i] - bank.phase)) < .1) k++; bank.share = k * (1 / count);
+    }
+  };
+  const push = f();
+  /** Moves a clock. It can be brought to a flash, never through one. */
+  function nudge(i, by) { clock[i] = Math.max(0, Math.min(.99999, clock[i] + by)); }
+  bank.measure();
+  return bank;
+}
+// MODEL END
+
+// ---- the page --------------------------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id), canvas = $("world"), params = new URLSearchParams(location.search);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mix = (a, b, k) => a + (b - a) * k, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), ease = (x, goal, q) => x + clamp(goal - x, -q, q);
+const SHORE = .38;                                          // how much of the window is water
+const S = {
+  bank: null, paused: reduced, lost: false, clock: 0, cssW: 1, cssH: 1, dpr: 1, quality: 0, awake: 0, frames: 0, sound: false, seed: params.get("seed") || "river", rounds: 0,
+  scale: 40, midX: 0, midY: 0, view: 0, follow: -1, dip: 0, glow: 0, lamps: [], lampAt: -9, lampWall: -9e3, idle: false, gaps: [], told: "", good: 0, seen: 0, eye: 0, rise: 0, sunk: 0, sinkAt: 0, tree: 0, picked: false, countAt: 0, shown: "", dots: []
+};
+
+// ---- drawing -----------------------------------------------------------------------------------------------------------------
+const NOISE = `
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }`;
+const FULL = `#version 300 es
+out vec2 uv; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+const CORNER = `vec2 corner() { return vec2(gl_VertexID == 1 || gl_VertexID == 2 || gl_VertexID == 4 ? 1. : -1., gl_VertexID > 1 && gl_VertexID != 3 ? 1. : -1.); }`;
+// Leaves and limbs are painted once for each view, as which way each spot faces and how bright its leaf is. Light is added every frame.
+const STROKE = `#version 300 es
+precision highp float; layout(location = 0) in vec4 at; layout(location = 1) in vec4 look; layout(location = 2) in float tone; uniform vec2 mid, span; out vec2 q; flat out vec4 way; flat out float shade; ${CORNER}
+void main() { vec2 c = corner(), d = vec2(cos(at.z), sin(at.z)); q = vec2(c.x * .5 + .5, c.y); way = vec4(d, look.zw); shade = tone; vec2 p = at.xy + d * q.x * at.w + vec2(-d.y, d.x) * c.y * abs(look.x); if (look.x < 0.) shade += 10.; gl_Position = vec4((p - mid) * (2. / span), 0., 1.); }`;
+const PAINT = `#version 300 es
+precision highp float; in vec2 q; flat in vec4 way; flat in float shade; out vec4 o;
+void main() {
+  vec2 side = vec2(-way.y, way.x); if (shade > 5.) { float r = abs(q.y), e = fwidth(r); o = vec4(side * q.y * .9 * .5 + .5, (shade - 10.) * (1. - r * .4), 1. - smoothstep(1. - e, 1., r)); return; }
+  float w = pow(sin(3.1416 * pow(q.x, .75)), .8), r = abs(q.y) * (1. / max(w, .02)), e = max(fwidth(r), .02), rib = 1. - smoothstep(.03, .12, abs(q.y));
+  o = vec4(clamp(way.zw * .8 + side * q.y * .45 + way.xy * (q.x - .5) * .3, -1., 1.) * .5 + .5, clamp(shade * (.75 + .35 * q.x) + rib * .12, 0., 1.), 1. - smoothstep(1. - e, 1., r));
+}`;
+const GLOW = `#version 300 es
+precision highp float; layout(location = 0) in vec4 at; layout(location = 1) in vec4 tint; uniform vec2 mid, span; uniform float big; out vec2 q; out vec4 t; ${CORNER}
+void main() { q = corner(); t = tint; gl_Position = vec4((at.xy + q * at.z * big - mid) * (2. / span), 0., 1.); }`;
+const SPREAD = `#version 300 es
+precision highp float; in vec2 q; in vec4 t; out vec4 o; uniform float gain; void main() { float r = dot(q, q); if (r > 1.) discard; float f = 1. - r; o = vec4(t.rgb * t.a * f * f * f * gain, 1.); }`;
+const SCENE = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform vec2 mid, span; uniform sampler2D near, far, light; uniform float gain, time; ${NOISE}
+vec3 lamp(vec2 u, float l) { return textureLod(light, u, l).rgb * gain; }
+void main() {
+  vec2 p = mid + (uv - .5) * span; if (p.y < -.6) { o = vec4(0.); return; }
+  float up = clamp(p.y * .07, 0., 1.); vec3 c = mix(vec3(.050, .120, .165), vec3(.010, .026, .070), pow(up, .55));
+  float band = 1. - abs(p.x * .34 + p.y * .94 - 11.5) * .20, milk = smoothstep(0., 1., band) * fbm(p * .42 + 3.) * smoothstep(.02, .55, up); c += vec3(.10, .13, .20) * milk * .95 * (.5 + fbm(p * 1.3 + 9.));
+  vec2 g = p * 3.1, cell = floor(g); float big = hash(cell + 2.1), d = length(fract(g) - .2 - .6 * vec2(hash(cell), hash(cell + 7.7))); c += vec3(.80, .90, 1.) * step(.80 - milk * .5, big) * exp(-d * d * (90. + 260. * hash(cell + 4.))) * (.25 + .9 * pow(hash(cell + 11.), 4.)) * (.8 + .2 * sin(time * (1. + big * 2.) + big * 90.)) * smoothstep(.04, .3, up);
+  vec3 wide = lamp(uv, 4.), here = lamp(uv, 1.);
+  vec4 b = texture(far, uv); vec2 n = b.xy * 2. - 1.; c = mix(c, vec3(.018, .046, .062) + vec3(.012, .03, .04) * b.z * (1. + n.y) + wide * vec3(.10, .13, .10) * (.3 + b.z), b.a);
+  c += vec3(.030, .062, .075) * exp(-max(0., p.y) * .9) * (.6 + .7 * fbm(vec2(p.x * .3 + time * .03, p.y))) + wide * vec3(.12, .13, .10);
+  vec4 a = texture(near, uv); n = a.xy * 2. - 1.; vec3 side = lamp(uv + n * .30 * (1. / span), 1.), leaf = mix(vec3(.030, .055, .035), vec3(.20, .33, .10), a.z);
+  vec3 lit = leaf * (vec3(.09, .15, .21) * (.30 + .70 * max(0., n.y * .8 + n.x * .3 + .2)) + side * 1.15 + here * .35 + wide * .35) + side * side * .012; c = mix(c, lit, a.a);
+  o = vec4(c, 1.);
+}`;
+const FLY = `#version 300 es
+precision highp float; layout(location = 0) in vec4 at; layout(location = 1) in vec4 tint; uniform vec2 mid, span; uniform float px; out vec2 q; out vec4 t; flat out vec2 d; flat out float m; ${CORNER}
+void main() { float size = max(.30, 7. / px) * (tint.w > 1.05 ? 3. : 1.); q = corner() * size; t = tint; m = px; d = vec2(cos(at.w), sin(at.w)); gl_Position = vec4((at.xy + q - mid) * (2. / span), 0., 1.); }`;
+const SPARK = `#version 300 es
+precision highp float; in vec2 q; in vec4 t; flat in vec2 d; flat in float m; out vec4 o;
+void main() {
+  float r = length(q), size = max(.30, 7. / m), core = max(.016, .85 / m), g = exp(-r * r * (1. / (core * core))) * 2.2 + exp(-r * (18. / (size * 3.4))) * .55 * (1. - smoothstep(size * .55, size, r)); vec3 c = t.rgb * t.a * g + vec3(1., 1., .75) * t.a * exp(-r * r * (3. / (core * core)));
+  float body = 0.; if (m > 100.) { vec2 b = vec2(dot(q, d) - .045, dot(q, vec2(-d.y, d.x))); body = 1. - smoothstep(.85, 1., length(b * vec2(17., 42.))); float head = 1. - smoothstep(.8, 1., length((b - vec2(.058, 0.)) * vec2(60., 52.))); vec3 coat = mix(vec3(.05, .035, .025), vec3(.34, .17, .07), head) + vec3(.10, .12, .10) * (1. - smoothstep(0., .55, abs(b.y * 60. - .5))) * .5; body = max(body, head); float tail = 1. - smoothstep(.6, 1., length((b + vec2(.045, 0.)) * vec2(46., 50.))); c = mix(c, coat * (.35 + t.a * .9), body); c += t.rgb * tail * (.10 + 1.5 * t.a); }
+  o = vec4(c, body);
+}`;
+const WATER = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform vec2 mid, span; uniform sampler2D scene, light; uniform float time, gain, all, eye, sunk, dip; uniform vec4 beast; uniform vec4 rings[4]; ${NOISE}
+float bump(float x, float at, float w) { float d = (x - at) * (1. / w); return exp(-d * d); }
+/** How high the crocodile stands out of the water, from snout (0) to tail (1), as a part of its length. */
+float back(float x) {
+  if (x < 0. || x > 1.) return -1.; float h = .017 * smoothstep(0., .025, x) + .012 * bump(x, .030, .016) + .012 * smoothstep(.06, .20, x) + .030 * bump(x, .212, .017) + .016 * bump(x, .262, .040) - .016 * bump(x, .335, .035);
+  h += .034 * smoothstep(.33, .52, x) * (1. - smoothstep(.60, .84, x)); float saw = abs(fract(x * 34.) - .5) * 2., crest = smoothstep(.36, .46, x) * (1. - smoothstep(.95, 1., x)); h += crest * (.004 + .012 * smoothstep(.55, .85, x)) * saw; return h - .022 * smoothstep(.80, 1., x);
+}
+void main() {
+  vec2 p = mid + (uv - .5) * span; vec3 c;
+  if (p.y > 0.) c = textureLod(scene, uv, 0.).rgb;
+  else {
+    float deep = -p.y, z = 1. / (.18 + deep * .30); vec2 w = vec2(p.x * (.5 + z * .22), z * 5.); float a = noise(w * vec2(1.6, 2.2) + vec2(time * .22, time * .55)) - .5, b = noise(w * vec2(3.7, 5.) - vec2(time * .31, time * .4)) - .5, amp = .05 + deep * .085, slope = a * .75 + b * .4, ring = 0.;
+    for (int i = 0; i < 4; i++) { vec4 r = rings[i]; if (r.w <= 0.) continue; vec2 e = (p - r.xy) * vec2(1., 2.6); float d = length(e) - r.z; ring += sin(d * 9.) * exp(-d * d * 3.) * r.w; }
+    slope += ring * .8; vec2 q = vec2(p.x + slope * amp * .55, deep * 1.02 + slope * amp * 1.5); c = vec3(0.); float sum = 0.;
+    for (int i = 0; i < 5; i++) { float k = float(i) - 2., g = exp(-k * k * .3); vec2 u = (vec2(q.x + k * slope * .02, max(.02, q.y + k * amp * .42)) - mid) * (1. / span) + .5; c += textureLod(scene, clamp(u, .002, .998), 0.).rgb * g; sum += g; }
+    float look = mix(.86, .42, smoothstep(0., 5.5, deep)); c *= look * (1. / sum) * vec3(.86, .98, 1.02); c += vec3(.004, .012, .018) + vec3(.05, .09, .10) * smoothstep(.22, .5, a + b) * .10 + textureLod(light, vec2(uv.x, clamp((-p.y - mid.y) * (1. / span.y) + .5, 0., 1.)), 5.).rgb * gain * .012;
+    c += vec3(.03, .07, .08) * exp(-deep * 9.);
+  }
+  vec2 k = (p - beast.xy) * (1. / beast.z); k.x = k.x * beast.w + .5; if (abs(k.x - .5) < .56 && abs(k.y) < .12) {
+    float px = span.x * (1. / beast.z) * fwidth(uv.x), h = back(k.x) - sunk * .085, wob = (noise(vec2(k.x * 26., time * .9)) - .5) * .006, y = k.y;
+    if (y >= 0. && h > 0.) {
+      float in1 = 1. - smoothstep(h - px, h + px, y), top = (h - y), skin = noise(vec2(k.x * 150., y * 260.)) * .6 + noise(vec2(k.x * 60., y * 120.)) * .4; vec3 green = vec3(.80, 1., .42);
+      vec3 b = vec3(.004, .008, .010) + green * all * (exp(-top * 260.) * .55 + exp(-top * 60.) * .22 * skin + .030 * skin); vec2 e = (vec2(k.x, y) - vec2(.211, .041)) * vec2(.8, 1.); float ball = 1. - smoothstep(.0086, .0100, length(e));
+      vec3 iris = mix(vec3(.75, .30, .04), vec3(1., .72, .20), 1. - smoothstep(.0, .006, length(e - vec2(-.001, .0015)))) * (.20 + all * 1.3); iris *= smoothstep(.0008, .0021, abs(e.x + .0012)); iris += vec3(1.) * (1. - smoothstep(.0009, .0018, length(e - vec2(-.0028, .0028)))) * (.2 + all); float lid = smoothstep(0., .0022, e.y + .0085 - (1. - eye) * .0175); b = mix(b, iris, ball * lid * step(.01, eye)); c = mix(c, b, in1);
+    } else if (y < 0.) { float hr = back(k.x + wob) - sunk * .085; float in2 = hr > 0. ? 1. - smoothstep(hr * .9 - .003, hr * .9 + .004, -y + wob) : 0.; c = mix(c, vec3(.004, .009, .011) + vec3(.8, 1., .42) * all * .05 * smoothstep(.4, 1., -y * (1. / max(hr, .001))), in2 * .72); if (h > 0. || back(k.x) > 0.) c += vec3(.5, .7, .35) * (.02 + all * .30) * exp(-pow((y + .0015) * 900. * .7, 2.)) * smoothstep(-.02, .01, h) * (1. - sunk); }
+  }
+  vec2 v = uv - .5; c *= 1. - dot(v, v) * .55; c = c * (1. / (1. + max(0., max(c.r, max(c.g, c.b)) - .7) * .5)); c = pow(max(c, 0.), vec3(.4545 * 1.55)); c += (hash(uv * 913. + fract(time)) - .5) * .008; o = vec4(c * dip, 1.);
+}`;
+/** Every stroke of the trees: place, direction, length; half width (below zero for a limb), which way its clump faces, brightness. */
+function strokes(trees, seed, size, thick) {
+  const r = seeded(seed), out = [], put = (x, y, a, len, w, nx, ny, tone) => { out.push(x, y, a, len, w, 0, nx, ny, tone); };
+  const limb = (x0, y0, x1, y1, w0, w1, bend, tone) => { let px = x0, py = y0; const n = 5; for (let i = 1; i <= n; i++) { const k = i * (1 / n), s = Math.sin(k * 3.1416) * bend, x = mix(x0, x1, k) - (y1 - y0) * s, y = mix(y0, y1, k) + (x1 - x0) * s, dx = x - px, dy = y - py; put(px, py, Math.atan2(dy, dx), Math.sqrt(dx * dx + dy * dy) * 1.12, -mix(w0, w1, k), 0, 0, tone); px = x; py = y; } };
+  const leaves = (c, many, low) => { const n = Math.round(many * c.r * c.r); for (let i = 0; i < n; i++) { const k = i * (1 / n), a = r() * 6.2832, d = Math.sqrt(r()) * mix(1.12, .72, k), nx = Math.cos(a) * d, ny = Math.sin(a) * d, way = Math.atan2(ny - .25, nx) + (r() - .5) * 2.4, len = size * (.7 + r() * .6); put(c.x + nx * c.r, Math.max(low, c.y + ny * c.r * .85), way, len, len * .21, nx * .75 + (r() - .5) * .5, ny * .75 + (r() - .5) * .5, (.18 + .62 * k) * (.65 + .5 * r()) * (.75 + .25 * ny)); } };
+  for (const t of trees) {
+    const foot = 1.0 + r() * .5; for (let i = 0; i < 9; i++) { const k = (i + .5) * (2 / 9) - 1; limb(t.x + k * .12, foot * (.55 + r() * .6), t.x + k * t.wide * (.75 + r() * .35), -.25, .07 * thick, .035 * thick, (k > 0 ? 1 : -1) * (.16 + r() * .1), .30 + r() * .2); }
+    limb(t.x, foot * .7, t.x + (r() - .5) * .5, t.tall * .82, .15 * thick, .06 * thick, (r() - .5) * .08, .42); for (const c of t.clumps) { const y = Math.max(foot * .8, c.y * .55 + r() * .4); limb(t.x, y, c.x, c.y, .055 * thick, .02 * thick, (r() - .5) * .3, .36); }
+    const order = t.clumps.map(c => ({c, z: r()})).sort((a, b) => a.z - b.z); for (const {c} of order) leaves(c, 300 * thick, .15);
+  }
+  return new Float32Array(out);
+}
+function createRenderer(target) {
+  const gl = target.getContext("webgl2", {antialias: false, alpha: false, powerPreference: "high-performance"}); if (!gl) return null; const half = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float"), GAIN = half ? 1 : 3;
+  const shader = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+  function program(a, b) {
+    const p = gl.createProgram(), at = new Map(); gl.attachShader(p, shader(gl.VERTEX_SHADER, a)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, b)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || gl.getError());
+    return {p, u(name) { if (!at.has(name)) at.set(name, gl.getUniformLocation(p, name)); return at.get(name); }};
+  }
+  const stroke = program(STROKE, PAINT), glow = program(GLOW, SPREAD), scene = program(FULL, SCENE), fly = program(FLY, SPARK), water = program(FULL, WATER), empty = gl.createVertexArray();
+  const layer = (kind, soft) => { const tex = gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, tex); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, soft ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return {tex, fb, kind, w: 0, h: 0}; };
+  const size = (L, w, h) => { if (L.w === w && L.h === h) return; L.w = w; L.h = h; gl.bindTexture(gl.TEXTURE_2D, L.tex); if (L.kind) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, L.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, L.tex, 0); };
+  const near = layer(false, false), far = layer(false, false), light = layer(half, true), stage = layer(false, false), into = L => { gl.bindFramebuffer(gl.FRAMEBUFFER, L ? L.fb : null); gl.viewport(0, 0, L ? L.w : target.width, L ? L.h : target.height); };
+  const table = (parts, stride) => { const vao = gl.createVertexArray(), data = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, data); let off = 0; parts.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(i, 1); off += n * 4; }); return {vao, data, n: 0}; };
+  const nearLeaves = table([4, 4, 1], 36), farLeaves = table([4, 4, 1], 36), flies = table([4, 4], 32); let made = "", grown = null, wooded = 0; gl.bindBuffer(gl.ARRAY_BUFFER, flies.data); gl.bufferData(gl.ARRAY_BUFFER, 1200 * 32, gl.DYNAMIC_DRAW);
+  const place = p => { gl.uniform2f(p.u("mid"), S.midX, S.midY); gl.uniform2f(p.u("span"), S.cssW * (1 / S.scale), S.cssH * (1 / S.scale)); }, use = (p, ...layers) => { gl.useProgram(p.p); place(p); layers.forEach((L, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, L.tex); }); gl.activeTexture(gl.TEXTURE0); };
+  const fill = (T, list) => { T.n = Math.round(list.length * (1 / 9)); gl.bindBuffer(gl.ARRAY_BUFFER, T.data); gl.bufferData(gl.ARRAY_BUFFER, list, gl.STATIC_DRAW); };
+  function paint() {
+    if (grown !== S.bank.trees) { grown = S.bank.trees; made = ""; fill(nearLeaves, strokes(grown, "leaves", .21, 1)); wooded = 0; }
+    const need = Math.max(S.bank.half, S.cssW * .5 * (1 / shoreScale())); if (need > wooded) { wooded = need; made = ""; fill(farLeaves, strokes(woods(need), "far", .20, .55)); }
+    const w = Math.min(2048, target.width), h = Math.round(target.height * w * (1 / target.width)), key = [w, h, S.midX, S.midY, S.scale].join(); if (key === made) return; made = key;
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(.5, .5, .2, 0);
+    for (const [L, T, by] of [[near, nearLeaves, 1], [far, farLeaves, .5]]) { size(L, Math.round(w * by), Math.round(h * by)); into(L); gl.clear(gl.COLOR_BUFFER_BIT); use(stroke); gl.bindVertexArray(T.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, T.n); }
+  }
+  return {
+    resize(w, h, dpr) { const a = Math.max(1, Math.round(w * dpr)), b = Math.max(1, Math.round(h * dpr)); if (target.width !== a || target.height !== b) { target.width = a; target.height = b; } },
+    draw(data, n) {
+      if (gl.isContextLost()) return; paint(); const px = S.scale * S.dpr;
+      size(light, Math.max(32, Math.round(target.width * .125)), Math.max(32, Math.round(target.height * .125))); into(light); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); use(glow); gl.uniform1f(glow.u("big"), 1); gl.uniform1f(glow.u("gain"), .72 * (1 / GAIN));
+      gl.bindVertexArray(flies.vao); gl.bindBuffer(gl.ARRAY_BUFFER, flies.data); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * 8); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n); gl.bindTexture(gl.TEXTURE_2D, light.tex); gl.generateMipmap(gl.TEXTURE_2D);
+      size(stage, target.width, target.height); into(stage); gl.disable(gl.BLEND); use(scene, near, far, light); gl.uniform1i(scene.u("near"), 0); gl.uniform1i(scene.u("far"), 1); gl.uniform1i(scene.u("light"), 2); gl.uniform1f(scene.u("gain"), GAIN); gl.uniform1f(scene.u("time"), S.clock); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use(fly); gl.uniform1f(fly.u("px"), px); gl.bindVertexArray(flies.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
+      gl.disable(gl.BLEND); into(null); use(water, stage, light); gl.uniform1i(water.u("scene"), 0); gl.uniform1i(water.u("light"), 1); gl.uniform1f(water.u("gain"), GAIN); gl.uniform1f(water.u("time"), S.clock); gl.uniform1f(water.u("all"), S.glow); gl.uniform1f(water.u("eye"), S.eye); gl.uniform1f(water.u("sunk"), Math.max(S.sunk, .52 * (1 - S.rise))); gl.uniform1f(water.u("dip"), 1 - S.dip);
+      const b = beast(); gl.uniform4f(water.u("beast"), b.x, b.y, b.long, 1); gl.uniform4fv(water.u("rings"), rings()); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+  };
+}
+/** Trees behind the bank. They carry no fireflies. */
+function woods(half) { const r = seeded("woods"), list = []; for (let x = -half * 1.3; x < half * 1.3; x += 1.0 + r() * .8) { const tall = 2.2 + r() * 2.6, clumps = []; for (let k = 0; k < 7; k++) clumps.push({x: x + (r() - .5) * 2, y: .3 + tall * r(), r: .6 + r() * .5}); list.push({x, tall, wide: .8, clumps}); } return list; }
+let R = null; const drawable = () => { try { R = params.get("webgl") === "0" ? null : createRenderer(canvas); } catch (err) { console.warn(String(err)); R = null; } };
+const wide = () => S.cssW > S.cssH, shoreScale = () => Math.min(S.cssW * (.5 / S.bank.half), S.cssH * (1 - SHORE) * (1 / 9.2));
+/** Where the crocodile lies. The window decides how long it looks and how far down it is. */
+function beast() { const k = 1 / shoreScale(), long = wide() ? Math.min(S.cssW * .40, 560) : S.cssW * .80; return {x: S.cssW * (wide() ? .16 : .02) * k, y: -S.cssH * SHORE * (wide() ? .30 : .27) * k, long: long * k}; }
+const ringData = new Float32Array(16); function rings() { ringData.fill(0); S.lamps.slice(-4).forEach((l, i) => { const t = S.clock - l.at, k = i * 4; if (!l.wet || t > 3) return; ringData[k] = l.x; ringData[k + 1] = l.y; ringData[k + 2] = t * 2.2; ringData[k + 3] = (1 - t * (1 / 3)) * .9; }); return ringData; }
+
+/** How bright a flash is some time after it began: up in a twelfth of a second, then a soft fall. */
+const flash = t => (t < .085 ? Math.sin(t * 18.48) : Math.exp((.085 - t) * (reduced ? 2.6 : 4.6))) * (reduced ? .55 : 1);
+const data = new Float32Array(1200 * 8);
+function draw() {
+  const B = S.bank; if (!B || !R || S.lost) return; let sum = 0, k = 0;
+  for (let i = 0; i < B.n; i++) { const f = B.since[i] < 4 ? flash(B.since[i]) : 0, dim = .45 + .55 * (i * .618 % 1); sum += f; data[k] = B.x[i]; data[k + 1] = B.y[i]; data[k + 2] = .68; data[k + 3] = i * 2.4 % 6.28; data[k + 4] = .72; data[k + 5] = 1; data[k + 6] = .20; data[k + 7] = f * (i === S.follow ? 1.2 : dim); k += 8; }
+  S.glow = sum * (1 / B.n); let n = B.n;
+  for (const l of S.lamps) { const t = S.clock - l.at; if (l.wet || t > 1.6) continue; const f = t < .06 ? t * 16.7 : Math.exp((.06 - t) * 3.4); data[k] = l.x; data[k + 1] = l.y; data[k + 2] = 4.6; data[k + 3] = 0; data[k + 4] = 1; data[k + 5] = .62; data[k + 6] = .24; data[k + 7] = f * (reduced ? 1.1 : 2.4); k += 8; n++; }
+  R.draw(data, n); dial();
+}
+
+// ---- the loop ----------------------------------------------------------------------------------------------------------------
+let raf = 0, last = 0, acc = 0, ema = 16.7, floor = 16.7, slow = 0, fast = 0, holdUp = 0;
+const dprFor = () => Math.min(window.devicePixelRatio || 1, 2) * [1, .8, .65, .5][S.quality];
+function adapt(ms) {
+  if (ms > 250) return;                                  // a stall, not a measure
+  ema += (ms - ema) * .08; floor = Math.min(floor + .002, Math.max(6, ms)); const target = Math.max(floor * 1.5, 20);
+  if (ema > target + 2) { if (++slow > 40 && S.quality < 3) { S.quality++; slow = 0; holdUp = 240; sharpen(); } } else slow = 0;
+  if (holdUp > 0) holdUp--; else if (ema < floor * 1.2 + 1.5 && S.quality > 0) { if (++fast > 600) { S.quality--; fast = 0; holdUp = 1200; sharpen(); } } else fast = 0;
+}
+function sharpen() { S.dpr = dprFor(); if (R) R.resize(S.cssW, S.cssH, S.dpr); }
+function frame(now) {
+  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .25); last = now; S.frames++; if (!S.paused) adapt(ms);
+  if (travel) moveView(dt); if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !travel) return;
+  if (!S.paused) { acc += dt; let n = 0; while (acc >= STEP && n < 16) { S.bank.step(); acc -= STEP; n++; S.clock += STEP; watchOne(); sound.hear(); } if (acc >= STEP) acc = 0; notice(n * STEP); }
+  draw();
+}
+function play() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
+function stop() { cancelAnimationFrame(raf); raf = 0; }
+function wake() { S.awake = 30; }
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); sound.suspend(); } else if (!S.lost && R) { play(); sound.resume(); } });
+
+// ---- words -------------------------------------------------------------------------------------------------------------------
+const live = $("live"); let sayAt = 0, later = 0;
+/** Answers to the visitor are read out at once. The page's own remarks (`aside`) wait their turn. */
+function say(text, aside = false) { const now = performance.now(); clearTimeout(later); if (aside && now - sayAt < 2500) { later = setTimeout(() => say(text), 2500 - now + sayAt); return; } sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+const PRESS = "Press Play to let the night go on.", hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"), sub = $("sub"); let hintTimer = 0;
+function setHint(a, b = "", keep = 0) { h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
+function tally() { const now = `${Math.round(S.bank.share * S.bank.n)} of ${S.bank.n} on one beat`; if (now !== S.shown) { S.shown = now; sub.textContent = now; } }
+/** What the page says about the beat is measured from the clocks. */
+function notice(dt) {
+  const B = S.bank; if ((S.countAt -= dt) <= 0) { S.countAt = .5; tally(); }
+  S.good = B.together > .9 ? S.good + dt : 0; S.rise = ease(S.rise, S.seen && !S.sinkAt ? 1 : 0, dt * .4); S.eye = ease(S.eye, S.rise > .8 ? 1 : 0, dt * 1.6); S.sunk = ease(S.sunk, S.sinkAt ? 1 : 0, dt * .45); if (S.sinkAt && S.clock > S.sinkAt + 14) S.sinkAt = 0;
+  if (S.follow >= 0 || travel) return;
+  if (S.good > 2.2 && S.told !== "all" && S.told !== "seen") { S.told = "all"; setHint("They keep one beat.", "Now there is light enough to see by."); say("They keep one beat. Now there is light enough to see by.", true); S.seen = S.clock; sound.all(); }
+  else if (S.told === "all" && S.clock > S.seen + 4.5) { S.told = "seen"; setHint("It was there all along.", "", 8000); say("There is a crocodile in the water. It was there all along.", true); }
+  else if (S.told === "tap" && B.share > .55) { S.told = "half"; setHint("More than half are with you.", "Keep the beat."); say("More than half are with you. Keep the beat.", true); }
+  else if ((S.told === "tap" || S.told === "half") && !S.idle && S.clock - S.lampAt > 6) { S.idle = true; setHint("Tap the trees.", "About once a second."); }
+  else if (S.told === "seen" && B.together < .6) { S.told = "tap"; S.seen = 0; S.idle = true; setHint("They are losing the beat.", "Show it to them again.", 7000); say("They are losing the beat. Show it to them again.", true); }
+}
+
+// ---- what you can do ---------------------------------------------------------------------------------------------------------
+const toBank = (px, py) => [S.midX + (px - S.cssW * .5) * (1 / S.scale), S.midY - (py - S.cssH * .5) * (1 / S.scale)];
+function stuck() { if (S.lost || travel) return true; if (S.paused) { setHint("The night stands still.", PRESS, 4000); say("Paused. " + PRESS); return true; } return false; }
+const ripple = (x, y) => { S.lamps.push({x, y, wet: true, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); };
+/** Shows the lamp once, at a place in the trees. Never more than five times in three seconds: with the flashes that keeps the window below three a second. */
+function shine(x, y) {
+  if (stuck() || S.clock - S.lampAt < .6 || performance.now() - S.lampWall < 600) return; S.lampWall = performance.now(); const gap = S.clock - S.lampAt; S.lampAt = S.clock; S.idle = false; S.lamps.push({x, y, wet: false, at: S.clock}); if (S.lamps.length > 8) S.lamps.shift(); if (S.follow >= 0) S.dots.push({c: S.bank.clock[S.follow], at: S.clock, lamp: true}); const near = S.bank.lamp(x, y); sound.lamp(); wake(); if (S.follow >= 0) return;
+  S.gaps = gap < 3 ? [...S.gaps.slice(-2), gap] : []; const pace = S.gaps.length > 2 ? S.gaps.reduce((s, q) => s + q, 0) * (1 / 3) : 0;
+  if (near < 5 && S.told !== "all" && S.told !== "seen") { setHint("Too far from them.", "Tap a tree."); say("Too far from them. Tap a tree."); }
+  else if (S.told === "") { S.told = "tap"; setHint("They answered.", "Again, about once a second."); say("They answered. Again, about once a second."); }
+  else if ((S.told === "tap" || S.told === "half") && pace) { if (pace < .8) setHint("A little slower.", "About once a second."); else if (pace > 1.45) setHint("A little faster.", "About once a second."); else if (S.told === "tap") setHint("That is the beat.", "Keep going."); }
+}
+canvas.addEventListener("pointerdown", e => {
+  if (!e.isPrimary || e.button > 0 || travel) return; const [x, y] = toBank(e.offsetX, e.offsetY), b = beast();
+  if (S.follow < 0 && S.eye > .5 && !S.sinkAt && Math.abs(x - b.x) < b.long * .5 && Math.abs(y - b.y - b.long * .02) < Math.max(b.long * .07, 24 * (1 / S.scale))) { if (stuck()) return; S.sinkAt = S.clock; S.told = "seen"; ripple(b.x - b.long * .2, b.y); sound.sink(); setHint("It has gone under.", "", 4000); say("The crocodile has gone under."); return; }
+  if (y < 0 && !S.paused && !S.lost) ripple(x, y); shine(x, Math.max(.6, Math.abs(y)));
+});
+function shineNext() { if (S.follow >= 0) { shine(S.midX + .4, S.midY); return; } const n = S.bank.trees.length; if (!S.picked) S.tree = (S.tree + (n > 3 && n % 2 ? 2 : 1)) % n; const t = S.bank.trees[S.tree]; shine(t.x, t.tall * .62); }
+$("lamp").addEventListener("click", () => { S.picked = false; shineNext(); });
+canvas.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || S.lost) return; const k = e.key.toLowerCase(), once = !e.repeat, n = S.bank.trees.length; let used = true;
+  if (k === "enter") { if (once) shineNext(); } else if ((k === "arrowleft" || k === "arrowright") && S.follow < 0) { S.picked = true; S.tree = (S.tree + (k === "arrowleft" ? n - 1 : 1)) % n; say(`Tree ${S.tree + 1} of ${n}.`); } else if (k === "f") { if (once) followOne(); } else if (k === " ") { if (once) setPaused(!S.paused); } else used = false;
+  if (used) e.preventDefault();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.follow >= 0 && !sheet.open) { e.preventDefault(); leaveOne(false); } });
+const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
+function setPaused(p) { S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p); wake(); }
+pauseBtn.addEventListener("click", () => setPaused(!S.paused));
+$("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; if (S.follow >= 0 || travel) { S.follow = -1; S.dots = []; followBtn.textContent = "Follow one"; dipTo(begin); } else begin(); say("Started again. Each firefly keeps its own beat."); });
+const sheet = $("sheet"); $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+const soundBtn = $("sound");
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
+
+// ---- one firefly: a closer view, with its clock drawn round it -------------------------------------------------------------------
+const ring = $("ring"), pen = ring.getContext("2d"), followBtn = $("follow"); let travel = "", goingTo = null;
+/** The view changes in the dark: the picture dips, moves, and comes back. */
+function moveView(dt) { S.dip = ease(S.dip, travel === "out" ? 1 : 0, dt * 3.4); if (travel === "out" && S.dip >= 1) { const go = goingTo; goingTo = null; if (go) go(); travel = "in"; } else if (travel === "in" && S.dip <= 0) travel = ""; }
+function dipTo(go) { if (reduced) { go(); wake(); return; } goingTo = go; travel = "out"; wake(); }
+function pickOne() { const B = S.bank; let best = 0, score = -1e9; for (let i = 0; i < B.n; i++) { const t = B.trees[B.tree[i]], q = B.links[i] - Math.abs(t.x) * .8 - Math.abs(B.y[i] - t.tall * .7) * 2 - Math.abs(B.x[i] - t.x) * 2 + (i * .618 % 1) * 3; if (q > score) { score = q; best = i; } } return best; }
+function followOne() {
+  if (S.lost || travel) return; if (S.follow >= 0) { leaveOne(false); return; }
+  S.follow = pickOne(); S.dots = []; followBtn.textContent = "Back"; hint.classList.add("quiet"); dipTo(() => { aim(); setHint("It flashes at the top.", "Each dot is a flash it saw."); }); say("One firefly, close up. It flashes when its clock comes round to the top. Each flash it sees moves its clock a little toward it. Escape goes back.");
+}
+function leaveOne(now) { S.follow = -1; S.dots = []; followBtn.textContent = "Follow one"; if (now) { goingTo = null; if (reduced) travel = ""; else { S.dip = 1; travel = "in"; } aim(); return; } dipTo(() => { aim(); if (S.told === "") setHint("Tap a tree. They answer."); else if (S.bank.together > .9) setHint("They keep one beat.", "", 5000); else setHint("Tap the trees.", "About once a second."); }); say("Back to the river."); }
+followBtn.addEventListener("click", followOne);
+function watchOne() { if (S.follow < 0) return; const B = S.bank; for (const i of B.lit) for (let k = B.start[i]; k < B.start[i + 1]; k++) if (B.watch[k] === S.follow) S.dots.push({c: B.clock[S.follow], at: S.clock, lamp: false}); while (S.dots.length && S.clock - S.dots[0].at > 3) S.dots.shift(); }
+function dial() {
+  const on = S.follow >= 0 && travel !== "out"; ring.hidden = !on; if (!on) return; const B = S.bank, i = S.follow, w = 200, d = Math.min(2, window.devicePixelRatio || 1), x = (B.x[i] - S.midX) * S.scale + S.cssW * .5, y = S.cssH * .5 - (B.y[i] - S.midY) * S.scale;
+  if (ring.width !== Math.round(w * d)) { ring.width = Math.round(w * d); ring.height = ring.width; } ring.style.transform = `translate(${x - w * .5}px, ${y - w * .5}px)`; ring.style.opacity = String(1 - S.dip); pen.setTransform(d, 0, 0, d, 0, 0); pen.clearRect(0, 0, w, w); pen.lineCap = "round"; const r = 74, m = w * .5, spot = (c, q) => [m + Math.sin(c * 6.2832) * q, m - Math.cos(c * 6.2832) * q];
+  pen.strokeStyle = "rgba(4, 14, 18, .6)"; pen.lineWidth = 10; pen.beginPath(); pen.arc(m, m, r, 0, 6.2832); pen.stroke(); pen.strokeStyle = "rgba(236, 255, 214, .5)"; pen.lineWidth = 2; pen.beginPath(); pen.arc(m, m, r, 0, 6.2832); pen.stroke();
+  const c = B.clock[i]; pen.strokeStyle = "#dfff8a"; pen.lineWidth = 5; pen.beginPath(); pen.arc(m, m, r, -1.5708, -1.5708 + c * 6.2832); pen.stroke(); pen.fillStyle = "#f4ffd6"; pen.beginPath(); pen.moveTo(m, m - r + 9); pen.lineTo(m - 6, m - r + 20); pen.lineTo(m + 6, m - r + 20); pen.fill();
+  for (const q of S.dots) { const age = S.clock - q.at, [a, b] = spot(q.c, r + (q.lamp ? 17 : 13)); pen.globalAlpha = clamp(1 - age * .34, 0, 1); pen.fillStyle = q.lamp ? "#ffb45a" : "#dfff8a"; pen.beginPath(); pen.arc(a, b, q.lamp ? 5.5 : 3.4, 0, 6.2832); pen.fill(); } pen.globalAlpha = 1;
+  const [a, b] = spot(c, r); pen.fillStyle = "#fff"; pen.beginPath(); pen.arc(a, b, 7, 0, 6.2832); pen.fill();
+}
+
+// ---- sound: night insects, and a soft note for each tree that flashes together ----------------------------------------------------
+const sound = (() => {
+  let ctx = null, on = false, master, wing; const heard = new Float32Array(16), rang = new Float32Array(16), NOTES = [220, 277.18, 329.63, 415.3, 440, 554.37, 659.26, 830.6];
+  function build() {
+    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); const len = ctx.sampleRate * 3, noise = ctx.createBuffer(1, len, ctx.sampleRate), d = noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const path = (type, f, q, g) => { const b = ctx.createBiquadFilter(), a = ctx.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = g; src.connect(b); b.connect(a); a.connect(master); return a; }; path("lowpass", 180, .4, .10); wing = path("bandpass", 4700, 9, .035);
+    const lfo = ctx.createOscillator(), deep = ctx.createGain(); lfo.type = "sine"; lfo.frequency.value = 13; deep.gain.value = .022; lfo.connect(deep); deep.connect(wing.gain); lfo.start(); src.start();
+  }
+  const live1 = () => ctx && on && !S.lost, tone = (f, f2, v, up, down, type = "sine") => { const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + down); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + up); g.gain.exponentialRampToValueAtTime(.0005, t + down); o.connect(g); g.connect(master); o.start(t); o.stop(t + down + .05); };
+  return {
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15); },
+    suspend() { if (ctx) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (ctx && on) master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); },
+    hear() { if (!live1()) return; const B = S.bank, n = B.trees.length; for (let q = 0; q < n; q++) heard[q] *= .86; for (const i of B.lit) heard[B.tree[i]]++; for (let q = 0; q < n; q++) { const part = heard[q] * n * (1 / B.n); if (part > .16 && S.clock - rang[q] > .6) { rang[q] = S.clock; const f = NOTES[q % 8]; tone(f, f * .998, Math.min(.16, part * .22), .012, 1.1); tone(f * 2.01, f * 2, Math.min(.05, part * .07), .008, .5); } } },
+    clear() { rang.fill(-9); heard.fill(0); }, lamp() { if (live1()) tone(620, 300, .06, .006, .12, "triangle"); }, sink() { if (live1()) tone(90, 46, .4, .08, 1.1); }, all() { if (live1()) { tone(110, 110, .22, .5, 4); tone(164.8, 164.8, .12, .7, 4); } }
+  };
+})();
+
+// ---- starting ----------------------------------------------------------------------------------------------------------------
+const halfFor = () => clamp(S.cssW * (1 / (S.cssH * (1 - SHORE))) * 5.1, 5.2, 16);
+/** Points the view at the river, or close to the followed firefly. */
+function aim() { const B = S.bank; if (S.follow >= 0) { S.scale = clamp(S.cssW * .2, 120, 300); S.midX = B.x[S.follow]; S.midY = B.y[S.follow] - S.cssH * .08 * (1 / S.scale); } else { S.scale = shoreScale(); S.midX = 0; S.midY = S.cssH * (.5 - SHORE) * (1 / S.scale); } wake(); }
+function begin() { const half = halfFor(); S.bank = createBank({half, count: Math.round(half * 66), seed: S.seed + S.rounds}); S.idle = false; S.gaps = []; S.told = ""; S.good = 0; S.seen = 0; S.eye = 0; S.rise = 0; S.sunk = 0; S.sinkAt = 0; S.tree = 0; S.picked = false; S.countAt = 0; acc = 0; sound.clear(); aim(); tally(); setHint("Tap a tree. They answer."); }
+function resize() {
+  const r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; S.cssW = r.width; S.cssH = r.height; sharpen(); if (!S.bank) return;
+  const want = halfFor(); if (want > S.bank.half * 1.35 || want < S.bank.half * .74) { if (S.follow >= 0 || travel) leaveOne(true); S.rounds++; begin(); say("The window changed shape, so this is a new stretch of river."); } else if (travel !== "out") aim(); if (!S.lost) draw();
+}
+function onShow(yes) { $("nogl").hidden = yes; canvas.hidden = !yes; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = !yes; if (!yes) ring.hidden = true; }
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; stop(); sound.suspend(); canvas.style.opacity = "0"; ring.hidden = true; if (S.bank) { setHint("The picture went away.", "It comes back when your device returns it."); say("The picture went away. It comes back when your device returns it."); } });
+canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); if (!S.bank) setUp(); else { resize(); setHint("The night is back.", "", 5000); say("The picture is back."); } if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the fireflies again.</p></div>"; onShow(false); } });
+function setUp() { resize(); if (reduced) setPaused(true); begin(); draw(); new ResizeObserver(resize).observe(canvas); }
+function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); }
+boot();
+</script>
+</body>
+</html>

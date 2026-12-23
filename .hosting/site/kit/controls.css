@@ -1,0 +1,53 @@
+/* Buttons, a segmented choice and a slider, on native elements. Needs only the colour roles. */
+@layer kit {
+  .button {
+    display: inline-flex; align-items: center; gap: .55em; min-block-size: 2.75rem; padding: .5em 1.15em;
+    border: 1px solid var(--stroke); border-radius: 999px; background: var(--paper); color: var(--ink);
+    font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+    transition: background-color .18s, border-color .18s, color .18s;
+    &:hover { border-color: var(--ink); background: var(--soft) }
+    &:active { background: var(--wash) }
+    &.primary { background: var(--ink); border-color: var(--ink); color: var(--paper) }
+    &.primary:hover { background: color-mix(in oklab, var(--ink) 82%, var(--link)) }
+    &[hidden] { display: none }
+    &.round { inline-size: 2.75rem; padding: 0; justify-content: center }
+    &.bare { border-color: transparent; background: transparent }
+    &.bare:hover { background: var(--soft) }
+    & svg { inline-size: 1.15em; block-size: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  }
+  /* <fieldset class="segments"><legend>…<label><input type="radio"> */
+  .segments {
+    display: inline-flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 3px; border: 1px solid var(--line);
+    border-radius: 12px; background: var(--soft); min-inline-size: 0;
+    & legend { float: left; padding: 0 .8em; align-self: center; color: var(--muted) }
+    & label {
+      position: relative; display: grid; place-items: center; min-block-size: 2.5rem; padding: 0 1em;
+      border: 1px solid transparent; border-radius: 9px; color: var(--muted); cursor: pointer;
+      transition: background-color .18s, color .18s;
+    }
+    & label:hover { color: var(--ink) }
+    & label:has(:checked) { background: var(--paper); border-color: var(--stroke); color: var(--ink); font-weight: 600 }
+    & label:focus-within { outline: 2px solid var(--link); outline-offset: 2px }
+    & input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0 }
+  }
+  /* <label class="slider">Name <output>…</output><input type="range"></label> */
+  .slider {
+    display: grid; grid-template-columns: 1fr auto; gap: 0 1em; color: var(--ink);
+    & output { color: var(--muted); font-variant-numeric: tabular-nums }
+    & input {
+      --at: 50%;
+      grid-column: 1 / -1; appearance: none; inline-size: 100%; block-size: 1.9rem; margin: 0; background: none; cursor: pointer;
+      &::-webkit-slider-runnable-track { block-size: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--at), var(--stroke) 0) }
+      &::-moz-range-track { block-size: 3px; border-radius: 2px; background: var(--stroke) }
+      &::-moz-range-progress { block-size: 3px; border-radius: 2px; background: var(--accent) }
+      &::-webkit-slider-thumb { appearance: none; inline-size: 11px; block-size: 24px; margin-block-start: -10.5px; border-radius: 4px; background: var(--ink); box-shadow: 0 0 0 3px var(--paper) }
+      &::-moz-range-thumb { inline-size: 11px; block-size: 24px; border: 0; border-radius: 4px; background: var(--ink); box-shadow: 0 0 0 3px var(--paper) }
+    }
+  }
+  .field {
+    inline-size: 100%; box-sizing: border-box; min-block-size: 3.25rem; padding: .3em 0; border: 0; border-block-end: 2px solid var(--stroke);
+    background: none; color: var(--ink); font: inherit;
+    &:hover, &:focus { border-color: var(--accent) }
+    &:focus-visible { outline: 2px solid var(--link); outline-offset: 6px }
+  }
+}

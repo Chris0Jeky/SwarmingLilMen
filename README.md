@@ -317,10 +317,20 @@ effects see [`docs/PARAMETER_GUIDE.md`](docs/PARAMETER_GUIDE.md).
 
 For quick prototyping, demonstrations, and learning, we provide standalone browser-based implementations:
 
-The eight studies are independent browser implementations. Native foundations cover boids,
+These studies are independent browser implementations. Native foundations cover boids,
 Vicsek, bounded ant foraging, the global/noiseless Firefly subset and periodic Gray–Scott fields;
-shared names do not imply matching controls or trajectories. Avalanche Lab, Ecogenesis and Particle
-Swarm Optimization remain browser-only. See the [integration map](docs/SIMULATION_CATALOG.md).
+shared names do not imply matching controls or trajectories. Avalanche Lab, Ecogenesis, Particle
+Swarm Optimization, Crossing crowds and Phantom jam remain browser-only. See the [integration map](docs/SIMULATION_CATALOG.md).
+
+### [Fireflies](js-demos/fireflies/)
+
+Hundreds of fireflies in the trees along a dark river, each on its own beat. Show them one with a lamp and they keep
+it. The clocks nudge each other after Winfree (1967).
+
+### [Rose window](js-demos/rose-window/)
+
+A dark chapel with a round window. Pour light in and the Abelian sandpile rule (Bak, Tang and Wiesenfeld, 1987) draws a
+rose. Break it, and the same grains in shuffled order make the same window again.
 
 ### [Firefly Synchrony](js-demos/firefly-synchrony/)
 
@@ -346,34 +356,34 @@ relaxation work and explicit unfinished-event state rather than treating topplin
 Synthetic ecology with inherited controllers, resources, disease, reproduction and lineage
 clustering. Legacy configuration names do not implement this browser model's lifecycle.
 
-### [Boids Basic Demo](js-demos/boids-basic/)
-A beautiful, interactive implementation of Reynolds' Boids algorithm:
-- ✨ Real-time parameter adjustment with sliders
-- 🎨 Motion trails and debug visualization
-- 🎯 Multiple behavioral presets (chaotic, tight flocks, flowing)
-- 🖱️ Click to spawn boids interactively
+### [Crossing crowds](js-demos/crossing-crowds/)
 
-### [Self-Propelled Particles (Vicsek Model)](js-demos/self-propelled-particles/)
-An interactive demonstration of phase transitions in active matter:
-- 🔬 Watch order-disorder phase transitions in real-time
-- 📊 Live order parameter tracking (measure of collective alignment)
-- 🎨 Multiple visualization modes (arrows, trails, density heatmap)
-- 🎓 Educational tool for statistical mechanics
+Two crowds walk through each other and form lanes by themselves, in a corridor, at a crossroads,
+through a doorway and round a pillar.
 
-### [Ant Colony Optimization](js-demos/ant-colony-optimization/)
-Stigmergy-based pathfinding with pheromone trails (Dorigo, 1992):
-- 🐜 Click to place food, drag to draw walls/obstacles
-- 💫 Watch pheromone trails form, evaporate, and converge to optimal paths
-- 🧪 Experiment with evaporation rate, deposit amount, exploration
-- 🏆 See emergent optimization through positive feedback loops
+### [Phantom jam](js-demos/phantom-jam/)
 
-### [Particle Swarm Optimization](js-demos/particle-swarm-optimization/)
-Global optimization using velocity-based swarm search (Kennedy, Eberhart & Shi, 1995):
-- 🎯 Five benchmark functions with beautiful fitness landscape visualization
-- 🌊 Watch particles surf the optimization surface with momentum
-- ⚡ Adjust inertia weight, cognitive/social coefficients in real-time
-- 📈 Track convergence progress and global best solution
-- 🧬 Demonstrates continuous optimization (vs ACO's discrete paths)
+Cars on a ring road. One car too many, and a jam appears by itself and rolls backwards.
+
+### [Starlings](js-demos/boids-basic/)
+A flock over a lake at dusk, held together by Reynolds' three rules. Take a rule away and see what it was for,
+then ride along with one bird and see the seven it copies.
+
+### [Marching locusts](js-demos/self-propelled-particles/)
+A few locusts wander on desert sand, each its own way. Add more until they set off one way, though none of them
+leads. The rule is Vicsek's (1995), the question from Buhl and others (2006).
+
+### [Night market](js-demos/ant-colony-optimization/)
+An ant colony that finds its way by scent. Draw a wall across the trail, watch the ants find a way round,
+then lift it and see most of them keep to the long way.
+
+### [Under the fog](js-demos/particle-swarm-optimization/)
+Particle swarm optimisation as a search for the lowest valley of a country hidden in fog. Look for it
+yourself with eight lanterns, then send 30 searchers.
+
+### [Night roads](js-demos/night-roads/)
+Tap to light a town in a dark country and watch a road grow to it. Then see who built it: a slime mould model
+after Jones (2010).
 
 **Quick start:**
 ```bash
@@ -427,10 +437,15 @@ SwarmingLilMen/
 │   ├── boids-basic/        # Interactive boids simulation
 │   ├── self-propelled-particles/  # Vicsek model (phase transitions)
 │   ├── ant-colony-optimization/   # ACO pathfinding (stigmergy)
+│   ├── fireflies/         # Fireflies that find one beat (browser-only)
 │   ├── firefly-synchrony/  # Phase-coupled oscillators
 │   ├── turing-morphogenesis/ # Independent Gray–Scott demo; periodic native subset available
+│   ├── rose-window/       # The sandpile rule as stained glass (browser-only)
 │   ├── avalanche-lab/     # Integer sandpiles (browser-only)
 │   ├── ecogenesis/        # Synthetic ecology (browser-only)
+│   ├── crossing-crowds/   # Two crowds forming lanes (browser-only)
+│   ├── phantom-jam/       # Traffic jams on a ring road (browser-only)
+│   ├── night-roads/       # Slime mould roads between towns (browser-only)
 │   └── particle-swarm-optimization/ # PSO (continuous optimization)
 ├── docs/                  # Live guides, roadmap vision, and dated archive
 │   ├── CONFIGURATION_COOKBOOK.md

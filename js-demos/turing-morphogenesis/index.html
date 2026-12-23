@@ -297,6 +297,7 @@
     }
 
     main.stage {
+      container-type: size;
       position: relative;
       overflow: hidden;
       border: 1px solid var(--line);
@@ -305,9 +306,14 @@
       box-shadow: var(--shadow);
     }
 
+    /* The field keeps its own shape, so round spots look round. */
     #world {
-      width: 100%;
-      height: 100%;
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: min(100cqw, 100cqh * var(--shape, 1.5714));   /* --shape: columns over rows, set with the field */
+      height: auto;
+      touch-action: none;
       display: block;
       cursor: crosshair;
       image-rendering: pixelated;
@@ -515,7 +521,9 @@
       header { min-height: 78px; }
       .badges { display: none; }
       .left-panel { order: 2; height: auto; }
-      main.stage { order: 1; min-height: 58vh; }
+      main.stage { order: 1; padding: 88px 0 48px; container-type: normal; }
+      #world { position: static; width: min(100%, 70vh * var(--shape, 1.5714)); }
+      .subtitle { white-space: normal; }
       .right-panel { display: block; order: 3; height: auto; }
       footer { order: 4; min-height: 34px; }
     }
@@ -855,6 +863,8 @@
     let fieldB = new Float32Array(gridW * gridH);
     let nextA = new Float32Array(gridW * gridH);
     let nextB = new Float32Array(gridW * gridH);
+    ui.world.width = gridW;
+    ui.world.height = gridH;
     let imageData = worldCtx.createImageData(gridW, gridH);
     let rng = new XorShift32(24051995);
     let iteration = 0;
@@ -958,6 +968,7 @@
       nextB = new Float32Array(width * height);
       ui.world.width = width;
       ui.world.height = height;
+      ui.world.style.setProperty("--shape", width / height);
       imageData = worldCtx.createImageData(width, height);
       worldCtx.imageSmoothingEnabled = false;
       ui.gridOverlay.textContent = `${width}×${height}`;

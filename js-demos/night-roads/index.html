@@ -1,0 +1,1346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night roads: a country lit by a slime mould · SwarmingLilMen</title>
+<meta name="description" content="Tap to light a town and watch roads grow to it. A night country seen from the air, built by thousands of blind agents that follow each other's trail. Then see who built it.">
+<meta name="theme-color" content="#050914">
+<style>
+@font-face { font-family: "National Park"; src: url(../type/national-park.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url(../type/sofia-sans.woff2) format("woff2"); font-weight: 1 1000; font-display: swap }
+:root { color-scheme: dark;
+  --display: "National Park", system-ui, sans-serif; --body: "Sofia Sans", system-ui, sans-serif;
+  --night: #050914; --ink: #fff3e0; --muted: #f0dcc0; --lamp: #ffb35a; --lamp2: #ffd58a; --glass: rgba(7, 11, 24, .74); --edge: rgba(255, 190, 110, .42); --focus: #9fd8ff;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
+body { position: fixed; inset: 0 }
+canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline: none; background: var(--night) }
+a, button { -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
+canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
+.veil { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(to bottom, rgba(3, 5, 12, .62), rgba(3, 5, 12, 0) 22%),
+  linear-gradient(to top, rgba(3, 5, 12, .78), rgba(3, 5, 12, 0) 34%) }
+.back, .title, .hint, .tools, .row, .names, .note { position: absolute; z-index: 2 }
+.back { z-index: 5 !important; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 16px); color: var(--muted); font: 500 .95rem var(--body); text-decoration: none; padding: 10px 6px 10px 0; min-height: 44px; display: inline-flex; align-items: center; text-shadow: 0 1px 8px #000 }
+.back:hover { color: #fff } .back::before { content: "\2039"; margin-right: .45em; font-size: 1.3em; line-height: 1 }
+.title { top: calc(var(--safe-t) + 52px); left: calc(var(--safe-l) + 16px); margin: 0; pointer-events: none; font: 700 clamp(2rem, 7.5vw, 3.1rem) / 1 var(--display); letter-spacing: -.02em; text-shadow: 0 2px 22px rgba(0, 0, 0, .85), 0 0 36px rgba(255, 150, 60, .28) }
+.title small { display: block; margin-top: .5rem; font: 450 clamp(.95rem, 3.4vw, 1.1rem) / 1.3 var(--body); letter-spacing: 0; color: var(--muted); text-shadow: 0 1px 10px #000 }
+.tools { top: calc(var(--safe-t) + 10px); right: calc(var(--safe-r) + 12px); display: flex; gap: 8px }
+.round { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); display: grid; place-items: center; padding: 0; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s, border-color .2s }
+.round:hover { background: rgba(30, 22, 18, .85); border-color: var(--lamp) } .round:active { transform: scale(.94) }
+.round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.round[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp2) }
+.hint { left: 0; right: 0; bottom: calc(var(--safe-b) + 84px); text-align: center; padding: 0 20px; pointer-events: none }
+.hint p { margin: 0; font: 650 clamp(1.45rem, 6vw, 2.25rem) / 1.12 var(--display); letter-spacing: -.01em; text-shadow: 0 2px 20px #000, 0 0 3px rgba(0, 0, 0, .9); transition: opacity .9s }
+.hint p + p { margin-top: .4rem; font: 450 clamp(1rem, 3.6vw, 1.2rem) / 1.3 var(--body); color: var(--muted) }
+.hint.quiet p { opacity: .0 }
+.row { left: 0; right: 0; bottom: calc(var(--safe-b) + 14px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 12px }
+.pill { min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); font: 560 1rem var(--body); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s, border-color .2s, box-shadow .4s }
+.pill:hover { border-color: var(--lamp); background: rgba(30, 22, 18, .85) } .pill:active { transform: scale(.97) }
+.pill.main { background: linear-gradient(#ffcf86, #ffab4d); color: #251305; border-color: #ffd9a0; font-weight: 680 }
+.pill.main:hover { background: linear-gradient(#ffe0a8, #ffbb66) }
+.pill[aria-pressed="true"] { border-color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp) }
+.pill.nudge { animation: nudge 2.4s ease-in-out 3 }
+@keyframes nudge { 50% { box-shadow: 0 0 0 7px rgba(255, 179, 90, .3), 0 0 26px rgba(255, 179, 90, .55) } }
+.names { inset: 0; pointer-events: none; overflow: hidden }
+.names span { position: absolute; left: 0; top: 0; padding: 1px 7px 2px; border-radius: 9px; background: rgba(6, 9, 20, .8); color: #ffe9c8; font: 560 .74rem / 1.25 var(--body); white-space: nowrap; will-change: transform }
+.names span:empty { display: none }
+.note { left: 0; right: 0; bottom: calc(var(--safe-b) + 70px); text-align: center; padding: 0 20px; font: 450 .85rem / 1.3 var(--body); color: var(--muted); text-shadow: 0 1px 8px #000; pointer-events: none }
+.cursor { position: absolute; z-index: 2; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid var(--focus); box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 22px rgba(159, 216, 255, .55); pointer-events: none }
+.cursor::before, .cursor::after { content: ""; position: absolute; background: var(--focus); left: 50%; top: 50%; transform: translate(-50%, -50%) }
+.cursor::before { width: 2px; height: 14px } .cursor::after { width: 14px; height: 2px }
+.cursor.carry { border-style: dashed } .cursor.knife { border-color: #ff7e6b; box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 22px rgba(255, 126, 107, .55) }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.gone { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; padding: 28px; text-align: center; background: radial-gradient(ellipse at 50% 40%, #1a1424, #050914 70%) }
+.gone h2 { margin: 0 0 .6rem; font: 700 clamp(1.8rem, 6vw, 2.6rem) / 1.1 var(--display) } .gone p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+dialog { width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--edge); border-radius: 18px; background: #0d1226; color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, .7) }
+dialog::backdrop { background: rgba(2, 4, 10, .72) }
+dialog .sheet { padding: 22px 22px 18px; overflow: auto; max-height: calc(100dvh - 42px) }
+dialog h2 { margin: 0 0 .6rem; font: 700 1.6rem / 1.1 var(--display) }
+dialog p { margin: 0 0 .8rem; font-size: 1.02rem; line-height: 1.5 }
+dialog h3 { margin: 1.1rem 0 .3rem; font: 650 1rem var(--display); color: var(--lamp2) }
+dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 }
+dialog .pill { margin-top: .4rem }
+.noscript { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 28px; text-align: center; background: #050914 }
+.noscript h2 { margin: 0 0 .6rem; font: 700 2rem / 1.1 var(--display) } .noscript p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+@media (min-width: 900px) { .title { left: calc(var(--safe-l) + 28px) } .back { left: calc(var(--safe-l) + 28px) } .tools { right: calc(var(--safe-r) + 24px) } .row { gap: 12px } }
+@media (max-width: 420px) { .pill { padding: 0 14px; font-size: .95rem } .row { gap: 6px } }
+@media (prefers-reduced-motion: reduce) { .pill.nudge { animation: none } .hint p { transition: none } }
+@media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
+</style>
+</head>
+<body>
+<canvas id="world" tabindex="0" role="application" aria-label="A country seen from the air at night. Arrow keys move a cursor. Enter lights or puts out a town. Hold X and move to cut a road. M picks up a town to move it."></canvas>
+<div class="veil"></div>
+<a class="back" href="../index.html">SwarmingLilMen</a>
+<h1 class="title">Night roads<small id="sub">Nobody planned these.</small></h1>
+<div class="tools">
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
+  <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
+</div>
+<div class="hint" id="hint" aria-hidden="true"><p id="hint1">Tap to light a town.</p><p id="hint2"></p></div>
+<div class="names" id="names" aria-hidden="true"></div>
+<div class="cursor" id="cursor" hidden></div>
+<div class="row">
+  <button class="pill main" id="reveal" type="button">Show who built it</button>
+  <button class="pill" id="tokyo" type="button" aria-pressed="false">Tokyo</button>
+  <button class="pill" id="how" type="button">How it works</button>
+</div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the night country cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<noscript><div class="noscript"><div><h2>Night roads</h2><p>A country seen at night from the air. You tap to light a town, and thousands of blind agents grow roads between the towns by following each other's trail. Then one button shows that it was a slime mould all along. It needs JavaScript to run.</p></div></div></noscript>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
+  <h2 id="sheetTitle">How it works</h2>
+  <p>Thousands of blind agents. Each reads the trail ahead at three points, turns toward the strongest, steps and leaves trail. Trail spreads and fades. A lit town adds trail round itself, like food, and some agents leave it facing another town. Sea and storms are walls.</p>
+  <p>Nobody told an agent about roads. They are where many agents happen to follow each other. A cut heals in 22 seconds. In the tests the towns are joined again within 30 seconds, and a new town on the same land within 20 seconds. A slow device takes longer.</p>
+  <h3>What is simplified</h3>
+  <p>The glow is paint over the same agents. Towns are placed by hand. Tokyo puts ten cities (eleven on a phone) roughly where they lie, with the bay as a wall. It is not the rail map. The rail experiment by Tero and others (below) used a different model, of flow through tubes. This one is simpler. On a graphics card the same rules run on a finer grid, so it is not step for step the version the tests run.</p>
+  <h3>Sources</h3>
+  <p class="src">Jeff Jones, "Characteristics of pattern formation and evolution in approximations of Physarum transport networks", Artificial Life 16, 127 (2010), doi 10.1162/artl.2010.16.2.16202.</p>
+  <p class="src">Tero, Takagi, Saigusa, Ito, Bebber, Fricker, Yumiki, Kobayashi and Nakagaki, "Rules for Biologically Inspired Adaptive Network Design", Science 327, 439 (2010), doi 10.1126/science.1177894.</p>
+  <button class="pill main" id="closeSheet" type="button">Close</button>
+</div></dialog>
+<script>
+"use strict";
+// MODEL START: a country at night and Jones's slime mould on it, with no drawing in it, so tests can run it on its own.
+function seeded(text) {
+  let h = 1779033703 ^ text.length;
+  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+const TICK_HZ = 30;       // model steps a second
+const CELLS = 160;        // grid cells along the short side of the picture, the "unit" below
+const MAX_TOWNS = 16;
+// Jones's rules. Lengths are cells of the CELLS grid, so a finer grid scales them by its own factor.
+const RULE = {
+  sensor: 5.4,            // how far ahead each of the three sensors reads the trail
+  angle: .5,             // the side sensors sit this far off the heading (radians)
+  turn: .5,               // and an agent turns this much toward the strongest
+  step: .8,               // cells moved each step
+  wobble: .08,            // a little random heading, so lines are not ruler straight
+  deposit: 1,             // trail each agent leaves where it is
+  spread: .45,            // share of each cell's trail swapped with its 3 by 3 neighbourhood each step
+  decay: .09,            // share of the trail that fades each step
+  food: 9,                // what a lit town adds to the trail each step at its heart
+  foodRadius: 3.2,        // and how far from its heart
+  density: .5,           // agents to a land cell
+  room: 5,                // cells from the coast over which roads fade out
+  townShare: .7,          // of those, the share that start again at a lit town
+  aim: .8,                // of those, the share that set off facing another town
+  aimNoise: .7,           // give or take this many radians
+  burst: .05,             // a new town sends out this share of all the agents, facing its neighbours
+  burstNoise: .5,         // give or take this many radians
+  recycle: .008,          // share of the agents that start again each step, which is how new towns get found
+  road: 3.2,              // trail this many times the average on land is drawn as a road
+  join: 2.2,              // and this many times counts as joined, a little lower, so a thin lane still carries a town across
+  heal: 22,               // seconds a cut takes to heal
+  cutRadius: 2.6          // cells either side of a stroke that cut
+};
+const MOST_AGENTS = 24000;
+
+// ---- the country: noise, then a coast ---------------------------------------------------------------------------
+function lattice(ix, iy, s) { let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(s, 1442695041); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+function vnoise(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = lattice(ix, iy, s), b = lattice(ix + 1, iy, s), c = lattice(ix, iy + 1, s), d = lattice(ix + 1, iy + 1, s);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+function fbm(x, y, s, oct) { let sum = 0, amp = .5, f = 1, norm = 0; for (let o = 0; o < oct; o++) { sum += amp * vnoise(x * f, y * f, s + o); norm += amp; f *= 2.03; amp *= .5; } return sum / norm; }
+
+/** Distance in units from (u, v) to the coast, positive on land. u runs right, v runs down, the middle of the picture is 0, 0. */
+function countryCoast(u, v) {
+  const west = -.2 + .17 * Math.sin(v * 2.2 + .5) + .06 * Math.sin(v * 5.7 + 1.9);   // the long coast on the left
+  let d = u - west;
+  const gulf = .15 - Math.hypot((u - .27) * 1.0, (v - 1.02) * .36);                    // a gulf that bites in from the bottom edge of a tall picture
+  d = Math.min(d, -gulf);
+  const isle = .085 - Math.hypot((u + .36) * 1.1, (v - .3) * .8);                      // an island off the coast
+  d = Math.max(d, isle);
+  const cape = .07 - Math.hypot((u + .12) * .8, (v + .5) * 1.5);                       // a cape that points out to sea
+  d = Math.max(d, cape);
+  return d + (fbm(u * 3.3 + 4, v * 3.3 + 2, 11, 4) - .5) * .2;
+}
+
+// Tokyo Bay, drawn by hand in kilometres east and north of Tokyo Station, sea always on the right of the line.
+const TOKYO_COAST = [[-130, -52], [-100, -55], [-70, -52], [-55, -50], [-40, -47], [-28, -43], [-22, -45], [-18, -51], [-11, -54], [-5, -52], [-5, -47], [-8, -43], [-11, -37], [-13, -31],
+  [-11, -26], [-6, -17], [-1, -10], [5, -4], [13, -3], [21, -4], [29, -9], [29, -16], [26, -21], [20, -27], [15, -32], [10, -37], [4, -41], [2, -45], [3, -52], [1, -62], [5, -70], [10, -78],
+  [22, -80], [38, -72], [52, -62], [60, -46], [64, -30], [68, -12], [78, 0], [96, 4], [102, 6], [96, 16], [88, 26], [84, 42], [78, 60], [74, 90], [74, 130], [400, 130], [400, -300], [-400, -300], [-400, -52]];
+/** The same cities, hand placed, in kilometres. Rough, and for a nod to the real experiment, not a map. */
+const TOKYO_TOWNS = [["Tokyo", 0, 0], ["Yokohama", -13, -24], ["Saitama", -13, 25], ["Chiba", 32, -6], ["Hachioji", -39, -3], ["Yokosuka", -12, -42], ["Kisarazu", 18, -32], ["Narita", 50, 10],
+  ["Kashiwa", 18, 21], ["Kawagoe", -27, 28], ["Tsukuba", 28, 44]];
+const KM_PER_UNIT = 105;
+
+function tokyoCoast(u, v, aspect) {
+  const cx = aspect < 1 ? 5 : 6, cy = aspect < 1 ? -10 : -14;
+  const X = cx + u * KM_PER_UNIT, Y = cy - v * KM_PER_UNIT;
+  let best = Infinity, inside = false;
+  for (let i = 0, j = TOKYO_COAST.length - 1; i < TOKYO_COAST.length; j = i++) {
+    const [x1, y1] = TOKYO_COAST[j], [x2, y2] = TOKYO_COAST[i];
+    if (y1 > Y !== y2 > Y && X < (x2 - x1) * (Y - y1) / (y2 - y1) + x1) inside = !inside;
+    const dx = x2 - x1, dy = y2 - y1, t = Math.max(0, Math.min(1, ((X - x1) * dx + (Y - y1) * dy) / (dx * dx + dy * dy)));
+    const d = Math.hypot(X - x1 - t * dx, Y - y1 - t * dy); if (d < best) best = d;
+  }
+  return (inside ? -best : best) / KM_PER_UNIT + (fbm(u * 6 + 9, v * 6 + 3, 5, 3) - .5) * .014;
+}
+
+/** Terrain for a grid w by h whose short side is one unit: land is 0 to 1 with the coast at .5, then height and a moonlit shade. */
+function makeTerrain(w, h, layout) {
+  const unit = Math.min(w, h), aspect = w / h, n = w * h, land = new Float32Array(n), height = new Float32Array(n), shade = new Float32Array(n), sdf = new Float32Array(n);
+  const RAMP = .03;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const u = (i + .5 - w / 2) / unit, v = (j + .5 - h / 2) / unit, k = j * w + i;
+    const d = layout === "tokyo" ? tokyoCoast(u, v, aspect) : countryCoast(u, v);
+    sdf[k] = d; land[k] = Math.max(0, Math.min(1, .5 + d / RAMP));
+    const hills = layout === "tokyo" ? Math.max(0, -(u * KM_PER_UNIT + 25) / 60) + Math.max(0, (v * KM_PER_UNIT - 40) / 90) * .3 : .45;
+    const ridge = 1 - Math.abs(2 * fbm(u * 2.4 + 20, v * 2.4 + 8, 31, 4) - 1);
+    const inland = Math.min(1, Math.max(0, d) / .35);
+    height[k] = Math.max(0, (.12 + .5 * fbm(u * 3.2 + 3, v * 3.2 + 9, 21, 5) + .55 * hills * ridge * ridge) * (.25 + .75 * inland));
+  }
+  // the moon stands low in the upper left, so slopes that face it are lit
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const k = j * w + i, gx = height[j * w + Math.min(w - 1, i + 1)] - height[j * w + Math.max(0, i - 1)], gy = height[Math.min(h - 1, j + 1) * w + i] - height[Math.max(0, j - 1) * w + i];
+    shade[k] = Math.max(0, Math.min(1, .5 - (gx * .7 + gy * .7) * 5.5));
+  }
+  return {w, h, unit, land, height, shade, sdf};
+}
+
+/** Where to put the opening towns: shares of the picture, nudged to the nearest land that has some room round it. */
+const OPENING = [[.62, .3], [.8, .62], [.42, .55], [.7, .86], [.56, .2]];
+
+function createWorld({seed = "night", w = 256, h = 160, layout = "country", towns = true, agents = 0} = {}) {
+  const rand = seeded(seed), n = w * h, unit = Math.min(w, h), aspect = w / h;
+  const terrain = makeTerrain(w, h, layout), land = terrain.land;
+  const solid = new Uint8Array(n), cut = new Float32Array(n), room = new Float32Array(n), view = new Float32Array(n);
+  let trail = new Float32Array(n), back = new Float32Array(n);
+  const ax = new Float32Array(MOST_AGENTS), ay = new Float32Array(MOST_AGENTS), aa = new Float32Array(MOST_AGENTS);
+  const stack = new Int32Array(n), comp = new Int32Array(n);
+  const list = [];                              // the lit towns: {x, y, born, name}
+  let landCells = 0;
+  const edge = k => { const i = k % w, j = k / w | 0; return i < 2 || j < 2 || i >= w - 2 || j >= h - 2; };
+  for (let k = 0; k < n; k++) { if (edge(k) || land[k] < .5) solid[k] = 1; else landCells++; }
+  const world = {w, h, unit, aspect, layout, terrain, land, solid, cut, room, towns: list, time: 0, cutting: 0, pioneers: 0, mean: 0, count: 0, active: 0, name: seed};
+  const cellOf = (x, y) => (y | 0) * w + (x | 0);
+  const onLand = (x, y) => x >= 2 && y >= 2 && x < w - 2 && y < h - 2 && !solid[cellOf(x, y)];
+  world.onLand = onLand;
+  world.trail = () => trail;
+  // Which piece of land each cell is on, so agents are not scattered over an island that has no town (they would only draw a road to nowhere).
+  const piece = new Int32Array(n), size = [0];
+  { let next = 0; const st = new Int32Array(n);
+    for (let k0 = 0; k0 < n; k0++) {
+      if (solid[k0] || piece[k0]) continue;
+      let sp = 0, c = 0; st[sp++] = k0; piece[k0] = ++next;
+      while (sp) { const k = st[--sp]; c++; for (const q of [k - 1, k + 1, k - w, k + w]) if (q >= 0 && q < n && !solid[q] && !piece[q]) { piece[q] = next; st[sp++] = q; } }
+      size.push(c);
+    }
+  }
+  let biggest = 1; for (let p = 1; p < size.length; p++) if (size[p] > size[biggest]) biggest = p;
+  const settled = p => p === biggest || list.some(t => piece[cellOf(t.x, t.y)] === p);
+  const randomLand = () => { for (let t = 0; t < 80; t++) { const x = 2 + rand() * (w - 4), y = 2 + rand() * (h - 4), k = cellOf(x, y); if (!solid[k] && settled(piece[k])) return [x, y]; } return [w / 2, h / 2]; };
+
+  /** Rough routes for the first agents: a straight line between each pair of towns that no third town sits between. */
+  function routes() {
+    const out = [];
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const d = Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y); let between = false;
+      for (let k = 0; k < list.length && !between; k++) if (k !== i && k !== j && Math.max(Math.hypot(list[i].x - list[k].x, list[i].y - list[k].y), Math.hypot(list[j].x - list[k].x, list[j].y - list[k].y)) < d) between = true;
+      if (!between) out.push([list[i], list[j]]);
+    }
+    return out;
+  }
+  world.routes = routes;
+  /** The town an agent leaving `t` faces: mostly one of the three nearest, sometimes any. */
+  function target(t) {
+    if (rand() < .25) { const o = list[rand() * list.length | 0]; return o === t ? null : o; }
+    let a = null, b = null, c = null, da = Infinity, db = Infinity, dc = Infinity;
+    for (const o of list) {
+      if (o === t) continue; const d = Math.hypot(o.x - t.x, o.y - t.y);
+      if (d < da) { c = b; dc = db; b = a; db = da; a = o; da = d; } else if (d < db) { c = b; dc = db; b = o; db = d; } else if (d < dc) { c = o; dc = d; }
+    }
+    const r = rand(); return r < .5 || !b ? a : r < .8 || !c ? b : c;
+  }
+  /** Put agent i back: half at a lit town, half anywhere on land, so a new town is soon found. */
+  function respawn(i) {
+    let x, y, heading = rand() * 6.2832;
+    if (list.length && rand() < RULE.townShare) {
+      const t = list[rand() * list.length | 0], r = rand() * 2.2, q = rand() * 6.2832; x = t.x + Math.cos(q) * r; y = t.y + Math.sin(q) * r; if (!onLand(x, y)) { x = t.x; y = t.y; }
+      // some set off facing another town, as if they had caught its scent
+      if (list.length > 1 && rand() < RULE.aim) { const o = target(t); if (o) heading = Math.atan2(o.y - t.y, o.x - t.x) + (rand() + rand() - 1) * RULE.aimNoise; }
+    } else [x, y] = randomLand();
+    ax[i] = x; ay[i] = y; aa[i] = heading;
+  }
+  world.ax = ax; world.ay = ay; world.settle = settle; world.autoLaunch = true; world.mainland = (x, y) => piece[cellOf(x, y)] === biggest; world.randomLand = randomLand; world.version = 0;
+  world.setAgents = m => { m = Math.min(MOST_AGENTS, Math.max(0, m | 0)); for (let i = world.count; i < m; i++) respawn(i); world.count = m; world.active = Math.min(world.active, m); };
+  world.fullCount = () => Math.min(MOST_AGENTS, Math.round(landCells * RULE.density));
+
+  /** How open each cell is: 0 on sea, storm and the picture's edge, 1 from ROOM cells away. Roads keep off the coast, as real ones mostly do. */
+  function measureRoom() {
+    const BIG = 99, d = room;
+    for (let k = 0; k < n; k++) d[k] = solid[k] ? 0 : BIG;
+    for (let j = 1; j < h; j++) for (let i = 1; i < w - 1; i++) { const k = j * w + i; if (d[k]) d[k] = Math.min(d[k], d[k - 1] + 1, d[k - w] + 1, d[k - w - 1] + 1.4, d[k - w + 1] + 1.4); }
+    for (let j = h - 2; j >= 0; j--) for (let i = w - 2; i >= 1; i--) { const k = j * w + i; if (d[k]) d[k] = Math.min(d[k], d[k + 1] + 1, d[k + w] + 1, d[k + w + 1] + 1.4, d[k + w - 1] + 1.4); }
+    for (let k = 0; k < n; k++) d[k] = Math.min(1, d[k] / RULE.room);
+  }
+  world.measureRoom = measureRoom;
+
+  // ---- the towns -----------------------------------------------------------------------------------------------------
+  /** Nearest land that has `room` cells of land all round, searching outwards from (x, y). */
+  function settle(x, y, room, mainland = false) {
+    for (let r = 0; r < 60; r += 1.5) for (let q = 0; q < 6.2832; q += .35) {
+      const px = x + Math.cos(q) * r, py = y + Math.sin(q) * r;
+      if (px < room + 2 || py < room + 2 || px >= w - room - 2 || py >= h - room - 2) continue;
+      let ok = true; for (let a = 0; a < 6.2832 && ok; a += 1.05) if (!onLand(px + Math.cos(a) * room, py + Math.sin(a) * room)) ok = false;
+      if (ok && onLand(px, py) && (!mainland || piece[cellOf(px, py)] === biggest)) return [px, py];
+    }
+    return null;
+  }
+  world.townAt = (x, y, reach = 6) => { let best = -1, bd = reach; for (let i = 0; i < list.length; i++) { const d = Math.hypot(list[i].x - x, list[i].y - y); if (d < bd) { bd = d; best = i; } } return best; };
+  /** Send n pioneers out from town i, facing its nearest neighbours, so a new or moved town reaches for the roads at once. Returns them as x, y, heading. */
+  world.launch = (i, n, apply = true) => {
+    const t = list[i], out = new Float32Array(n * 3); if (!t || list.length < 2) return out.subarray(0, 0);
+    for (let k = 0; k < n; k++) {
+      const o = target(t) || list[(i + 1) % list.length], r = rand() * 2, q = rand() * 6.2832;
+      let x = t.x + Math.cos(q) * r, y = t.y + Math.sin(q) * r; if (!onLand(x, y)) { x = t.x; y = t.y; }
+      out[k * 3] = x; out[k * 3 + 1] = y; out[k * 3 + 2] = Math.atan2(o.y - t.y, o.x - t.x) + (rand() + rand() - 1) * RULE.burstNoise;
+    }
+    if (apply) for (let k = 0; k < n && world.count; k++) { const a = world.cursor2 = ((world.cursor2 || 0) + 7) % world.count; ax[a] = out[k * 3]; ay[a] = out[k * 3 + 1]; aa[a] = out[k * 3 + 2]; }
+    return out;
+  };
+  /** Light a town at (x, y). Returns its index, or -1 if that is sea, a cut, too near another town, or there are enough. */
+  world.light = (x, y, name = "") => {
+    if (list.length >= MAX_TOWNS || !onLand(x, y) || world.townAt(x, y, 9) >= 0) return -1;
+    list.push({x, y, born: world.time, name}); world.version++;
+    if (list.length > 1 && world.autoLaunch) world.launch(list.length - 1, Math.round(world.count * RULE.burst));
+    return list.length - 1;
+  };
+  world.putOut = i => { if (i >= 0 && i < list.length) { list.splice(i, 1); world.version++; } };
+  /** Move town i to (x, y) unless that is the sea, a cut or on top of another town. */
+  world.moveTown = (i, x, y) => {
+    if (!list[i] || !onLand(x, y)) return false;
+    for (let j = 0; j < list.length; j++) if (j !== i && Math.hypot(list[j].x - x, list[j].y - y) < 9) return false;
+    list[i].x = x; list[i].y = y; world.version++; return true;
+  };
+  /** The opening towns, or the cities round Tokyo Bay, placed where this picture has land. */
+  world.layoutTowns = () => {
+    list.length = 0;
+    if (layout === "tokyo") {
+      const cx = aspect < 1 ? 5 : 6, cy = aspect < 1 ? -10 : -14;
+      for (const [name, X, Y] of TOKYO_TOWNS) {
+        const x = w / 2 + (X - cx) / KM_PER_UNIT * unit, y = h / 2 - (Y - cy) / KM_PER_UNIT * unit;
+        if (x < 8 || y < 8 || x > w - 8 || y > h - 8) continue;
+        const p = settle(x, y, 3, true); if (p) world.light(p[0], p[1], name);
+      }
+    } else for (const [fx, fy] of OPENING) { const p = settle(fx * w, fy * h, 7, true); if (p) world.light(p[0], p[1]); }
+  };
+
+  // ---- cuts: a stroke of storm that nothing crosses, and that heals ----------------------------------------------------
+  world.cutLine = (x0, y0, x1, y1) => {
+    const r = RULE.cutRadius, len = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(len / 1.2));
+    for (let s = 0; s <= steps; s++) {
+      const cx = x0 + (x1 - x0) * s / steps, cy = y0 + (y1 - y0) * s / steps;
+      for (let j = Math.max(2, Math.floor(cy - r)); j <= Math.min(h - 3, Math.ceil(cy + r)); j++) for (let i = Math.max(2, Math.floor(cx - r)); i <= Math.min(w - 3, Math.ceil(cx + r)); i++) {
+        const k = j * w + i; if (land[k] < .5 || Math.hypot(i + .5 - cx, j + .5 - cy) > r) continue;
+        if (list.some(t => Math.hypot(t.x - i, t.y - j) < 3.6)) continue;     // a storm never sits on a town
+        cut[k] = 1; solid[k] = 1; trail[k] = 0;
+      }
+    }
+    for (let i = 0; i < world.count; i++) if (solid[cellOf(ax[i], ay[i])]) respawn(i);      // whatever was caught in the storm starts again elsewhere
+    world.cutting = 1; measureRoom();
+  };
+  function heal() {
+    const d = 1 / (RULE.heal * TICK_HZ); let any = 0;
+    for (let k = 0; k < n; k++) if (cut[k] > 0) { cut[k] -= d; if (cut[k] <= 0) { cut[k] = 0; if (land[k] >= .5 && !edge(k)) solid[k] = 0; } else any = 1; }
+    world.cutting = any;
+  }
+
+  // ---- one step of the mould -------------------------------------------------------------------------------------------
+  const cA = Math.cos(RULE.angle), sA = Math.sin(RULE.angle);
+  function step() {
+    const {sensor: SO, turn: TURN, step: STEP, wobble: WOB, deposit: DEP} = RULE, count = world.active || world.count;
+    for (let i = 0; i < count; i++) {
+      let x = ax[i], y = ay[i], a = aa[i];
+      const c = Math.cos(a), s = Math.sin(a);
+      let px = x + c * SO, py = y + s * SO, f = -1, l = -1, r = -1;
+      if (px >= 0 && py >= 0 && px < w && py < h) f = view[(py | 0) * w + (px | 0)];
+      px = x + (c * cA - s * sA) * SO; py = y + (s * cA + c * sA) * SO;
+      if (px >= 0 && py >= 0 && px < w && py < h) l = view[(py | 0) * w + (px | 0)];
+      px = x + (c * cA + s * sA) * SO; py = y + (s * cA - c * sA) * SO;
+      if (px >= 0 && py >= 0 && px < w && py < h) r = view[(py | 0) * w + (px | 0)];
+      if (f > l && f > r) { /* straight on */ }
+      else if (f < l && f < r) a += rand() < .5 ? -TURN : TURN;
+      else if (l > r) a += TURN;
+      else if (r > l) a -= TURN;
+      a += (rand() - .5) * WOB;
+      const nx = x + Math.cos(a) * STEP, ny = y + Math.sin(a) * STEP;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h) {
+        const k = (ny | 0) * w + (nx | 0);
+        if (!solid[k]) { ax[i] = nx; ay[i] = ny; trail[k] += DEP * room[k]; } else a = rand() * 6.2832;
+      } else a = rand() * 6.2832;
+      aa[i] = a;
+    }
+    // a few agents start again each step: a share at lit towns, a share anywhere on land
+    world.pioneers += count * RULE.recycle;
+    while (world.pioneers >= 1) { world.pioneers -= 1; respawn(world.cursor = ((world.cursor || 0) + 1) % count); }
+    // the trail spreads into its neighbours and fades; sea and storm hold none
+    const keep = 1 - RULE.decay, sp = RULE.spread, mix = 1 - sp, third = sp / 9;
+    for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
+      const k = j * w + i;
+      if (solid[k]) { back[k] = 0; continue; }
+      const sum = trail[k - w - 1] + trail[k - w] + trail[k - w + 1] + trail[k - 1] + trail[k] + trail[k + 1] + trail[k + w - 1] + trail[k + w] + trail[k + w + 1];
+      back[k] = (trail[k] * mix + sum * third) * keep;
+    }
+    // each town feeds the trail, as food does for the mould
+    for (const t of list) {
+      const R = RULE.foodRadius, rr = R * R;
+      for (let j = Math.floor(t.y - R); j <= Math.ceil(t.y + R); j++) for (let i = Math.floor(t.x - R); i <= Math.ceil(t.x + R); i++) {
+        const k = j * w + i; if (i < 1 || j < 1 || i >= w - 1 || j >= h - 1 || solid[k]) continue;
+        const d2 = (i + .5 - t.x) ** 2 + (j + .5 - t.y) ** 2; if (d2 < rr) back[k] += RULE.food * (1 - d2 / rr);
+      }
+    }
+    const tmp = trail; trail = back; back = tmp;
+    tickCuts();
+    for (let k = 0; k < n; k++) view[k] = solid[k] ? -1 : trail[k] * room[k];
+  }
+  /** Storms heal a little each step, and the room round them is measured again now and then. */
+  function tickCuts() { if (world.cutting) { heal(); if (world.time % 4 === 0 || !world.cutting) measureRoom(); } world.time++; }
+  world.tickCuts = tickCuts;
+  world.step = step;
+  let spawnAt = -1; const spawn = new Uint8Array(n);
+  /** 255 on land where agents may start again: the main land, and any island with a town. Changes only when towns do. */
+  world.spawnMask = () => { if (spawnAt !== world.version) { spawnAt = world.version; for (let k = 0; k < n; k++) spawn[k] = !solid[k] && settled(piece[k]) ? 255 : 0; } return spawn; };
+
+  // ---- reading the network ----------------------------------------------------------------------------------------------
+  /** Which towns are joined by an unbroken run of road, and the trail level that counts as road. */
+  world.network = () => {
+    let sum = 0; for (let k = 0; k < n; k++) if (!solid[k]) sum += trail[k];
+    const mean = sum / Math.max(1, landCells), level = Math.max(RULE.join * mean, 1); world.mean = mean; world.joinLevel = level; world.level = Math.max(RULE.road * mean, 1);
+    comp.fill(0); const id = new Int32Array(list.length); let next = 0;
+    for (let t = 0; t < list.length; t++) {
+      const k0 = cellOf(list[t].x, list[t].y);
+      if (comp[k0]) { id[t] = comp[k0]; continue; }
+      id[t] = ++next; let sp = 0; stack[sp++] = k0; comp[k0] = next;
+      while (sp) {
+        const k = stack[--sp], i = k % w, j = k / w | 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          const x = i + di, y = j + dj; if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) continue;
+          const q = y * w + x; if (comp[q] || solid[q] || trail[q] < level) continue;
+          comp[q] = next; stack[sp++] = q;
+        }
+      }
+    }
+    return id;
+  };
+  world.joined = (a, b) => { const id = world.network(); return id[a] === id[b]; };
+  /** How many towns are in the biggest joined group, and how many groups there are. */
+  world.groups = () => { const id = world.network(), c = new Map(); for (const g of id) c.set(g, (c.get(g) || 0) + 1); return {biggest: Math.max(0, ...c.values()), groups: c.size, of: id.length}; };
+  /** Share of land that is road: the guard against one blob and against a mesh over everything. */
+  world.coverage = () => { world.network(); let c = 0; for (let k = 0; k < n; k++) if (!solid[k] && trail[k] >= world.joinLevel) c++; return c / landCells; };
+
+  world.restart = () => {
+    trail.fill(0); back.fill(0); cut.fill(0); world.time = 0; world.cutting = 0; world.pioneers = 0; world.cursor = 0;
+    for (let k = 0; k < n; k++) solid[k] = edge(k) || land[k] < .5 ? 1 : 0;
+    measureRoom(); view.fill(0); for (let k = 0; k < n; k++) if (solid[k]) view[k] = -1;
+    world.count = 0; world.active = 0; world.setAgents(world.fullCount()); world.active = world.count;
+  };
+  /** Run quietly before the first picture, so the page opens with roads already grown. */
+  world.warm = ticks => { for (let t = 0; t < ticks; t++) step(); };
+  world.restart();
+  /** Start the first agents along rough routes between the towns, heading along them, and the rest as usual, so the page opens with roads. */
+  world.seedRoutes = place => {
+    const rs = routes(); if (!rs.length) return;
+    for (let i = 0; i < world.count; i++) {
+      if (i % 3 === 2) { respawn(i); continue; }
+      const [a, b] = rs[rand() * rs.length | 0], f = rand(), x = a.x + (b.x - a.x) * f + (rand() - .5) * 2, y = a.y + (b.y - a.y) * f + (rand() - .5) * 2;
+      if (onLand(x, y)) { ax[i] = x; ay[i] = y; aa[i] = Math.atan2(b.y - a.y, b.x - a.x) + (rand() < .5 ? 0 : Math.PI); } else respawn(i);
+    }
+  };
+  if (towns) { world.layoutTowns(); world.seedRoutes(); }
+  return world;
+}
+// MODEL END
+// ---- drawing: WebGL 2 only; the model above never sees any of this ----------------------------------------------------------
+const VS_FULL = `#version 300 es
+out vec2 vUv;
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+
+const NOISE = `
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.2); a *= .5; } return s / .9375; }
+float fbm2(vec2 p) { return .6 * vn(p) + .4 * vn(p * 2.1 + 7.3); }
+`;
+
+// Trail to a soft light: R is lanes and roads, G is trunks. Averages the nine bilinear taps that cover each output cell.
+const FS_CURVE = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTrail; uniform float uGain; uniform vec2 uStep;
+void main() {
+  float s = 0.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) s += texture(uTrail, vUv + vec2(i, j) * uStep).r;
+  float T = s / 9. * uGain;
+  o = vec4(1. - exp(-T * .9), 1. - exp(-T * .2), 0., 1.);
+}`;
+
+const FS_BLUR = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uSrc; uniform vec2 uDir;
+void main() {
+  vec4 s = texture(uSrc, vUv) * .2270;
+  s += (texture(uSrc, vUv + uDir * 1.385) + texture(uSrc, vUv - uDir * 1.385)) * .3162;
+  s += (texture(uSrc, vUv + uDir * 3.231) + texture(uSrc, vUv - uDir * 3.231)) * .0703;
+  o = s;
+}`;
+
+const FS_MAIN = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec2 vUv; out vec4 o;
+uniform vec2 uRes, uMapScale, uGrid; uniform float uDpr, uGain, uTime, uSlime, uQuality, uFade;
+uniform sampler2D uTrail, uTerrain, uField, uGlowA, uGlowB;
+uniform vec4 uTown[16]; uniform int uNT;
+uniform vec4 uPing;      // x, y in pixels, age in seconds (negative: none), strength
+uniform vec4 uPlane;     // x, y as shares of the picture, blink, on
+uniform float uAnyCut; uniform vec2 uFront;     // where the change from night to mould starts, as a share of the picture
+${NOISE}
+vec3 tone(vec3 c) { c = 1. - exp(-c * 1.25); return pow(c, vec3(.4545)); }
+void main() {
+  vec2 frag = gl_FragCoord.xy, sp = vec2(vUv.x, 1. - vUv.y);
+  vec2 uv = (sp - .5) * uMapScale + .5, g = uv * uGrid;
+  float cellPx = uRes.x / (uGrid.x * uMapScale.x), t = uTime;
+  vec4 tr = texture(uTerrain, uv);
+  float aa = fwidth(tr.r) * .9 + .004, land = smoothstep(.5 - aa, .5 + aa, tr.r);
+  float T = texture(uTrail, uv).r * uGain;
+  vec2 fld = texture(uField, uv).rg;
+  vec4 gA = texture(uGlowA, uv), gB = texture(uGlowB, uv);
+  vec2 world = uv * uGrid / uGrid.y;                    // in units of the short side
+  float cutv = fld.r;
+  if (uAnyCut > 0.) {       // storms are wider and softer than the wall they stand for
+    vec2 st = 1.7 / uGrid; float s = 0.;
+    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) s += texture(uField, uv + vec2(i, j) * st).r * (1. - .12 * float(abs(i) + abs(j)));
+    cutv = max(cutv, clamp(s / 14., 0., 1.));
+  }
+  vec3 col;
+  // the change runs outward from the button as a soft front, so the lights go out in a wave and the mould blooms behind it
+  float fd = length((sp - uFront) * vec2(uRes.x / uRes.y, 1.)) / length(vec2(uRes.x / uRes.y, 1.)), us = smoothstep(0., 1., clamp(uSlime * 1.6 - fd * .6, 0., 1.));
+  float cityOn = 1. - smoothstep(.0, .5, us), mouldOn = smoothstep(.35, .9, us);
+
+  if (cityOn > .002) {
+    // dim relief under a low moon, and the sea
+    float fine = vn(world * 150.), cover = fbm(world * 2.6 + 11.);
+    float rel = tr.g, sh = tr.b;
+    // ridges and valleys: the model's own relief, plus finer detail lit from the same side
+    vec2 rp = world * 17. + 5.; float h0 = vn(rp) * .6 + vn(rp * 2.3) * .3 + vn(rp * 5.1) * .1, hx = vn(rp + vec2(.18, .1)) * .6 + vn(rp * 2.3 + vec2(.41, .23)) * .3 + vn(rp * 5.1 + vec2(.9, .5)) * .1;
+    float lit = clamp(.5 + (h0 - hx) * 3.2, 0., 1.) * (.35 + .9 * rel);
+    vec3 ground = mix(vec3(.0030, .0056, .0100), vec3(.0050, .0066, .0086), cover);
+    ground += vec3(.010, .020, .040) * max(0., sh - .45) * 1.5 + vec3(.0055, .011, .022) * lit * lit * (.5 + rel) + vec3(.002, .003, .004) * rel;
+    ground *= .8 + .4 * fine;
+    float depth = tr.a;
+    vec3 sea = mix(vec3(.0022, .0075, .020), vec3(.0003, .0010, .0040), smoothstep(0., .5, depth));
+    // the moon's path: thin flecks, stretched toward the moon, twinkling
+    float path = exp(-pow((sp.x - .36 - sp.y * .12) / .12, 2.)) * (.45 + .55 * (1. - sp.y));
+    vec2 sq = vec2(world.x * 64., world.y * 190.), si = floor(sq);
+    vec2 jit = vec2(h21(si + 5.), h21(si + 9.)) * .5 + .25;
+    float n = h21(si), tw = fract(n * 23. + t * .22);
+    float fleck = step(.92, n) * smoothstep(0., .2, tw) * (1. - smoothstep(.2, .8, tw)) * (1. - smoothstep(.1, .34, abs(fract(sq.x) - jit.x))) * (1. - smoothstep(.05, .2, abs(fract(sq.y) - jit.y)));
+    sea += vec3(.55, .75, 1.) * fleck * path * 1.1 + vec3(.004, .010, .022) * path * (.5 + .5 * fbm(world * vec2(30., 90.) + t * .04));
+    float foam = smoothstep(.3, .5, tr.r) * (1. - smoothstep(.5, .6, tr.r));
+    sea += vec3(.02, .05, .11) * foam * (.55 + .45 * vn(world * 160. + t * .4));
+    vec3 base = mix(sea, ground, land);
+
+    // roads: lamps along lanes, light on roads, white heat on trunks
+    float Tbg = -log(max(1e-3, 1. - gB.g)) / .2, Tr = max(0., T - 1.15 * Tbg);   // roads stand out from the ambient wandering
+    float lanes = smoothstep(.12, .6, Tr) * (1. - smoothstep(1.2, 3.5, Tr) * .8), body = pow(clamp(Tr / 7., 0., 1.), 1.3), trunks = smoothstep(3., 12., Tr);
+    float P = 3. * uDpr; vec2 cell = floor(frag / P), fr = fract(frag / P) - .5;
+    float hh = h21(cell), lamp = (1. - smoothstep(.1, .36, length(fr - (vec2(h21(cell + 3.1), h21(cell + 8.7)) - .5) * .3)));
+    float dots = step(hh, lanes) * lamp;
+    vec3 sodium = vec3(1., .47, .13), warm = vec3(1., .72, .36), white = vec3(1., .92, .80);
+    vec3 e = vec3(0.);
+    e += sodium * dots * .9 + mix(sodium, warm, .55) * body * 1.25 + vec3(1., .86, .62) * trunks * .4;
+    e += warm * gA.r * .045 + sodium * gB.r * .07 + white * gA.g * .05;
+    // towns: a white core, sodium round it, and tiny lamps that thin out with distance
+    float tl = 0., tc = 0., halo = 0.;
+    for (int i = 0; i < 16; i++) {
+      if (i >= uNT) break;
+      vec4 tw = uTown[i]; float d = length(g - tw.xy), r = (4. + 1.8 * tw.w) * (.55 + .45 * tw.z), pop = tw.z * (1. + 1.4 * exp(-pow((tw.z - .45) / .22, 2.)));
+      tl += pop * exp(-d * d / (3.3 * r * r)); tc += pop * exp(-d * d / (.5 * r * r)); halo += pop * exp(-d / (r * 3.));
+    }
+    float tdots = step(hh * .96, tl * 1.7 - .04) * lamp;
+    e += white * tc * .95 + warm * tl * .3 + sodium * halo * .11 + sodium * tdots * 1.2;
+    e *= 1. - cutv * .93;
+    // faint clouds, lit from below by the towns
+    vec2 cp = world * 1.3 + vec2(t * .005, t * .002);
+    float cl = smoothstep(.45, 1., fbm(cp) * .75 + .25 * fbm(cp * 2.3 - t * .003));
+    vec3 cloud = vec3(.012, .018, .030) * (.5 + path * .6) + (warm * gB.r * .5 + sodium * gA.r * .3) * .3;
+    base = base * (1. - .2 * cl) + cloud * cl * .5;
+    // a storm where the road was cut: a dark cloud with a ragged edge, thinning as it heals
+    float sn = fbm(world * 26. + vec2(t * .03, -t * .02)), sm = smoothstep(.18, .55, cutv * 1.25 + (sn - .5) * .75);
+    float rim = smoothstep(.05, .3, cutv * 1.25 + (sn - .5) * .75) * (1. - sm);
+    e *= 1. - sm * .97;
+    base = mix(base, vec3(.0016, .0022, .0060), sm * .92);
+    base += vec3(.010, .012, .030) * rim * (.5 + sn) + vec3(.003, .004, .012) * sm * fbm(world * 70. - t * .05);
+    e *= 1. - cl * .15;
+    col = tone(base + e);
+  }
+  if (mouldOn > .002) {
+    // a wet dark dish, a yellow mould on it, oat flakes where the towns were
+    float f1 = fbm(world * 5. + 40.), f2 = fbm(world * 22. + 3.), f3 = vn(world * 110.);
+    vec3 agar = mix(vec3(.020, .0125, .005), vec3(.046, .030, .013), f1) * (.8 + .4 * f2);
+    vec2 gr = vec2(fbm(world * 9. + vec2(.7, 3.)) - fbm(world * 9. + 3.), fbm(world * 9. + vec2(3., .7)) - fbm(world * 9. + 3.)) * 4.;
+    vec3 L = normalize(vec3(-.35, .5, .8));
+    float spec = pow(max(0., dot(normalize(vec3(-gr * .6, 1.)), L)), 14.);
+    agar += vec3(1., .85, .6) * spec * .016;
+    vec2 dq = world * 64.; vec2 di = floor(dq); vec2 dc = fract(dq) - .5 - (vec2(h21(di + 1.3), h21(di + 4.7)) - .5) * .5;
+    float dr = .1 + .12 * h21(di + 9.), drop = step(.86, h21(di)) * (1. - smoothstep(dr * .7, dr, length(dc)));
+    agar += drop * (vec3(.02, .014, .008) + vec3(1., .9, .7) * pow(max(0., 1. - length(dc - vec2(-.05, .06) * 2.) * 9.), 2.) * .12);
+    agar += vec3(.004, .006, .009) * (1. - land) * (.6 + f3 * .4);     // the mould will not go there
+    agar *= 1. - dot(sp - .5, sp - .5) * .9;
+    // the mould: a thin film where a few agents have been, a tube where many have
+    float film = smoothstep(.04, .3, gA.r) * .6 + smoothstep(.05, .3, T) * .4, tube = max(smoothstep(.34, .5, gA.r * .7 + T * .1), smoothstep(.3, .5, T)), cord = max(smoothstep(.6, .9, gA.r), smoothstep(1.8, 7., T));
+    float rimline = exp(-pow((gA.r * .7 + T * .1 - .42) / .06, 2.)) * smoothstep(.0, .3, T + gA.r);
+    float dist = 1e3; for (int i = 0; i < 16; i++) { if (i >= uNT) break; dist = min(dist, length(g - uTown[i].xy)); }
+    float wave = .5 + .5 * sin(dist * .2 - t * 1.6 + f1 * 3.);
+    float grain = .82 + .36 * vn(world * 320. + vec2(t * .35, -t * .2)), flow = .72 + .28 * wave;
+    vec2 e1 = vec2(1.3 / uGrid.x, 0.), e2 = vec2(0., 1.3 / uGrid.y);
+    vec3 nrm = normalize(vec3((texture(uTrail, uv - e1).r - texture(uTrail, uv + e1).r) * uGain * .5, (texture(uTrail, uv - e2).r - texture(uTrail, uv + e2).r) * uGain * .5, .7));
+    float shine = pow(max(0., dot(nrm, L)), 26.) * smoothstep(.3, 1.6, T);
+    vec3 filmC = vec3(.22, .12, .006), tubeC = vec3(.62, .34, .015), cordC = vec3(.98, .66, .05);
+    vec3 m = mix(filmC, tubeC, tube); m = mix(m, cordC, cord) * grain * flow;
+    float cover = clamp(film * .8 + tube * .35, 0., 1.);
+    vec3 mouldCol = mix(agar, agar * .45, cover * .55);                   // the mould shades the dish around it
+    mouldCol = mix(mouldCol, m, cover * (.5 + .5 * tube));
+    mouldCol = mix(mouldCol, vec3(.30, .13, .004), rimline * .55 * (1. - cord));
+    mouldCol += vec3(1., .9, .5) * shine * .16 + vec3(.9, .5, .05) * gA.r * .03 + vec3(.9, .45, .05) * gB.r * .02;
+    mouldCol = pow(clamp(mouldCol, 0., 1.), vec3(.4545));
+    float flake = 0., fs = 0.; vec3 oat = vec3(0.);
+    for (int i = 0; i < 16; i++) {
+      if (i >= uNT) break;
+      vec4 tw = uTown[i]; vec2 dv = (g - tw.xy) / (3.8 + .8 * tw.w); float d = length(dv) + (vn(g * .7 + tw.w * 9.) - .5) * .3;
+      float inside = tw.z * (1. - smoothstep(.9, 1., d));
+      if (inside > flake) { flake = inside; vec3 nn = normalize(vec3(dv * .8, .9)); oat = mix(vec3(.72, .58, .36), vec3(.98, .90, .68), vn(g * 1.3)) * (.55 + .6 * max(0., dot(nn, L))) * (.8 + .3 * vn(g * 3.4)); }
+      fs = max(fs, tw.z * (1. - smoothstep(.9, 1.5, length(dv - vec2(.15, -.18)))) * .5);
+    }
+    mouldCol *= 1. - fs * (1. - flake);
+    mouldCol = mix(mouldCol, oat, flake);
+    mouldCol *= 1. - smoothstep(.18, .55, cutv * 1.25 + (fbm(world * 26.) - .5) * .75) * .9;
+    col = mix(col, mouldCol, mouldOn);
+    if (cityOn <= .002) col = mouldCol;
+  }
+  // a ring where a finger or the cursor just was
+  if (uPing.z >= 0.) {
+    float a = uPing.z, rr = (6. + 60. * (1. - exp(-a * 3.2))) * uDpr, dd = length(frag - vec2(uPing.x, uPing.y));
+    col += vec3(1., .72, .4) * exp(-pow((dd - rr) / (1.6 * uDpr), 2.)) * exp(-a * 2.6) * uPing.w * .85;
+    col += vec3(1., .8, .5) * exp(-dd * dd / (30. * uDpr * uDpr)) * exp(-a * 5.) * uPing.w * .5;
+  }
+  col = max(col, 0.) * uFade;
+  vec2 vq = sp - .5; col *= 1. - dot(vq, vq) * .5;
+  col += (h21(frag + fract(t)) - .5) / 255.;
+  o = vec4(col, 1.);
+}`;
+
+const VS_POINTS = `#version 300 es
+precision highp float; precision highp sampler2D;
+uniform sampler2D uTrail; uniform float uGain, uPx, uSlime, uTime, uAsp; uniform vec2 uGrid, uMapScale, uFront;
+#ifdef FROMTEX
+uniform sampler2D uAgents; uniform int uAgentsW;
+#else
+in vec2 aPos;
+#endif
+out vec4 vCol;
+void main() {
+#ifdef FROMTEX
+  vec2 p = texelFetch(uAgents, ivec2(gl_VertexID % uAgentsW, gl_VertexID / uAgentsW), 0).xy;
+#else
+  vec2 p = aPos;
+#endif
+  vec2 uv = p / uGrid;
+  float T = textureLod(uTrail, uv, 0.).r * uGain;
+  float id = float(gl_VertexID), h = fract(sin(id * 12.9898) * 43758.5453), h2 = fract(sin(id * 78.233) * 12345.678);
+  vec2 s = (uv - .5) / uMapScale;
+  gl_Position = vec4(s.x * 2., -s.y * 2., 0., 1.);
+  float city = (h < .004 + .03 * clamp(T / 4., 0., 1.) ? 1. : 0.) * smoothstep(.5, 1.3, T);
+  float mould = smoothstep(.04, .6, T) * (1. - .9 * smoothstep(1., 4., T)) * (.12 + .35 * h2) + .02 * h2;
+  float fd = length((s + .5 - uFront) * vec2(uAsp, 1.)) / length(vec2(uAsp, 1.)), us = smoothstep(0., 1., clamp(uSlime * 1.6 - fd * .6, 0., 1.));
+  float a = mix(city, mould, us);
+  vCol = vec4(mix(vec3(1., .88, .66), vec3(1., .93, .55), us), a * mix(.9, .75, us));
+  gl_PointSize = a > .01 ? uPx * mix(2.3, 1.9, us) : 0.;
+}`;
+const FS_POINTS = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec4 vCol; out vec4 o;
+void main() { float d = length(gl_PointCoord - .5) * 2.; o = vec4(vCol.rgb * vCol.a * (1. - smoothstep(.15, 1., d)), 1.); }`;
+const VS_PLANE = `#version 300 es
+precision highp float; precision highp sampler2D;
+uniform vec4 uPlane; uniform float uPx;
+void main() { gl_Position = vec4(uPlane.x * 2. - 1., 1. - uPlane.y * 2., 0., 1.); gl_PointSize = uPx * 3.2 * step(.5, uPlane.w); }`;
+const FS_PLANE = `#version 300 es
+precision highp float; precision highp sampler2D;
+uniform vec4 uPlane; out vec4 o;
+void main() { float d = length(gl_PointCoord - .5) * 2.; o = vec4(mix(vec3(1., .2, .15), vec3(1.), uPlane.z) * (1. - smoothstep(.1, 1., d)) * (.45 + .55 * uPlane.z), 1.); }`;
+
+function compileProgram(gl, vs, fs, defs = "") {
+  const mk = (type, src) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, defs ? src.replace("#version 300 es", "#version 300 es\n" + defs) : src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    return sh;
+  };
+  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i), name = info.name.replace("[0]", ""); u[name] = gl.getUniformLocation(p, info.name); }
+  return {p, u};
+}
+function makeTex(gl, w, h, internal, format, type, data, filter = gl.LINEAR) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type, data); return t;
+}
+function makeTarget(gl, w, h) {
+  const tex = makeTex(gl, w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null), fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  return {tex, fb, w, h};
+}
+/** The picture. `source` says where the trail and the agents live: on the processor (CPU) or on the graphics card. */
+function createRenderer(canvas) {
+  const gl = canvas.getContext("webgl2", {antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance"});
+  if (!gl) return null;
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const prog = {
+    curve: compileProgram(gl, VS_FULL, FS_CURVE), blur: compileProgram(gl, VS_FULL, FS_BLUR), main: compileProgram(gl, VS_FULL, FS_MAIN),
+    pointsCpu: compileProgram(gl, VS_POINTS, FS_POINTS), pointsTex: compileProgram(gl, VS_POINTS, FS_POINTS, "#define FROMTEX"), plane: compileProgram(gl, VS_PLANE, FS_PLANE)
+  };
+  const R = {gl, vao, terrainTex: () => terrainTex, fieldTex: () => fieldTex, trailTex: null, agentTex: null, agentsW: 1, gridW: 0, gridH: 0, dpr: 1, w: 1, h: 1, maxHeight: 1};
+  let terrainTex = null, fieldTex = null, cpuTrail = null, T0, T1, GA, Q0, GB, ptsBuf = gl.createBuffer(), ptsData = new Float32Array(2);
+  const del = x => { if (x) { if (x.tex) { gl.deleteTexture(x.tex); gl.deleteFramebuffer(x.fb); } else gl.deleteTexture(x); } };
+
+  /** (Re)build everything that depends on the shape of the world. */
+  R.setWorld = (world, trailMode) => {
+    const {w, h, terrain} = world;
+    [terrainTex, fieldTex, T0, T1, GA, Q0, GB].forEach(del); if (cpuTrail) del(cpuTrail); cpuTrail = null;
+    R.gridW = w; R.gridH = h;
+    let hmax = 1e-6; for (let k = 0; k < w * h; k++) hmax = Math.max(hmax, terrain.height[k]);
+    const px = new Uint8Array(w * h * 4);
+    for (let k = 0; k < w * h; k++) {
+      px[k * 4] = Math.round(terrain.land[k] * 255); px[k * 4 + 1] = Math.round(terrain.height[k] / hmax * 255); px[k * 4 + 2] = Math.round(terrain.shade[k] * 255);
+      px[k * 4 + 3] = terrain.sdf[k] < 0 ? Math.round(Math.min(1, -terrain.sdf[k] / .3) * 255) : 0;
+    }
+    terrainTex = makeTex(gl, w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    fieldTex = makeTex(gl, w, h, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(w * h * 3));
+    R.trailTex = null; if (trailMode === "cpu") { cpuTrail = makeTex(gl, w, h, gl.R16F, gl.RED, gl.FLOAT, null); R.trailTex = cpuTrail; }
+    const qw = Math.max(8, w >> 2), qh = Math.max(8, h >> 2);
+    T0 = makeTarget(gl, w, h); T1 = makeTarget(gl, w, h); GA = makeTarget(gl, w, h); Q0 = makeTarget(gl, qw, qh); GB = makeTarget(gl, qw, qh);
+    R.uploadField(world);
+  };
+  R.uploadField = world => {
+    const n = world.w * world.h, a = new Uint8Array(n * 3), spawn = world.spawnMask();
+    for (let k = 0; k < n; k++) { a[k * 3] = world.cut[k] > 0 ? Math.max(1, Math.round(Math.min(1, world.cut[k]) * 255)) : 0; a[k * 3 + 1] = Math.round(world.room[k] * 255); a[k * 3 + 2] = spawn[k]; }
+    gl.bindTexture(gl.TEXTURE_2D, fieldTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, world.w, world.h, gl.RGB, gl.UNSIGNED_BYTE, a);
+  };
+  R.uploadTrail = arr => { gl.bindTexture(gl.TEXTURE_2D, cpuTrail); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, R.gridW, R.gridH, gl.RED, gl.FLOAT, arr); };
+  R.resize = (cssW, cssH, dpr) => {
+    R.dpr = dpr; R.w = Math.max(2, Math.round(cssW * dpr)); R.h = Math.max(2, Math.round(cssH * dpr));
+    if (canvas.width !== R.w) canvas.width = R.w; if (canvas.height !== R.h) canvas.height = R.h;
+  };
+  const useTex = (unit, tex, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, unit); };
+  const pass = (target, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fb : null); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+
+  /** One picture. `f`: gain, time, slime, towns (Float32Array of 16 x 4), nt, ping, plane, map [sx, sy], points {count, xy} */
+  R.draw = f => {
+    gl.disable(gl.BLEND); gl.bindVertexArray(vao);
+    const w = R.gridW, h = R.gridH, qw = Q0.w, qh = Q0.h;
+    // 1. the trail as light, then a tight blur and a wide one
+    let P = prog.curve; gl.useProgram(P.p); useTex(0, R.trailTex, P.u.uTrail); gl.uniform1f(P.u.uGain, f.gain); gl.uniform2f(P.u.uStep, .33 / w, .33 / h); pass(T0, w, h);
+    P = prog.blur; gl.useProgram(P.p);
+    useTex(0, T0.tex, P.u.uSrc); gl.uniform2f(P.u.uDir, 1.4 / w, 0); pass(T1, w, h);
+    useTex(0, T1.tex, P.u.uSrc); gl.uniform2f(P.u.uDir, 0, 1.4 / h); pass(GA, w, h);
+    useTex(0, GA.tex, P.u.uSrc); gl.uniform2f(P.u.uDir, 3 / w, 0); pass(Q0, qw, qh);
+    useTex(0, Q0.tex, P.u.uSrc); gl.uniform2f(P.u.uDir, 0, 3 / qh); pass(GB, qw, qh);
+    // 2. the country
+    P = prog.main; gl.useProgram(P.p);
+    useTex(0, R.trailTex, P.u.uTrail); useTex(1, terrainTex, P.u.uTerrain); useTex(2, fieldTex, P.u.uField); useTex(3, GA.tex, P.u.uGlowA); useTex(4, GB.tex, P.u.uGlowB);
+    gl.uniform2f(P.u.uRes, R.w, R.h); gl.uniform2f(P.u.uMapScale, f.map[0], f.map[1]); gl.uniform2f(P.u.uGrid, w, h); gl.uniform1f(P.u.uDpr, R.dpr);
+    gl.uniform1f(P.u.uGain, f.gain); gl.uniform1f(P.u.uTime, f.time); gl.uniform1f(P.u.uSlime, f.slime); gl.uniform1f(P.u.uQuality, f.quality || 1); gl.uniform1f(P.u.uFade, f.fade);
+    gl.uniform1f(P.u.uAnyCut, f.anyCut ? 1 : 0); gl.uniform2f(P.u.uFront, .5, 1.02); gl.uniform4fv(P.u.uTown, f.towns); gl.uniform1i(P.u.uNT, f.nt); gl.uniform4fv(P.u.uPing, f.ping); gl.uniform4fv(P.u.uPlane, f.plane);
+    pass(null, R.w, R.h);
+    // 3. glints and granules: the agents themselves, added on top
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    const pts = f.points;
+    if (pts.count > 0) {
+      const tex = !!pts.fromTexture; P = tex ? prog.pointsTex : prog.pointsCpu; gl.useProgram(P.p);
+      useTex(0, R.trailTex, P.u.uTrail);
+      gl.uniform1f(P.u.uGain, f.gain); gl.uniform1f(P.u.uPx, R.dpr); gl.uniform1f(P.u.uSlime, f.slime); gl.uniform1f(P.u.uTime, f.time); gl.uniform2f(P.u.uGrid, w, h); gl.uniform2f(P.u.uMapScale, f.map[0], f.map[1]); gl.uniform2f(P.u.uFront, .5, 1.02); gl.uniform1f(P.u.uAsp, R.w / R.h);
+      if (tex) { useTex(1, R.agentTex, P.u.uAgents); gl.uniform1i(P.u.uAgentsW, R.agentsW); gl.disableVertexAttribArray(0); }
+      else {
+        gl.bindBuffer(gl.ARRAY_BUFFER, ptsBuf);
+        if (ptsData.length < pts.count * 2) { ptsData = new Float32Array(pts.count * 2); gl.bufferData(gl.ARRAY_BUFFER, ptsData.byteLength, gl.DYNAMIC_DRAW); }
+        for (let i = 0; i < pts.count; i++) { ptsData[i * 2] = pts.x[i]; ptsData[i * 2 + 1] = pts.y[i]; }
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, ptsData, 0, pts.count * 2);
+        const loc = gl.getAttribLocation(P.p, "aPos"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      }
+      gl.drawArrays(gl.POINTS, 0, pts.count);
+      if (!tex) gl.disableVertexAttribArray(gl.getAttribLocation(P.p, "aPos"));
+    }
+    if (f.plane[3] > .5) { P = prog.plane; gl.useProgram(P.p); gl.uniform4fv(P.u.uPlane, f.plane); gl.uniform1f(P.u.uPx, R.dpr); gl.drawArrays(gl.POINTS, 0, 1); }
+    gl.disable(gl.BLEND);
+  };
+  return R;
+}
+// ---- the graphics card path: the same rules, on a grid SC times finer with SC squared times the agents ------------------------------
+const GPU_COMMON = `
+precision highp float; precision highp sampler2D; precision highp int;
+uniform sampler2D uTerrain, uField, uTrail; uniform vec2 uGrid;
+float sense(vec2 p) {                      // p in cells of the model grid; -1 where an agent may not go
+  if (p.x < 2. || p.y < 2. || p.x >= uGrid.x - 2. || p.y >= uGrid.y - 2.) return -1.;
+  vec2 uv = p / uGrid; vec2 f = texture(uField, uv).rg;
+  if (texture(uTerrain, uv).r < .5 || f.r > 0.) return -1.;
+  return texture(uTrail, uv).r * f.g;
+}`;
+const FS_AGENTS = `#version 300 es
+${GPU_COMMON}
+uniform sampler2D uAgents; uniform int uAW, uNT; uniform float uTick, uSensor, uAngle, uTurn, uStep, uWobble, uRecycle, uTownShare, uAim, uAimNoise;
+uniform vec4 uTown[16];
+in vec2 vUv; out vec4 o;
+uint hash(uint x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
+float rnd(inout uint s) { s = hash(s); return float(s >> 8) * (1. / 16777216.); }
+void main() {
+  ivec2 tc = ivec2(gl_FragCoord.xy); int id = tc.y * uAW + tc.x;
+  vec4 st = texelFetch(uAgents, tc, 0); vec2 p = st.xy; float a = st.z;
+  uint s = hash(uint(id) * 747796405u + uint(uTick) * 2891336453u + 1013904223u);
+  float c = cos(a), sn = sin(a), ca = cos(uAngle), sa = sin(uAngle);
+  float f = sense(p + vec2(c, sn) * uSensor);
+  float l = sense(p + vec2(c * ca - sn * sa, sn * ca + c * sa) * uSensor);
+  float r = sense(p + vec2(c * ca + sn * sa, sn * ca - c * sa) * uSensor);
+  if (f > l && f > r) { }
+  else if (f < l && f < r) a += rnd(s) < .5 ? -uTurn : uTurn;
+  else if (l > r) a += uTurn;
+  else if (r > l) a -= uTurn;
+  a += (rnd(s) - .5) * uWobble;
+  vec2 np = p + vec2(cos(a), sin(a)) * uStep;
+  if (sense(np) >= 0.) p = np; else a = rnd(s) * 6.2832;
+  if (rnd(s) < uRecycle) {                  // start again: mostly at a lit town, some facing another town, the rest anywhere on land that has a town on it
+    vec2 q = vec2(-1.); float h = rnd(s) * 6.2832;
+    if (uNT > 0 && rnd(s) < uTownShare) {
+      int ti = int(rnd(s) * float(uNT)) % uNT; vec4 tw = uTown[ti]; float rr = rnd(s) * 2.2, qq = rnd(s) * 6.2832;
+      q = tw.xy + vec2(cos(qq), sin(qq)) * rr; if (sense(q) < 0.) q = tw.xy;
+      if (uNT > 1 && rnd(s) < uAim) {
+        int tj = ti;
+        if (rnd(s) < .25) tj = int(rnd(s) * float(uNT)) % uNT;
+        else {
+          float da = 1e9, db = 1e9, dc = 1e9; int ia = -1, ib = -1, ic = -1;
+          for (int k = 0; k < 16; k++) {
+            if (k >= uNT) break; if (k == ti) continue;
+            float d = distance(uTown[k].xy, tw.xy);
+            if (d < da) { dc = db; ic = ib; db = da; ib = ia; da = d; ia = k; } else if (d < db) { dc = db; ic = ib; db = d; ib = k; } else if (d < dc) { dc = d; ic = k; }
+          }
+          float r = rnd(s); tj = (r < .5 || ib < 0) ? ia : (r < .8 || ic < 0) ? ib : ic;
+        }
+        if (tj != ti && tj >= 0) h = atan(uTown[tj].y - tw.y, uTown[tj].x - tw.x) + (rnd(s) + rnd(s) - 1.) * uAimNoise;
+      }
+    } else for (int k = 0; k < 8; k++) { vec2 t = vec2(2. + rnd(s) * (uGrid.x - 4.), 2. + rnd(s) * (uGrid.y - 4.)); if (sense(t) >= 0. && texture(uField, t / uGrid).b > .5) { q = t; break; } }
+    if (q.x >= 0.) { p = q; a = h; }
+  }
+  o = vec4(p, a, 0.);
+}`;
+const VS_DEPOSIT = `#version 300 es
+precision highp float; precision highp sampler2D; precision highp int;
+uniform sampler2D uAgents, uField; uniform int uAW; uniform vec2 uGrid; uniform float uSize, uDep;
+out float vDep;
+void main() {
+  vec2 p = texelFetch(uAgents, ivec2(gl_VertexID % uAW, gl_VertexID / uAW), 0).xy, uv = p / uGrid;
+  gl_Position = vec4(uv * 2. - 1., 0., 1.); gl_PointSize = uSize; vDep = uDep * texture(uField, uv).g;
+}`;
+const FS_DEPOSIT = `#version 300 es
+precision highp float; precision highp sampler2D;
+in float vDep; out vec4 o;
+void main() { float d = length(gl_PointCoord - .5) * 2.; o = vec4(vDep * max(0., 1. - d * d), 0., 0., 1.); }`;
+const FS_DIFFUSE = `#version 300 es
+${GPU_COMMON}
+uniform vec2 uStride; uniform float uMix, uKeep, uFood, uFoodR; uniform int uNT; uniform vec4 uTown[16];
+in vec2 vUv; out vec4 o;
+void main() {
+  vec2 uv = vUv, p = uv * uGrid; vec2 f = texture(uField, uv).rg;
+  if (p.x < 2. || p.y < 2. || p.x >= uGrid.x - 2. || p.y >= uGrid.y - 2. || texture(uTerrain, uv).r < .5 || f.r > 0.) { o = vec4(0.); return; }
+  float sum = 0.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) sum += texture(uTrail, uv + vec2(i, j) * uStride).r;
+  float v = (texture(uTrail, uv).r * uMix + sum * (1. - uMix) / 9.) * uKeep;
+  for (int i = 0; i < 16; i++) { if (i >= uNT) break; vec2 d = p - uTown[i].xy; float d2 = dot(d, d), rr = uFoodR * uFoodR; if (d2 < rr) v += uFood * (1. - d2 / rr); }
+  o = vec4(v, 0., 0., 1.);
+}`;
+// for the page's own reading of the network: the biggest trail and the average trail in each cell of the model grid, as bytes
+const FS_READ = `#version 300 es
+precision highp float; precision highp sampler2D; precision highp int;
+uniform sampler2D uTrail; uniform int uSC; uniform vec2 uGrid;
+in vec2 vUv; out vec4 o;
+void main() {
+  ivec2 base = ivec2(gl_FragCoord.xy) * uSC; float mx = 0., sum = 0.;
+  for (int j = 0; j < uSC; j++) for (int i = 0; i < uSC; i++) { float v = texelFetch(uTrail, base + ivec2(i, j), 0).r; mx = max(mx, v); sum += v; }
+  o = vec4(clamp(log2(1. + mx) * 20., 0., 255.) / 255., clamp(log2(1. + sum / float(uSC * uSC)) * 20., 0., 255.) / 255., 0., 1.);
+}`;
+
+const GPU_SCALE = 3, AGENT_ROW = 512;
+function createGpuSim(world, R) {
+  const gl = R.gl;
+  if (!gl.getExtension("EXT_color_buffer_float")) return null;
+  const SC = GPU_SCALE, W = world.w * SC, H = world.h * SC, MAXN = AGENT_ROW * 512;
+  const N = Math.min(MAXN, Math.round(world.fullCount() * SC * SC)), rows = Math.ceil(N / AGENT_ROW);
+  const prog = {
+    agents: compileProgram(gl, VS_FULL, FS_AGENTS), deposit: compileProgram(gl, VS_DEPOSIT, FS_DEPOSIT), diffuse: compileProgram(gl, VS_FULL, FS_DIFFUSE), read: compileProgram(gl, VS_FULL, FS_READ)
+  };
+  const target = (w, h, internal, format, type, filter) => {
+    const tex = makeTex(gl, w, h, internal, format, type, null, filter), fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    return {tex, fb, ok: gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE};
+  };
+  const trails = [0, 1].map(() => target(W, H, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.LINEAR));
+  const agentsT = [0, 1].map(() => target(AGENT_ROW, rows, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST));
+  const readT = target(world.w, world.h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.NEAREST);
+  if (![...trails, ...agentsT, readT].every(t => t.ok)) return null;
+  // seed the agents the way the model does: half at the towns, half on land
+  const seedData = new Float32Array(AGENT_ROW * rows * 4), rnd = seeded("gpu " + world.name);
+  for (let i = 0; i < N; i++) {
+    let x, y;
+    if (world.towns.length && rnd() < .5) { const t = world.towns[rnd() * world.towns.length | 0], r = rnd() * 3, q = rnd() * 6.2832; x = t.x + Math.cos(q) * r; y = t.y + Math.sin(q) * r; if (!world.onLand(x, y)) { x = t.x; y = t.y; } }
+    else [x, y] = world.randomLand();
+    seedData[i * 4] = x; seedData[i * 4 + 1] = y; seedData[i * 4 + 2] = rnd() * 6.2832;
+  }
+  gl.bindTexture(gl.TEXTURE_2D, agentsT[0].tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, AGENT_ROW, rows, gl.RGBA, gl.FLOAT, seedData);
+  const clear = t => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
+  trails.forEach(clear);
+  let cur = 0, ac = 0, tick = 0, active = N, inject = 0;
+  const townData = new Float32Array(64), pixels = new Uint8Array(world.w * world.h * 4), decoded = new Float32Array(world.w * world.h);
+  const unit = (loc, tex, n) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, n); };
+  const fan = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
+  function stepOnce() {
+    const nt = Math.min(16, world.towns.length); townData.fill(0);
+    for (let i = 0; i < nt; i++) { townData[i * 4] = world.towns[i].x; townData[i * 4 + 1] = world.towns[i].y; }
+    const ar = Math.max(1, Math.ceil(active / AGENT_ROW));
+    gl.disable(gl.BLEND); gl.bindVertexArray(R.vao);
+    // 1. each agent senses, turns and moves
+    let P = prog.agents; gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, agentsT[1 - ac].fb); gl.viewport(0, 0, AGENT_ROW, ar);
+    unit(P.u.uAgents, agentsT[ac].tex, 0); unit(P.u.uTrail, trails[cur].tex, 1); unit(P.u.uTerrain, R.terrainTex(), 2); unit(P.u.uField, R.fieldTex(), 3);
+    gl.uniform2f(P.u.uGrid, world.w, world.h); gl.uniform1i(P.u.uAW, AGENT_ROW); gl.uniform1i(P.u.uNT, nt); gl.uniform4fv(P.u.uTown, townData);
+    gl.uniform1f(P.u.uTick, tick++); gl.uniform1f(P.u.uSensor, RULE.sensor); gl.uniform1f(P.u.uAngle, RULE.angle); gl.uniform1f(P.u.uTurn, RULE.turn);
+    gl.uniform1f(P.u.uStep, RULE.step); gl.uniform1f(P.u.uWobble, RULE.wobble); gl.uniform1f(P.u.uRecycle, RULE.recycle); gl.uniform1f(P.u.uTownShare, RULE.townShare); gl.uniform1f(P.u.uAim, RULE.aim); gl.uniform1f(P.u.uAimNoise, RULE.aimNoise);
+    fan(); ac = 1 - ac;
+    // 2. each agent leaves trail where it now is
+    P = prog.deposit; gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, trails[cur].fb); gl.viewport(0, 0, W, H);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    unit(P.u.uAgents, agentsT[ac].tex, 0); unit(P.u.uField, R.fieldTex(), 1); gl.uniform1i(P.u.uAW, AGENT_ROW); gl.uniform2f(P.u.uGrid, world.w, world.h);
+    const size = SC * 1.7; gl.uniform1f(P.u.uSize, size); gl.uniform1f(P.u.uDep, RULE.deposit * 2 / (Math.PI * (size / 2) ** 2) * 1.0);
+    gl.drawArrays(gl.POINTS, 0, active); gl.disable(gl.BLEND);
+    // 3. the trail spreads, fades, and the towns feed it
+    P = prog.diffuse; gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, trails[1 - cur].fb); gl.viewport(0, 0, W, H);
+    unit(P.u.uTrail, trails[cur].tex, 0); unit(P.u.uTerrain, R.terrainTex(), 1); unit(P.u.uField, R.fieldTex(), 2);
+    gl.uniform2f(P.u.uGrid, world.w, world.h); gl.uniform2f(P.u.uStride, SC / W, SC / H); gl.uniform1f(P.u.uMix, 1 - RULE.spread); gl.uniform1f(P.u.uKeep, 1 - RULE.decay);
+    gl.uniform1f(P.u.uFood, RULE.food); gl.uniform1f(P.u.uFoodR, RULE.foodRadius); gl.uniform1i(P.u.uNT, nt); gl.uniform4fv(P.u.uTown, townData);
+    fan(); cur = 1 - cur;
+    world.tickCuts();
+  }
+  return {
+    kind: "gpu", world, count: N, scale: SC,
+    step(n) { for (let i = 0; i < n; i++) stepOnce(); },
+    setActive(frac) { active = Math.max(2000, Math.round(N * frac)); },
+    /** Send pioneers out from town i: write them over the next stretch of agents. */
+    burst(i) {
+      const n = Math.min(Math.round(N * RULE.burst), active), p = world.launch(i, n, false); if (!p.length) return;
+      const rowsData = new Float32Array(AGENT_ROW * 4);
+      gl.bindTexture(gl.TEXTURE_2D, agentsT[ac].tex);
+      for (let done = 0; done < n;) {
+        const slot = (inject + done) % N, x = slot % AGENT_ROW, y = slot / AGENT_ROW | 0, run = Math.min(n - done, AGENT_ROW - x, N - slot);
+        for (let k = 0; k < run; k++) { rowsData[k * 4] = p[(done + k) * 3]; rowsData[k * 4 + 1] = p[(done + k) * 3 + 1]; rowsData[k * 4 + 2] = p[(done + k) * 3 + 2]; rowsData[k * 4 + 3] = 0; }
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, run, 1, gl.RGBA, gl.FLOAT, rowsData); done += run;
+      }
+      inject = (inject + n) % N;
+    },
+    trailTex() { return trails[cur].tex; },
+    agentTex() { return agentsT[ac].tex; },
+    upload() { R.trailTex = trails[cur].tex; R.agentTex = agentsT[ac].tex; R.agentsW = AGENT_ROW; },
+    points() { return {count: active, fromTexture: true}; },
+    fieldChanged() { R.uploadField(world); },
+    warm(ms, ticks) { const t0 = performance.now(); let n = 0; while (n < ticks && performance.now() - t0 < ms) { stepOnce(); n++; if (n % 40 === 0) gl.finish(); } return n; },
+    /** Read the trail back, small, to learn which towns are joined and how strong an ordinary road is. */
+    stats() {
+      const P = prog.read; gl.useProgram(P.p); gl.bindVertexArray(R.vao); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, readT.fb); gl.viewport(0, 0, world.w, world.h);
+      unit(P.u.uTrail, trails[cur].tex, 0); gl.uniform1i(P.u.uSC, SC); gl.uniform2f(P.u.uGrid, world.w, world.h); fan();
+      gl.readPixels(0, 0, world.w, world.h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      const trail = world.trail(); let sum = 0, cells = 0;
+      for (let k = 0; k < decoded.length; k++) { trail[k] = 2 ** (pixels[k * 4] / 20) - 1; if (!world.solid[k]) { sum += 2 ** (pixels[k * 4 + 1] / 20) - 1; cells++; } }
+      const g = world.groups(), mean = sum / Math.max(1, cells);
+      return {biggest: g.biggest, groups: g.groups, level: Math.max(1, RULE.road * mean), towns: world.towns.length};
+    },
+    dispose() { trails.concat(agentsT, [readT]).forEach(t => { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }); }
+  };
+}
+// ---- the page ---------------------------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const canvas = $("world"), reduced = matchMedia("(prefers-reduced-motion: reduce)").matches, params = new URLSearchParams(location.search);
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+const S = {
+  world: null, layout: "country", sim: null, slime: 0, slimeGoal: 0, paused: reduced, hidden: false, clock: 0, fade: 1, fadeGoal: 1, vt: [], ping: null, plane: null, nextPlane: 9,
+  lit: 0, cuts: 0, hintStep: 0, level: 6, gain: 1 / 6, biggest: 0, prevBiggest: 0, steady: 0, quality: 0, sound: false, key: {on: false, x: 0, y: 0, knife: false, carry: -1},
+  map: [1, 1], cssW: 1, cssH: 1, dpr: 1, seed: params.get("seed") || "night", frames: 0
+};
+let R = params.get("webgl") === "0" ? null : createRenderer(canvas);   // ?webgl=0 shows what a browser without WebGL 2 sees
+const rand = seeded("looks");       // for what is only drawn: aircraft, the size of towns
+
+// ---- the processor path: the model itself, stepped here --------------------------------------------------------------------
+function createCpuSim(world) {
+  return {
+    kind: "cpu", world,
+    step(n) { for (let i = 0; i < n; i++) world.step(); },
+    setActive(frac) { world.active = Math.max(400, Math.round(world.count * frac)); },
+    stats() { const g = world.groups(); return {biggest: g.biggest, groups: g.groups, level: world.level, towns: world.towns.length}; },
+    upload() { R.uploadTrail(world.trail()); },
+    points() { return {count: world.active, x: world.ax, y: world.ay}; },
+    fieldChanged() { R.uploadField(world); },
+    warm(ms, ticks) { const t0 = performance.now(); let n = 0; while (n < ticks && performance.now() - t0 < ms) { world.step(); n++; } return n; }
+  };
+}
+
+// ---- sizes and worlds ------------------------------------------------------------------------------------------------------
+function dimsFor(cw, ch) { const a = Math.max(.42, Math.min(2.4, cw / ch)); return a >= 1 ? [Math.round(CELLS * a), CELLS] : [CELLS, Math.round(CELLS / a)]; }
+const dprFor = () => Math.min(2, window.devicePixelRatio || 1) * [1, 1, .85, .72, .6][S.quality];
+
+function buildWorld(layout, keepTowns) {
+  const [w, h] = dimsFor(S.cssW, S.cssH), old = S.world;
+  const world = createWorld({seed: S.seed, w, h, layout, towns: !keepTowns});
+  if (keepTowns && old) for (const t of old.towns) {                       // after a change of shape, the towns stay where they were on the ground
+    const x = t.x - old.w / 2 + w / 2, y = t.y - old.h / 2 + h / 2;
+    if (world.light(x, y, t.name) < 0) { const p = world.settle(x, y, 4); if (p) world.light(p[0], p[1], t.name); }
+  }
+  S.world = world; S.layout = layout;
+  if (S.sim && S.sim.dispose) S.sim.dispose();
+  const wantGpu = !params.get("cpu");
+  R.setWorld(world, wantGpu ? "gpu" : "cpu"); applyMap();
+  let sim = null;
+  if (wantGpu) { try { sim = createGpuSim(world, R); } catch (err) { sim = null; } }
+  if (!sim) { R.setWorld(world, "cpu"); sim = createCpuSim(world); }
+  S.sim = sim; world.autoLaunch = sim.kind === "cpu";
+  for (const t of world.towns) if (!S.vt.some(v => v.ref === t)) S.vt.push({ref: t, x: t.x, y: t.y, lit: 0, goal: 1, size: rand(), name: t.name});
+  S.vt = S.vt.filter(v => world.towns.includes(v.ref));
+  for (const v of S.vt) v.lit = 1;
+  sim.setActive(1 - S.quality * .17);
+  sim.warm(reduced ? 1400 : 900, reduced ? 520 : 360);
+  syncLabels(true);
+  return world;
+}
+function applyMap() {
+  const w = S.world, ca = S.cssW / S.cssH, ga = w.w / w.h;
+  S.map = ca >= ga ? [1, ga / ca] : [ca / ga, 1];
+}
+function resize() {
+  const r = canvas.getBoundingClientRect(); S.cssW = Math.max(2, r.width); S.cssH = Math.max(2, r.height);
+  S.dpr = dprFor(); R.resize(S.cssW, S.cssH, S.dpr);
+  if (!S.world) return;
+  letGo();                                               // a stroke or a carried town ends here: the ground under it is about to move
+  const [w, h] = dimsFor(S.cssW, S.cssH), ratio = (w / h) / (S.world.w / S.world.h);
+  if (ratio > 1.14 || ratio < .88) buildWorld(S.layout, true); else applyMap();
+  syncLabels(true); draw();
+}
+
+// ---- looking after the visuals each frame ----------------------------------------------------------------------------------
+const townUniform = new Float32Array(64);
+function syncTowns(dt) {
+  const list = S.world.towns;
+  for (const t of list) { let v = S.vt.find(q => q.ref === t); if (!v) { v = {ref: t, x: t.x, y: t.y, lit: 0, goal: 1, size: rand(), name: t.name}; S.vt.push(v); } v.goal = 1; v.x = t.x; v.y = t.y; }
+  for (const v of S.vt) { if (!list.includes(v.ref)) v.goal = 0; v.lit += Math.sign(v.goal - v.lit) * Math.min(Math.abs(v.goal - v.lit), dt * (v.goal ? .9 : 1.6)); }
+  S.vt = S.vt.filter(v => v.goal || v.lit > .01);
+  let n = 0;
+  for (const v of S.vt) { if (n >= 16) break; townUniform[n * 4] = v.x; townUniform[n * 4 + 1] = v.y; townUniform[n * 4 + 2] = v.lit * v.lit * (3 - 2 * v.lit); townUniform[n * 4 + 3] = v.size; n++; }
+  return n;
+}
+const cellToCss = (x, y) => {
+  const w = S.world, ux = x / w.w, uy = y / w.h;
+  return [((ux - .5) / S.map[0] + .5) * S.cssW, ((uy - .5) / S.map[1] + .5) * S.cssH];
+};
+const cssToCell = (px, py) => {
+  const w = S.world, ux = (px / S.cssW - .5) * S.map[0] + .5, uy = (py / S.cssH - .5) * S.map[1] + .5;
+  return [ux * w.w, uy * w.h];
+};
+const names = $("names");
+let named = [];                     // the towns the labels were made for, in the same order
+function syncLabels(rebuild) {
+  const ts = S.world.towns;
+  if (rebuild || ts.length !== named.length || ts.some((t, i) => t !== named[i])) { named = ts.slice(); names.textContent = ""; if (S.layout === "tokyo") for (const t of S.world.towns) { const s = document.createElement("span"); s.textContent = t.name; names.appendChild(s); } }
+  if (S.layout !== "tokyo") return;
+  const spans = names.children;
+  S.world.towns.forEach((t, i) => { const s = spans[i]; if (!s) return; const [x, y] = cellToCss(t.x, t.y), v = S.vt.find(q => q.ref === t); s.style.transform = `translate(${(x - s.offsetWidth / 2).toFixed(1)}px, ${(y + 14).toFixed(1)}px)`; s.style.opacity = v ? Math.min(1, v.lit * 1.2) * (1 - S.slime * .6) : 0; });
+}
+
+function draw() {
+  if (!S.world || !R || S.lost) return;
+  const nt = syncTowns(0);
+  const age = S.ping ? (performance.now() - S.ping.t0) / 1000 : -1;
+  const ping = S.ping && age < 1.6 ? [S.ping.x * S.dpr, (S.cssH - S.ping.y) * S.dpr, age, S.ping.s] : [0, 0, -1, 0];
+  const pl = S.plane, pt = pl ? (S.clock - pl.t0) / pl.dur : -1;
+  const plane = pl && pt >= 0 && pt <= 1 ? [pl.x0 + (pl.x1 - pl.x0) * pt, pl.y0 + (pl.y1 - pl.y0) * pt, (S.clock % 1.4) < .12 ? 1 : 0, 1] : [0, 0, 0, 0];
+  S.sim.upload();
+  R.draw({anyCut: S.world.cutting > 0, gain: S.gain, time: S.clock, slime: S.slime, fade: S.fade, towns: townUniform, nt, ping, plane, map: S.map, quality: 1, points: S.sim.points()});
+}
+
+// ---- the loop --------------------------------------------------------------------------------------------------------------
+let raf = 0, last = 0, acc = 0, statsAt = 0, slow = 0, fast = 0, holdUp = 0, ema = 16.7, floor = 16.7;
+function adapt(ms) {
+  if (ms > 250) return;                                 // a stall, not a measure
+  ema += (ms - ema) * .08; floor = Math.min(Math.max(8, floor + .002), Math.max(8, Math.min(floor, ms)) + 0);
+  const target = Math.max(floor * 1.5, 20);
+  if (ema > target + 2) { if (++slow > 40 && S.quality < 4) { S.quality++; slow = 0; holdUp = 240; changeQuality(); } } else slow = 0;
+  if (holdUp > 0) holdUp--; else if (ema < floor * 1.2 + 1.5 && S.quality > 0) { if (++fast > 240) { S.quality--; fast = 0; holdUp = 360; changeQuality(); } } else fast = 0;
+}
+function changeQuality() { S.dpr = dprFor(); R.resize(S.cssW, S.cssH, S.dpr); S.sim.setActive(1 - S.quality * .17); }
+
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  const ms = now - last; last = now; const dt = Math.min(.1, ms / 1000);
+  adapt(ms);
+  S.frames++; if (S.awake > 0) S.awake--;
+  const idle = S.paused && !S.awake && S.vt.every(v => v.lit === v.goal) && S.slime === S.slimeGoal && S.fade === S.fadeGoal && !S.world.cutting;
+  if (idle) { last = now; return; }
+  const storm = S.world.cutting;                         // the step that heals the last of a storm must still be shown to the graphics card
+  if (!S.paused) {
+    acc += dt; let n = 0; const most = S.quality > 2 ? 1 : 2;
+    while (acc >= 1 / TICK_HZ && n < most) { acc -= 1 / TICK_HZ; n++; }
+    if (acc > .25) acc = 0;
+    if (n) S.sim.step(n);
+    S.clock += dt;
+  }
+  S.slime += Math.sign(S.slimeGoal - S.slime) * Math.min(Math.abs(S.slimeGoal - S.slime), dt / (reduced ? 1.4 : 3.2));
+  S.fade += Math.sign(S.fadeGoal - S.fade) * Math.min(Math.abs(S.fadeGoal - S.fade), dt / .5);
+  if (storm || S.world.cutting || S.cutDirty) { S.sim.fieldChanged(); S.cutDirty = false; }
+  if (S.clock - statsAt > .5 || statsAt > S.clock) { statsAt = S.clock; readStats(); }
+  if (!reduced) planes(dt);
+  syncTowns(dt);                                        // new towns light up, old ones go out
+  syncLabels(false);
+  draw();
+}
+function readStats() {
+  const s = S.sim.stats();
+  S.level += (Math.max(1, s.level || S.level) - S.level) * .5; S.gain = 1 / S.level;
+  S.steady = s.biggest === S.biggest ? S.steady + 1 : 0;
+  if (s.biggest > S.prevBiggest && S.steady >= 1 && S.world.towns.length > 1) { sound.join(s.biggest); say(`${s.biggest} towns are joined by roads.`, true); }
+  if (S.steady >= 1) S.prevBiggest = s.biggest;
+  S.biggest = s.biggest; sound.hum(s.biggest, S.world.towns.length);
+}
+function planes(dt) {
+  if (!S.plane || S.clock > S.plane.t0 + S.plane.dur) {
+    S.plane = null;
+    if (!S.paused && S.clock > S.nextPlane) {
+      const left = rand() < .5, y0 = .12 + rand() * .5, y1 = y0 + (rand() - .5) * .3;
+      S.plane = {x0: left ? -.05 : 1.05, x1: left ? 1.05 : -.05, y0, y1, t0: S.clock, dur: 26 + rand() * 12}; S.nextPlane = S.clock + 50 + rand() * 40;
+    }
+  }
+}
+function start() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
+function stop() { cancelAnimationFrame(raf); raf = 0; }
+document.addEventListener("visibilitychange", () => {
+  S.hidden = document.hidden;
+  if (document.hidden) { stop(); sound.suspend(); } else { if (!S.lost) start(); sound.resume(); }
+});
+
+// ---- words ---------------------------------------------------------------------------------------------------------------
+const live = $("live"); let sayAt = 0;
+/** Answers to the visitor are always read out. The page's own remarks (`aside`) wait their turn. */
+function say(text, aside = false) { const now = performance.now(); if (aside && now - sayAt < 4000) return; sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+const PRESS = "Press Play to let the roads move.";
+const hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"); let hintTimer = 0;
+function setHint(a, b = "", keep = 0) {
+  h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer);
+  if (keep) hintTimer = setTimeout(() => { if (S.hintStep === 0 && !S.slimeGoal) setHint("Tap to light a town."); else hint.classList.add("quiet"); }, keep);
+}
+function nextHint(kind) {
+  if (kind === "lit" && S.hintStep === 0) { S.hintStep = 1; setHint("Drag across a road to cut it.", "", 7000); }
+  else if (kind === "cut" && S.hintStep <= 1) { S.hintStep = 2; setHint("The roads find another way.", "Drag a town to move it. Tap it again to put it out.", 8000); }
+  else if (kind === "five" && S.hintStep < 4 && !S.slimeGoal) { S.hintStep = 4; setHint("Who planned all this?", "", 7000); const b = $("reveal"); b.classList.add("nudge"); setTimeout(() => b.classList.remove("nudge"), 8000); }
+}
+
+// ---- touching --------------------------------------------------------------------------------------------------------------
+let G = null;
+function letGo() { G = null; Object.assign(S.key, {on: false, knife: false, cut: false, carry: -1}); $("cursor").hidden = true; }
+const cellPxCss = () => S.cssW / (S.world.w * S.map[0]);
+function pointAt(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function ping(px, py, s = 1) { S.ping = {x: px, y: py, t0: performance.now(), s}; }
+function tell(a, b = "") { setHint(a, b, 2600); say(`${a} ${b}`.trim()); }
+function actAt(cx, cy, px, py) {
+  const W = S.world, i = W.townAt(cx, cy, Math.max(5, 26 / cellPxCss()));
+  if (i >= 0) { W.putOut(i); sound.out(); say("Town put out."); return; }
+  const k = W.light(cx, cy);
+  if (k >= 0) {
+    if (S.sim.burst) S.sim.burst(k);
+    S.lit++; sound.light(); say(`Town lit. ${W.towns.length} towns.`);
+    if (!W.mainland(cx, cy) && S.layout === "country") tell("That is an island.", "No road can cross the sea to it.");
+    else { nextHint("lit"); if (S.lit >= 5) nextHint("five"); }
+  } else if (!W.onLand(cx, cy)) tell("That is the sea.", "Try the land.");
+  else if (W.towns.length >= MAX_TOWNS) tell("That is enough towns.", "Tap one to put it out.");
+  else tell("Too close to another town.");
+}
+canvas.addEventListener("pointerdown", e => {
+  if (G || S.busy || !e.isPrimary) return;
+  canvas.setPointerCapture(e.pointerId); const [px, py] = pointAt(e), [cx, cy] = cssToCell(px, py);
+  G = {id: e.pointerId, sx: px, sy: py, lx: cx, ly: cy, moved: false, mode: "", town: S.world.townAt(cx, cy, Math.max(5, 26 / cellPxCss()))};
+  ping(px, py, 1); S.key.on = false; $("cursor").hidden = true; wake();
+});
+canvas.addEventListener("pointermove", e => {
+  if (!G || e.pointerId !== G.id) return;
+  const [px, py] = pointAt(e), [cx, cy] = cssToCell(px, py);
+  if (!G.moved && Math.hypot(px - G.sx, py - G.sy) > 9) { G.moved = true; G.mode = G.town >= 0 ? "drag" : "cut"; if (G.mode === "drag") S.world.moveTown(G.town, cx, cy); else { S.world.cutLine(G.lx, G.ly, cx, cy); S.cutDirty = true; } }
+  else if (G.moved) {
+    if (G.mode === "drag") S.world.moveTown(G.town, cx, cy); else { S.world.cutLine(G.lx, G.ly, cx, cy); S.cutDirty = true; }
+    G.lx = cx; G.ly = cy;
+  }
+  if (G.moved) { S.ping = {x: px, y: py, t0: performance.now() - 350, s: .5}; wake(); }
+});
+function release(e) {
+  if (!G || e.pointerId !== G.id) return;
+  const g = G; G = null;
+  if (e.type === "pointercancel") return;
+  if (g.moved && g.mode === "drag") { if (S.sim.burst) S.sim.burst(g.town); else S.world.launch(g.town, Math.round(S.world.count * RULE.burst)); }
+  if (!g.moved) { const [px, py] = pointAt(e), [cx, cy] = cssToCell(px, py); actAt(cx, cy, px, py); }
+  else if (g.mode === "cut") { S.cuts++; sound.cut(); nextHint("cut"); say("Road cut. It will heal, and the roads may find another way."); }
+  wake();
+}
+canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release);
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+// ---- keys: arrows move a cursor, Enter acts, X held cuts, M carries a town ------------------------------------------------------
+const cursor = $("cursor");
+function putDown() { const i = S.key.carry; S.key.carry = -1; if (S.sim.burst) S.sim.burst(i); else S.world.launch(i, Math.round(S.world.count * RULE.burst)); say("Town put down."); }
+function showCursor() {
+  const k = S.key; k.on = true; cursor.hidden = false; const [x, y] = cellToCss(k.x, k.y);
+  cursor.style.transform = `translate(${x}px, ${y}px)`; cursor.classList.toggle("knife", k.knife); cursor.classList.toggle("carry", k.carry >= 0);
+}
+canvas.addEventListener("keydown", e => {
+  if (S.busy || S.lost) return;
+  const k = S.key, W = S.world, name = e.key.length === 1 ? e.key.toLowerCase() : e.key, dirs = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+  if (!k.on && (dirs[name] || name === "Enter" || name === " ")) { k.x = W.w / 2; k.y = W.h / 2; }
+  if (dirs[name]) {
+    e.preventDefault(); const d = dirs[name], s = e.shiftKey ? 9 : 3, ox = k.x, oy = k.y;
+    k.x = Math.max(3, Math.min(W.w - 3, k.x + d[0] * s)); k.y = Math.max(3, Math.min(W.h - 3, k.y + d[1] * s));
+    if (k.carry >= 0) { if (!W.moveTown(k.carry, k.x, k.y)) { k.x = ox; k.y = oy; } }
+    else if (k.knife) { W.cutLine(ox, oy, k.x, k.y); S.cutDirty = true; k.cut = true; }
+    showCursor(); wake();
+  } else if (name === "Enter" || name === " ") {
+    e.preventDefault(); if (k.carry >= 0) putDown(); else { const [px, py] = cellToCss(k.x, k.y); ping(px, py, 1); actAt(k.x, k.y, px, py); }
+    showCursor(); wake();
+  } else if (name === "x") { e.preventDefault(); k.knife = true; showCursor(); }
+  else if (name === "m") {
+    e.preventDefault();
+    if (k.carry >= 0) putDown();
+    else { const i = W.townAt(k.x, k.y, 12); if (i >= 0) { k.carry = i; const t = W.towns[i]; k.x = t.x; k.y = t.y; say("Town picked up. Arrow keys move it, M puts it down."); } else say("No town here to pick up."); }
+    showCursor();
+  } else if (name === "Escape") { k.carry = -1; k.knife = false; showCursor(); }
+});
+canvas.addEventListener("keyup", e => { if (e.key.toLowerCase() === "x") { S.key.knife = false; if (S.key.cut) { S.key.cut = false; S.cuts++; sound.cut(); nextHint("cut"); say("Road cut."); } if (S.key.on) showCursor(); } });
+canvas.addEventListener("blur", () => { cursor.hidden = true; S.key.on = false; S.key.knife = false; S.key.carry = -1; });
+canvas.addEventListener("focus", () => { if (S.key.on) showCursor(); });
+function wake() { S.awake = 120; }
+// The graphics chip can drop the picture. The towns stay; the roads grow again from them.
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); stop(); S.lost = true; });
+canvas.addEventListener("webglcontextrestored", () => { S.lost = false; letGo(); S.sim = null; R = createRenderer(canvas); R.resize(S.cssW, S.cssH, S.dpr); buildWorld(S.layout, true); if (S.owed) { S.owed(); S.owed = null; } wake(); if (!document.hidden) start(); });
+
+// ---- buttons ---------------------------------------------------------------------------------------------------------------
+const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
+function setPaused(p) {
+  S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause");
+  pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12");
+  if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p);
+}
+pauseBtn.addEventListener("click", () => setPaused(!S.paused));
+/** Fade out, change the scene, fade in. Nothing else is taken meanwhile: it would be lost with the old scene.
+ *  If the picture was lost during the fade, the change is made when it comes back. */
+function fadeTo(then) { S.busy = true; letGo(); S.fadeGoal = 0; setTimeout(() => { if (S.lost) S.owed = then; else then(); S.busy = false; S.fadeGoal = 1; }, 520); }
+$("again").addEventListener("click", () => S.busy || S.lost || fadeTo(() => { S.vt.length = 0; S.lit = 0; S.cuts = 0; S.hintStep = 0; buildWorld(S.layout, false); S.prevBiggest = 0; setHint("Tap to light a town."); say("Started again."); }));
+const revealBtn = $("reveal");
+revealBtn.addEventListener("click", () => {
+  S.slimeGoal = S.slimeGoal ? 0 : 1; revealBtn.textContent = S.slimeGoal ? "Back to night" : "Show who built it"; revealBtn.classList.remove("nudge"); sound.reveal(S.slimeGoal);
+  if (S.slimeGoal) { setHint("No planner. No map.", "The same agents, in the same places: a slime mould on a wet dark dish.", 9000); say("The city lights are off. This is a slime mould spreading over a dish."); }
+  else { setHint("Tap to light a town.", "", 3000); say("Night again."); }
+  wake();
+});
+const tokyoBtn = $("tokyo"), sub = $("sub");
+tokyoBtn.addEventListener("click", () => {
+  if (S.busy || S.lost) return;
+  const on = tokyoBtn.getAttribute("aria-pressed") !== "true"; tokyoBtn.setAttribute("aria-pressed", String(on)); tokyoBtn.textContent = on ? "Country" : "Tokyo"; tokyoBtn.setAttribute("aria-label", on ? "Back to the country" : "Tokyo");
+  fadeTo(() => { S.vt.length = 0; buildWorld(on ? "tokyo" : "country", false); S.prevBiggest = 0; sub.textContent = on ? "Hand placed, roughly. Not the rail map." : "Nobody planned these."; setHint(on ? "Round Tokyo Bay." : "Tap to light a town.", "", on ? 4000 : 0); say(on ? `Tokyo. ${S.world.towns.length} towns, placed by hand, with the bay as a wall.` : "Back to the country."); });
+});
+const sheet = $("sheet");
+$("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close());
+sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+const soundBtn = $("sound");
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
+soundBtn.setAttribute("aria-label", "Sound off. Turn on");
+
+// ---- sound: a hum that thickens as towns join, a soft note for each new join -------------------------------------------------
+const sound = (() => {
+  let ctx = null, master, hum = {}, enabled = false, slime = 0;
+  const NOTES = [293.66, 349.23, 392, 440, 523.25, 587.33, 698.46, 783.99];
+  function build() {
+    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 280; lp.Q.value = .6; lp.connect(master); hum.lp = lp;
+    hum.g = ctx.createGain(); hum.g.gain.value = .0; hum.g.connect(lp);
+    for (const [f, type, lvl] of [[55, "sine", .5], [82.4, "sine", .0], [110.2, "triangle", .0], [164.8, "sine", .0]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.value = lvl; o.connect(g); g.connect(hum.g); o.start(); (hum.osc || (hum.osc = [])).push([o, g]);
+    }
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .09; lg.gain.value = .012; lfo.connect(lg); lg.connect(hum.g.gain); lfo.start();
+    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let b = 0;
+    for (let i = 0; i < len; i++) { b = (b + (Math.random() * 2 - 1) * .02) / 1.02; d[i] = b * 3.2; }
+    const nz = ctx.createBufferSource(); nz.buffer = buf; nz.loop = true; const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 420; bp.Q.value = .8;
+    hum.ng = ctx.createGain(); hum.ng.gain.value = 0; nz.connect(bp); bp.connect(hum.ng); hum.ng.connect(master); nz.start();
+    hum.delay = ctx.createDelay(1); hum.delay.delayTime.value = .34; const fb = ctx.createGain(); fb.gain.value = .35; hum.delay.connect(fb); fb.connect(hum.delay); hum.delay.connect(master);
+  }
+  const api = {
+    enable(on) {
+      enabled = on;
+      if (on) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(.55, ctx.currentTime, .25); api.hum(S.biggest, S.world.towns.length); }
+      else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15);
+    },
+    suspend() { if (ctx && enabled) ctx.suspend(); }, resume() { if (ctx && enabled) ctx.resume(); },
+    pause(p) { if (ctx && enabled) hum.g.gain.setTargetAtTime(p ? .0 : .05, ctx.currentTime, .2); },
+    hum(joined, towns) {
+      if (!ctx || !enabled) return;
+      const t = ctx.currentTime, k = Math.min(1, joined / 8), mould = slime;
+      hum.g.gain.setTargetAtTime(S.paused ? 0 : .05 + .07 * k, t, .6);
+      hum.osc.forEach(([o, g], i) => { g.gain.setTargetAtTime(i === 0 ? .5 : Math.max(0, (k * 1.2 - i * .22)) * .5, t, .8); o.frequency.setTargetAtTime([55, 82.4, 110.2, 164.8][i] * (1 - .16 * mould), t, 1.2); });
+      hum.lp.frequency.setTargetAtTime(220 + 700 * k - 120 * mould, t, .8);
+      hum.ng.gain.setTargetAtTime(.012 + .05 * mould, t, 1);
+    },
+    join(n) {
+      if (!ctx || !enabled) return;
+      const t = ctx.currentTime, f = NOTES[(n * 3) % NOTES.length] * (n > 5 ? .5 : 1), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f; o2.type = "triangle"; o2.frequency.value = f * 2.005; const g2 = ctx.createGain(); g2.gain.value = .12;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .03); g.gain.exponentialRampToValueAtTime(.0008, t + 2.2);
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master); g.connect(hum.delay); o.start(t); o2.start(t); o.stop(t + 2.4); o2.stop(t + 2.4);
+    },
+    light() { if (!ctx || !enabled) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(90, t + .3); g.gain.setValueAtTime(.0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .45); o.connect(g); g.connect(master); o.start(t); o.stop(t + .5); },
+    out() { if (!ctx || !enabled) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(60, t + .4); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g); g.connect(master); o.start(t); o.stop(t + .55); },
+    cut() { if (!ctx || !enabled) return; const t = ctx.currentTime; hum.ng.gain.cancelScheduledValues(t); hum.ng.gain.setValueAtTime(.12, t); hum.ng.gain.setTargetAtTime(.012 + .05 * slime, t + .05, .5); },
+    reveal(on) { slime = on; api.hum(S.biggest, S.world.towns.length); }
+  };
+  return api;
+})();
+
+// ---- starting --------------------------------------------------------------------------------------------------------------
+function boot() {
+  if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; return; }
+  new ResizeObserver(resize).observe(canvas);
+  const r = canvas.getBoundingClientRect(); S.cssW = r.width; S.cssH = r.height; S.dpr = dprFor(); R.resize(S.cssW, S.cssH, S.dpr);
+  buildWorld("country", false);
+  setHint("Tap to light a town."); if (reduced) setPaused(true);
+  S.fade = 0; S.fadeGoal = 1; S.clock = 3;
+  draw(); start();
+  window.nightRoads = {S, sim: () => S.sim};
+}
+boot();
+</script>
+</body>
+</html>
