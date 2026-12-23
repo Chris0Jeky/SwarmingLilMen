@@ -725,8 +725,11 @@ def build(root, out):
     for rel in listed:
         dest = out / rel[len(PREFIX):]
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(root / rel, dest)
-    (out / "index.html").write_text(finish_index(page), encoding="utf-8")
+        if rel.endswith("/index.html"):
+            dest.write_bytes(share_tags((root / rel).read_bytes().decode("utf-8"), rel.split("/")[1]).encode("utf-8"))  # bytes: line ends stay
+        else:
+            shutil.copyfile(root / rel, dest)
+    (out / "index.html").write_text(share_tags(finish_index(page), "home"), encoding="utf-8")
     for name in SITE_ASSETS:
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SITE / name, out / name)
@@ -743,6 +746,10 @@ SITE_ASSETS = ("favicon.svg", "field.css", "field.js", "flake.js", "kit/roles.cs
                "doors/phantom-jam.webp", "doors/fireflies.webp", "doors/crossing-crowds.webp", "doors/living-skin.webp",
                "doors/boids-basic.webp", "doors/ant-colony-optimization.webp", "doors/self-propelled-particles.webp",
                "doors/particle-swarm-optimization.webp",
+               "share/home.jpg", "share/ant-colony-optimization.jpg", "share/avalanche-lab.jpg", "share/bait-ball.jpg", "share/boids-basic.jpg",
+               "share/crossing-crowds.jpg", "share/fireflies.jpg", "share/firefly-synchrony.jpg", "share/living-skin.jpg",
+               "share/night-roads.jpg", "share/particle-swarm-optimization.jpg", "share/phantom-jam.jpg", "share/rose-window.jpg",
+               "share/self-propelled-particles.jpg", "share/snowflake.jpg", "share/turing-morphogenesis.jpg",
                "kit/national-park.woff2", "kit/national-park.OFL.txt",
                "kit/sofia-sans.woff2", "kit/sofia-sans.OFL.txt")
 LOOKS = {"sea", "air", "earth", "town", "deep"}  # the section palettes in field.css that a card group may use; field.js has a backdrop for each
@@ -902,6 +909,32 @@ PARSER_DIFFERENTIAL_TAGS = {"noscript", "xmp", "iframe", "noembed", "noframes", 
 
 def finish_index(page):
     return page.replace(f'href="{REPO_MARKER}"', f'href="{REPO_URL}"')
+
+
+SITE_URL = "https://chris0jeky.github.io/SwarmingLilMen/"
+SHARE = """
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SwarmingLilMen">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{text}">
+<meta property="og:image" content="{picture}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">"""
+
+
+def share_tags(page, name):
+    """The page with what a messenger shows for a link to it: its own title and description, and share/<name>.jpg.
+    Added to the published copy after the scan, because these addresses must be absolute and nothing loads them.
+    There is no og:url on purpose: some services would put that address in place of the link, and a snowflake sent
+    to somebody lives in the part after the #."""
+    title = re.search(r"<title>([^<]+)</title>", page)
+    text = re.search(r'<meta name="description" content="([^"<>]+)"', page)
+    if not title or not text or f"share/{name}.jpg" not in SITE_ASSETS:
+        return page
+    esc = lambda s: html.escape(html.unescape(s).strip())
+    tags = SHARE.format(title=esc(title[1].removesuffix(" · SwarmingLilMen")), text=esc(text[1]), picture=f"{SITE_URL}share/{name}.jpg")
+    return page[:title.end()] + tags + page[title.end():]
 
 
 def main():

@@ -553,7 +553,7 @@ void main() {
     float dm = min(f, 1. - f) * (TAU / 8.) * r;
     float rib = (1. - smoothstep(.004, .0095, dm)) * smoothstep(.04, .12, rn);
     col = mix(col, col * .42, rib); col += vec3(1., .96, .9) * exp(-pow((dm - .011) / .0055, 2.)) * .10 * diff * smoothstep(.1, .3, rn);
-    col *= 1. - .16 * smoothstep(.015, .0, abs(rn - .40)) * 1.;
+    col *= 1. - .16 * (1. - smoothstep(.0, .015, abs(rn - .40))) * 1.;
     col *= 1. - .22 * (1. - smoothstep(.0, .012, abs(rn - .42)));
     col += vec3(.95, .97, 1.) * .30 * smoothstep(.955, 1., rn) * smoothstep(-.2, .6, dot(dir, normalize(vec2(-.6, -.8))));
     float hub = 1. - smoothstep(.026, .034, r); col = mix(col, vec3(.10, .10, .12) + vec3(.7) * pow(max(0., 1. - length(dd - vec2(-.008, -.008)) / .02), 2.), hub);
