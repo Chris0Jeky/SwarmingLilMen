@@ -1,0 +1,75 @@
+// The ice inside index.html, run on its own. Run: node --test js-demos/snowflake/tests/
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const code = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
+const {createCrystal, writeStory, readStory, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, STILL, GUST} = new Function(`"use strict"; ${code}; return {createCrystal, writeStory, readStory, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, STILL, GUST};`)();
+
+const run = (C, steps, gust) => { for (let i = 0; i < steps; i++) C.step(gust); return C; };
+const cells = C => { const out = []; for (let r = -C.half + 1; r < C.half; r++) for (let q = -C.half + 1; q < C.half; q++) if (C.ice[C.at(q, r)]) out.push([q, r]); return out; };
+/** Ice as a share of the hexagon that just holds it: near 1 for a plate, low for ferns. */
+const filled = C => { const R = C.reach(); return cells(C).length / (3 * R * (R + 1) + 1); };
+const turned = ([q, r]) => [-r, q + r];
+const alike = C => { const all = cells(C); return all.filter(p => { const [q, r] = turned(p); return C.ice[C.at(q, r)]; }).length / all.length; };
+
+test("it starts as one cell of ice in damp air", () => {
+  const C = createCrystal(40);
+  assert.deepEqual(cells(C), [[0, 0]]);
+  assert.equal(C.damp[C.at(5, 5)], STILL.damp);
+});
+
+test("the ice stays in one piece and never shrinks by itself", () => {
+  const C = createCrystal(60); let before = 0;
+  for (let k = 0; k < 8; k++) {
+    run(C, 60, k % 2 === 1); const all = cells(C); assert.ok(all.length >= before); before = all.length;
+    for (const [q, r] of all) if (q || r) assert.ok(AROUND.some(([a, b]) => C.ice[C.at(q + a, r + b)]), `cell ${q},${r} hangs in the air`);
+  }
+  assert.ok(before > 200);
+});
+
+test("still air makes a plate and a gust makes ferns", () => {
+  const plate = createCrystal(110), fern = createCrystal(110);
+  while (plate.reach() < 60) run(plate, 20, false);
+  while (fern.reach() < 60) run(fern, 20, true);
+  assert.ok(filled(plate) > .85, `plate ${filled(plate)}`);
+  assert.ok(filled(fern) < .65, `fern ${filled(fern)}`);
+  assert.ok(cells(plate).every(([q, r]) => q || r ? plate.ice[plate.at(q, r)] === 1 : true));
+  assert.ok(cells(fern).filter(([q, r]) => q || r).every(([q, r]) => fern.ice[fern.at(q, r)] === 2), "each cell remembers the air it froze in");
+});
+
+test("the six arms are alike though no cell looks further than its neighbours", () => {
+  const C = createCrystal(100); run(C, 500, false); run(C, 200, true); run(C, 200, false);
+  assert.ok(alike(C) > .97, `alike ${alike(C)}`);
+});
+
+test("water is neither made nor lost while nothing comes in from outside", () => {
+  const C = createCrystal(70), all = () => C.damp.reduce((s, d, i) => s + (inside(i) ? d + C.film[i] + C.thick[i] : 0), 0), n = C.half * 2;
+  const inside = i => far(i % n - C.half, Math.floor(i / n) - C.half) <= C.half - 3;
+  const before = all(); run(C, 120, false);
+  assert.ok(Math.abs(all() - before) / before < .002, `${before} became ${all()}`);
+});
+
+test("a warm finger takes one arm and the other five grow on as before", () => {
+  const A = createCrystal(110), B = createCrystal(110); run(A, 500, false); run(A, 150, true); run(B, 500, false); run(B, 150, true);
+  const R = A.reach(); for (let k = HEART + 6; k < R + 4; k += 5) A.melt(k, 0);
+  run(A, 150, false); run(B, 150, false);
+  const arm = (C, turn) => { let n = 0; for (let k = HEART + 1; k < C.half - 3; k++) { let p = [k, 0]; for (let i = 0; i < turn; i++) p = turned(p); if (C.ice[C.at(p[0], p[1])]) n++; } return n; };
+  assert.ok(arm(A, 0) < arm(B, 0) * .8, `melted arm ${arm(A, 0)} of ${arm(B, 0)}`);
+  for (const turn of [2, 3, 4]) assert.ok(Math.abs(arm(A, turn) - arm(B, turn)) <= 2, `arm ${turn}: ${arm(A, turn)} and ${arm(B, turn)}`);
+  assert.equal(A.ice[A.at(0, 0)] > 0, true);
+});
+
+test("a story survives the trip through a link", () => {
+  const story = [{kind: "g", at: 300}, {kind: "s", at: 512}, {kind: "w", at: 512, q: 120, r: -30}, {kind: "w", at: 518, q: -200, r: 100}, {kind: "g", at: 900}, {kind: "s", at: 1300}, {kind: "e", at: 4343}];
+  const text = writeStory(story); assert.match(text, /^[a-z0-9.-]+$/); assert.deepEqual(readStory(text), story);
+});
+
+test("anything else in a link is refused", () => {
+  for (const bad of ["", "e1", "hello", "g8c", "s8c-e2s", "g8c-g8c-e2s", "e2s-g8c", "g8c-e2s-e2s", "gzzzz-e2s", "w8c-e2s", "g8c.1.1-e2s", "w8c.0.0-e2s", "w8c.999.999-e2s", "g8c-e2s<script>", "G8c-e2s", "g-1-e2s", " g8c-e2s", "g8c-e2s ", "x".repeat(10000), null, undefined, 7]) assert.equal(readStory(bad), null, JSON.stringify(bad));
+  assert.equal(readStory(Array(1200).fill("w1.256.256").join("-") + "-e8c"), null, "too long");
+  assert.ok(readStory("e5k")); assert.equal(readStory("e" + LONGEST.toString(36)).length, 1); assert.equal(readStory("e" + (LONGEST + 1).toString(36)), null);
+});
+
+test("the page's grid has room for a finished crystal", () => { assert.ok(FULL_SIZE < GRID / 2 - 3 - 40); assert.ok(FINGER < HEART); assert.ok(GUST.hold < STILL.hold); });
