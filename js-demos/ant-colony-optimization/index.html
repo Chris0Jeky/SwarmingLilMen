@@ -1227,12 +1227,12 @@ function makeSound() {
   const rustle = ctx.createGain(); rustle.gain.value = 0;
   src.connect(hp); hp.connect(bp); bp.connect(rustle); rustle.connect(master); src.start();
   const scale = [0, 2, 4, 7, 9], voices = [];
-  let nextRustle = 0, lastNote = 0, n = 0;
+  let nextRustle = 0, lastNote = 0, n = 0, awake = false;
   return {
     ctx,
-    on(v) { master.gain.setTargetAtTime(v ? .9 : 0, ctx.currentTime, .08); if (v) ctx.resume(); },
+    on(v) { master.gain.setTargetAtTime(v ? .9 : 0, ctx.currentTime, .08); awake = v; if (v && running) ctx.resume(); else setTimeout(() => { if (!awake) ctx.suspend(); }, 700); },     // a silent page lets the sound hardware sleep
     suspend() { ctx.suspend(); },
-    resume() { ctx.resume(); },
+    resume() { if (awake) ctx.resume(); },
     /** A faint dry rustle that rises and falls with how many fruit are reaching the nest. */
     traffic(rate) {
       const t = ctx.currentTime; if (t < nextRustle) return; nextRustle = t + .09;

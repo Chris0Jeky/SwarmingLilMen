@@ -770,17 +770,22 @@ let audio = null;
 const LOUD = .55;
 function listen(on) {
   if (on && !audio) {
-    const c = new AudioContext(), out = c.createGain(); out.gain.value = 0; out.connect(c.destination);
+    const c = new AudioContext(), out = c.createGain(); limit = c.createDynamicsCompressor(); out.gain.value = 0; limit.threshold.value = -12; limit.ratio.value = 12; out.connect(limit).connect(c.destination);
     const noise = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * .97 + (any() * 2 - 1) * .03; d[i] = b * 5 + (any() * 2 - 1) * .06; }
     const make = (type, hz, q, g) => { const s = c.createBufferSource(), w = c.createBiquadFilter(), v = c.createGain(); s.buffer = noise; s.loop = true; w.type = type; w.frequency.value = hz; w.Q.value = q; v.gain.value = g; s.connect(w).connect(v).connect(out); s.start(0, any() * 3); return {w, v}; };
     make("lowpass", 210, .6, .5); audio = {c, out, on, rush: make("bandpass", 900, .7, 0), hiss: make("highpass", 3600, .4, 0)};
   }
-  if (audio) { audio.on = on; if (on) audio.c.resume(); level(); }
+  if (audio) { audio.on = on; level(); }
 }
-function level() { if (audio) audio.out.gain.setTargetAtTime(audio.on && !paused && !document.hidden ? LOUD : 0, audio.c.currentTime, .15); }
+const heard = () => audio.on && !paused && !document.hidden;
+function level() {
+  if (!audio) return;
+  if (heard()) audio.c.resume(); else setTimeout(() => { if (!heard()) audio.c.suspend(); }, 900);     // a silent page lets the sound hardware sleep
+  audio.out.gain.setTargetAtTime(heard() ? LOUD : 0, audio.c.currentTime, .15);
+}
 function hum() { if (!audio || !audio.on) return; const t = audio.c.currentTime; audio.rush.v.gain.setTargetAtTime(min(.5, me.speed * .028), t, .12); audio.rush.w.frequency.setTargetAtTime(420 + me.speed * 90, t, .12); audio.hiss.v.gain.setTargetAtTime(shoal.alarm * .5, t, .2); }
 function note(type, from, to, slide, loud, rise, long) {
-  if (!audio || !audio.on) return; const c = audio.c, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + slide);
+  if (!audio || !heard()) return; const c = audio.c, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + slide);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + rise); g.gain.exponentialRampToValueAtTime(.0001, t + long); o.connect(g).connect(audio.out); o.start(t); o.stop(t + long + .1);
 }
 const thump = strike => strike ? note("sine", 95, 30, 2.6, .9, .08, 3.4) : note("sine", 34, 58, 2.6, .55, 1.6, 3.4), plop = () => note("triangle", 520, 110, .3, .28, .01, .45);

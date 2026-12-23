@@ -1298,32 +1298,34 @@ const sound = (() => {
     hum.ng = ctx.createGain(); hum.ng.gain.value = 0; nz.connect(bp); bp.connect(hum.ng); hum.ng.connect(master); nz.start();
     hum.delay = ctx.createDelay(1); hum.delay.delayTime.value = .34; const fb = ctx.createGain(); fb.gain.value = .35; hum.delay.connect(fb); fb.connect(hum.delay); hum.delay.connect(master);
   }
+  // a silent page lets the sound hardware sleep
+  const rest = () => setTimeout(() => { if (ctx && (!enabled || S.paused)) ctx.suspend(); }, 900);
   const api = {
     enable(on) {
       enabled = on;
-      if (on) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(.55, ctx.currentTime, .25); api.hum(S.biggest, S.world.towns.length); }
-      else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15);
+      if (on) { if (!ctx) build(); if (S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .55, ctx.currentTime, .25); api.hum(S.biggest, S.world.towns.length); }
+      else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); rest(); }
     },
-    suspend() { if (ctx && enabled) ctx.suspend(); }, resume() { if (ctx && enabled) ctx.resume(); },
-    pause(p) { if (ctx && enabled) hum.g.gain.setTargetAtTime(p ? .0 : .05, ctx.currentTime, .2); },
+    suspend() { if (ctx && enabled) ctx.suspend(); }, resume() { if (ctx && enabled && !S.paused) ctx.resume(); },
+    pause(p) { if (!ctx || !enabled) return; master.gain.setTargetAtTime(p ? 0 : .55, ctx.currentTime, .2); if (p) rest(); else ctx.resume(); },
     hum(joined, towns) {
       if (!ctx || !enabled) return;
       const t = ctx.currentTime, k = Math.min(1, joined / 8), mould = slime;
-      hum.g.gain.setTargetAtTime(S.paused ? 0 : .05 + .07 * k, t, .6);
+      hum.g.gain.setTargetAtTime(.05 + .07 * k, t, .6);
       hum.osc.forEach(([o, g], i) => { g.gain.setTargetAtTime(i === 0 ? .5 : Math.max(0, (k * 1.2 - i * .22)) * .5, t, .8); o.frequency.setTargetAtTime([55, 82.4, 110.2, 164.8][i] * (1 - .16 * mould), t, 1.2); });
       hum.lp.frequency.setTargetAtTime(220 + 700 * k - 120 * mould, t, .8);
       hum.ng.gain.setTargetAtTime(.012 + .05 * mould, t, 1);
     },
     join(n) {
-      if (!ctx || !enabled) return;
+      if (!ctx || !enabled || S.paused) return;
       const t = ctx.currentTime, f = NOTES[(n * 3) % NOTES.length] * (n > 5 ? .5 : 1), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
       o.type = "sine"; o.frequency.value = f; o2.type = "triangle"; o2.frequency.value = f * 2.005; const g2 = ctx.createGain(); g2.gain.value = .12;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .03); g.gain.exponentialRampToValueAtTime(.0008, t + 2.2);
       o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master); g.connect(hum.delay); o.start(t); o2.start(t); o.stop(t + 2.4); o2.stop(t + 2.4);
     },
-    light() { if (!ctx || !enabled) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(90, t + .3); g.gain.setValueAtTime(.0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .45); o.connect(g); g.connect(master); o.start(t); o.stop(t + .5); },
-    out() { if (!ctx || !enabled) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(60, t + .4); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g); g.connect(master); o.start(t); o.stop(t + .55); },
-    cut() { if (!ctx || !enabled) return; const t = ctx.currentTime; hum.ng.gain.cancelScheduledValues(t); hum.ng.gain.setValueAtTime(.12, t); hum.ng.gain.setTargetAtTime(.012 + .05 * slime, t + .05, .5); },
+    light() { if (!ctx || !enabled || S.paused) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(90, t + .3); g.gain.setValueAtTime(.0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .45); o.connect(g); g.connect(master); o.start(t); o.stop(t + .5); },
+    out() { if (!ctx || !enabled || S.paused) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(60, t + .4); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g); g.connect(master); o.start(t); o.stop(t + .55); },
+    cut() { if (!ctx || !enabled || S.paused) return; const t = ctx.currentTime; hum.ng.gain.cancelScheduledValues(t); hum.ng.gain.setTargetAtTime(.12, t, .01); hum.ng.gain.setTargetAtTime(.012 + .05 * slime, t + .05, .5); },
     reveal(on) { slime = on; api.hum(S.biggest, S.world.towns.length); }
   };
   return api;

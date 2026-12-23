@@ -434,10 +434,12 @@ const sound = (() => {
     wind = path("lowpass", 260, .4, .10); feet = path("bandpass", 3200, .8, 0); wings = path("bandpass", 420, 1.1, 0); const lfo = ctx.createOscillator(); beat = ctx.createGain(); lfo.type = "triangle"; lfo.frequency.value = 5; beat.gain.value = 0; lfo.connect(beat); beat.connect(feet.gain); lfo.start(); src.start();
   }
   const tone = (f, f2, v, t1) => { const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + t1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + t1); o.connect(g); g.connect(master); o.start(t); o.stop(t + t1 + .05); };
-  const live1 = () => ctx && on;
+  // a silent page lets the sound hardware sleep
+  const rest = () => setTimeout(() => { if (ctx && (!on || S.paused)) ctx.suspend(); }, 900);
+  const live1 = () => ctx && on && !S.paused;
   return {
-    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .15); },
-    suspend() { if (live1()) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (live1()) master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); },
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost || S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); rest(); } },
+    suspend() { if (ctx) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (!ctx || !on) return; master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); if (p) rest(); else if (!S.lost) ctx.resume(); },
     follow(n, all) { if (!live1() || S.frames % 12) return; const t = ctx.currentTime, much = Math.min(1, n * .006); feet.gain.setTargetAtTime(.012 + .05 * much, t, .4); beat.gain.setTargetAtTime(.05 * much * all, t, .4); wings.gain.setTargetAtTime(0, t, .5); },
     land() { if (!live1() || ctx.currentTime - landAt < .06) return; landAt = ctx.currentTime; tone(520 + Math.random() * 300, 180, .05, .09); }, hop() { if (live1()) tone(200, 620, .07, .25); },
     march() { if (live1()) { tone(110, 109, .22, 1.6); tone(165, 164, .12, 1.9); } }, fly() { if (!live1()) return; const t = ctx.currentTime; feet.gain.setTargetAtTime(0, t, .3); beat.gain.setTargetAtTime(0, t, .3); wings.gain.cancelScheduledValues(t); wings.gain.setTargetAtTime(.7, t, .8); wings.gain.setTargetAtTime(0, t + 4, 1); }

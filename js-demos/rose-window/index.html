@@ -623,7 +623,7 @@ const sound = (() => {
   }
   const ready = () => ctx && on && !S.paused;
   return {
-    enable(v) { on = v; if (v) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(.8, ctx.currentTime, .06); bell(587.33, .12); bell(880, .08, .12); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .05); setTimeout(() => { if (!on) ctx.suspend(); }, 400); } },
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.paused) { ctx.suspend(); return; } ctx.resume(); master.gain.setTargetAtTime(.8, ctx.currentTime, .06); bell(587.33, .12); bell(880, .08, .12); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .05); setTimeout(() => { if (!on) ctx.suspend(); }, 400); } },
     suspend() { if (ctx) ctx.suspend(); }, resume() { if (ctx && on && !S.paused) ctx.resume(); },
     pause(p) { if (!ctx || !on) return; if (p) { master.gain.setTargetAtTime(0, ctx.currentTime, .05); setTimeout(() => { if (S.paused) ctx.suspend(); }, 400); } else { ctx.resume(); master.gain.setTargetAtTime(.8, ctx.currentTime, .06); } },
     touch() { if (ready()) bell(293.66 * (q() < .5 ? 1 : 1.5), .13); },
