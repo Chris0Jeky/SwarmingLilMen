@@ -146,7 +146,7 @@ const SETTLE = 1500;                           // steps after growth before stri
 const SWEEP = (BOX.x1 - BOX.x0) / 620;         // how fast a new skin travels from the head, per step
 const still = push => push - push ** 3;        // the value the first chemical rests at, the middle of the pattern
 
-function createSkin({seed = "dive", size = YOUNG, kind = 0, warm = 2200} = {}) {
+function createSkin({seed = "dive", size = YOUNG, kind = 0, warm = 2200, lazy = false} = {}) {
   let rand = seeded(seed), stamp = 0; const du = PACE.du, dv = du * PACE.ratio, dt = PACE.dt;
   const skin = {w: 0, h: 0, size, kind, from: kind, front: 2, target: size, meals: 0, age: 0, grownAt: 0, strokes: 0};
   let u, v, u2, v2, raw, push, gx, gy, mask, list, nl, nr, nu, nd, count = 0;
@@ -175,17 +175,19 @@ function createSkin({seed = "dive", size = YOUNG, kind = 0, warm = 2200} = {}) {
   }
   function setCell(k, spec) { push[k] = spec.push; gx[k] = du / Math.sqrt(spec.grain); gy[k] = du * Math.sqrt(spec.grain); }
 
-  skin.restart = () => {
+  /** Start again from an egg: a new fish, warmed up and grown to its opening size. Hands back after every few steps, so a page can spread the work. */
+  skin.hatch = function* () {
     rand = seeded(seed); stamp = rand() * 1e9 | 0; skin.strokes = 0;
     const [w, h] = dimsFor(HATCH), n = w * h;
     u = new Float32Array(n); v = new Float32Array(n); raw = new Float32Array(n); push = new Float32Array(n); gx = new Float32Array(n); gy = new Float32Array(n);
     shape(w, h);
     for (let k = 0; k < n; k++) { setCell(k, SKINS[kind]); u[k] = still(SKINS[kind].push) + (rand() - .5) * .1; v[k] = 2 * still(SKINS[kind].push); }
     skin.size = skin.target = HATCH; skin.kind = skin.from = kind; skin.front = 2; skin.meals = 0; skin.age = 0; skin.grownAt = 0;
-    skin.step(warm);
-    skin.target = size; while (skin.growing()) skin.step(100);
-    skin.step(SETTLE);
+    for (let t = 0; t < warm; t += 20) { skin.step(Math.min(20, warm - t)); yield; }
+    skin.target = size; while (skin.growing()) { skin.step(20); yield; }
+    for (let t = 0; t < SETTLE; t += 20) { skin.step(20); yield; }
   };
+  skin.restart = () => { const egg = skin.hatch(); while (!egg.next().done); };
 
   /** One go of the two chemicals in every skin cell. */
   function react() {
@@ -324,12 +326,13 @@ function createSkin({seed = "dive", size = YOUNG, kind = 0, warm = 2200} = {}) {
     }
     return out;
   };
-  skin.restart();
+  if (!lazy) skin.restart();
   return skin;
 }
 // MODEL END
 // ---- drawing: WebGL 2. The model above never sees any of this --------------------------------------------------------------------
 const NOISE = `
+float sq(float x) { return x * x; }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`;
@@ -360,10 +363,10 @@ void main() {
   // shafts from the surface, slowly crossing
   vec2 sun = vec2(.62, -.35); vec2 d = (p - sun) * vec2(asp, 1.); float a = atan(d.x, d.y);
   float ray = vn(vec2(a * 13. + t * .09, 1.)) * .6 + vn(vec2(a * 31. - t * .13, 5.)) * .4;
-  col += vec3(.05, .20, .22) * pow(max(0., ray - .38) * 1.7, 2.) * exp(-p.y * 2.3) * 1.4;
+  col += vec3(.05, .20, .22) * sq(max(0., ray - .38) * 1.7) * exp(-p.y * 2.3) * 1.4;
   // the rippled roof of the water, far above
   float rip = vn(vec2(p.x * asp * 14. + t * .25, p.y * 60. - t * .4)) * vn(vec2(p.x * asp * 23. - t * .3, p.y * 40. + t * .2));
-  col += vec3(.14, .38, .40) * smoothstep(.3, .75, rip) * pow(max(0., 1. - p.y * 7.), 2.) * .55;
+  col += vec3(.14, .38, .40) * smoothstep(.3, .75, rip) * sq(max(0., 1. - p.y * 7.)) * .55;
   // the dive lamp's beam, with dust in it
   float b = beam(p), dust = .75 + .25 * vn(p * vec2(asp, 1.) * 7. + vec2(t * .05, -t * .08)) + .18 * vn(p * vec2(asp, 1.) * 22. - vec2(t * .07, 0.));
   col += vec3(.15, .25, .21) * b * dust;
@@ -399,6 +402,7 @@ void main() {
 const FS_SPRITE = `#version 300 es
 precision highp float;
 in vec4 vQ; in float vKind, vLit; out vec4 o;
+float sq(float x) { return x * x; }
 void main() {
   vec2 p = gl_PointCoord * 2. - 1.; float c = cos(vQ.x), s = sin(vQ.x);
   if (vKind == 0.) {                  // a speck in the water, bright where the lamp finds it
@@ -406,7 +410,7 @@ void main() {
     o = vec4(mix(vec3(.6, .85, .95), vec3(1., .95, .8), vLit) * a, a);
   } else if (vKind == 1.) {           // a small dark fish far off
     vec2 q = vec2(p.x * vQ.x, p.y);   // turn holds the way it faces, -1 or 1
-    float body = abs(q.y) - .3 * (1. - pow((q.x + .2) / .72, 2.));                          // a spindle, pointed both ends
+    float body = abs(q.y) - .3 * (1. - sq((q.x + .2) / .72));                          // a spindle, pointed both ends
     float tail = max(max(abs(q.y) - (q.x - .38) * .7, q.x - .95), (q.x - .68) * .9 - abs(q.y));   // forked
     float a = max(q.x < .52 && q.x > -.92 ? 1. - smoothstep(-.03, .07, body) : 0., q.x > .38 ? 1. - smoothstep(-.02, .06, tail) : 0.) * vQ.y;
     a *= .75; o = vec4(mix(vec3(.008, .06, .11), vec3(.07, .24, .31), vLit * .6 + (.5 - p.y) * .5) * a, a);
@@ -416,7 +420,7 @@ void main() {
     vec3 col = mix(vec3(1., .42, .12), vec3(1., .86, .4), vQ.z) * (.8 + .45 * max(0., -q.y));
     o = vec4(col * a + vec3(1., .6, .2) * halo * (1. - a), a + halo * .4);
   } else {                            // a bubble
-    float d = length(p), ring = exp(-pow((d - .72) / .13, 2.)), glint = exp(-dot(p - vec2(-.3, -.34), p - vec2(-.3, -.34)) * 26.);
+    float d = length(p), ring = exp(-sq((d - .72) / .13)), glint = exp(-dot(p - vec2(-.3, -.34), p - vec2(-.3, -.34)) * 26.);
     float a = (ring * .65 + glint + (1. - smoothstep(.6, .8, d)) * .08) * vQ.y;
     o = vec4(vec3(.7, .93, 1.) * a, a * .8);
   }
@@ -463,7 +467,7 @@ vec3 paint(vec2 at, float blur, out float lineness) {
   vec2 c = chem(at); float v = c.x; int k = at.x < uFront ? 0 : 5; float cut = at.x < uFront ? uCut.x : uCut.y;
   float aa = clamp(fwidth(v) * .8 + blur, .02, .6);
   float line = smoothstep(cut - aa, cut + aa, v);
-  float rim = exp(-pow((v - cut + .2) / (.14 + aa * .5), 2.));
+  float rim = exp(-sq((v - cut + .2) / (.14 + aa * .5)));
   vec3 ground = mix(uPal[k + 1], uPal[k], smoothstep(-.9, -.15, v));
   vec3 col = mix(ground, uPal[k + 3], rim * .92);
   vec3 bright = uPal[k + 2] * (.82 + .3 * smoothstep(cut, cut + .7, v));
@@ -559,8 +563,8 @@ void main() {
     float thick = (half_ * .52 + .012) * smoothstep(-.53, -.34, x);
     float roundness = sqrt(1. - s * s);
     float ha = max(.004, (pa.x - pa.y) * .5), hb = max(.004, (pb.x - pb.y) * .5);
-    float za = (ha * .52 + .012) * smoothstep(-.53, -.34, x - e) * sqrt(max(0., 1. - pow(clamp((y - (pa.x + pa.y) * .5) / ha, -1., 1.), 2.)));
-    float zb = (hb * .52 + .012) * smoothstep(-.53, -.34, x + e) * sqrt(max(0., 1. - pow(clamp((y - (pb.x + pb.y) * .5) / hb, -1., 1.), 2.)));
+    float za = (ha * .52 + .012) * smoothstep(-.53, -.34, x - e) * sqrt(max(0., 1. - sq(clamp((y - (pa.x + pa.y) * .5) / ha, -1., 1.))));
+    float zb = (hb * .52 + .012) * smoothstep(-.53, -.34, x + e) * sqrt(max(0., 1. - sq(clamp((y - (pb.x + pb.y) * .5) / hb, -1., 1.))));
     vec3 n = normalize(vec3(-(zb - za) / (2. * e) * .7, thick * s / (half_ * max(roundness, .22)), 1.));
     vec2 at = toPattern(x, y);
     // scales, laid in the pattern's own space so they wrap with it
@@ -583,7 +587,7 @@ void main() {
     float mx = x - (-.338 - .55 * (y - .078) * (y - .078) * 4. + (y - .078) * .12), band = abs(mx) - (.074 + .02 * smoothstep(.0, .2, y));
     float masked = (1. - smoothstep(-.004, .004, band)) * smoothstep(-.21, -.15, y) * (1. - smoothstep(.17, .25, y)) * (1. - .8 * smoothstep(0., .8, chem(at).y));
     col = mix(col, uPal[kf + 1] * .55, masked * .985);
-    col = mix(col, uPal[kf + 3], exp(-pow((band - .004) / .005, 2.)) * smoothstep(-.2, -.13, y) * (1. - smoothstep(.16, .24, y)) * .9);
+    col = mix(col, uPal[kf + 3], exp(-sq((band - .004) / .005)) * smoothstep(-.2, -.13, y) * (1. - smoothstep(.16, .24, y)) * .9);
     float diff = max(0., dot(ns, lamp) * .8 + .2);
     vec3 lit = col * (vec3(.10, .19, .28) * (.7 + .5 * n.y) + vec3(1.18, 1.08, .94) * diff * spot);
     lit *= .55 + .45 * smoothstep(0., .42, roundness);                                   // the body turns away at its edges
@@ -596,14 +600,14 @@ void main() {
     // gill cover: an arc with its own lit lip, and a fainter one before it
     float gx = -.205 - 1.15 * (y - .01) * (y - .01) - y * .06;
     float gill = x - gx, inGill = smoothstep(.2, .13, abs(y + .02));
-    lit *= 1. - exp(-pow((gill - .006) / .01, 2.)) * .5 * inGill;
-    lit += col * exp(-pow((gill + .006) / .006, 2.)) * .45 * inGill * spot;
-    lit *= 1. - exp(-pow(gill / .05, 2.)) * step(0., gill) * .18 * inGill;
+    lit *= 1. - exp(-sq((gill - .006) / .01)) * .5 * inGill;
+    lit += col * exp(-sq((gill + .006) / .006)) * .45 * inGill * spot;
+    lit *= 1. - exp(-sq(gill / .05)) * step(0., gill) * .18 * inGill;
     float pre = x - (-.285 - 1.6 * (y + .03) * (y + .03));
-    lit *= 1. - exp(-pow(pre / .006, 2.)) * .22 * smoothstep(.12, .07, abs(y + .03));
+    lit *= 1. - exp(-sq(pre / .006)) * .22 * smoothstep(.12, .07, abs(y + .03));
     // lateral line
     float lat = y - (.075 + .1 * sin((x + .2) * 3.6)) ;
-    lit *= 1. - exp(-pow(lat / .0035, 2.)) * .2 * smoothstep(-.2, -.12, x) * smoothstep(.36, .26, x) * (.5 + .5 * step(.3, fract(x * 46.)));
+    lit *= 1. - exp(-sq(lat / .0035)) * .2 * smoothstep(-.2, -.12, x) * smoothstep(.36, .26, x) * (.5 + .5 * step(.3, fract(x * 46.)));
     over(acc, lit, bodyCover);
   }
 
@@ -630,7 +634,7 @@ void main() {
   {
     vec2 q = p - vec2(-.338, .078); float r = length(q);
     if (r < .075) {
-      acc.rgb *= 1. - .45 * exp(-pow((r - .056) / .009, 2.)) * bodyCover;                 // the socket
+      acc.rgb *= 1. - .45 * exp(-sq((r - .056) / .009)) * bodyCover;                 // the socket
       float R = .05;
       if (r < R + .006) {
         vec2 n2 = q / R; float nz = sqrt(max(0., 1. - dot(n2, n2) * .8));
@@ -639,12 +643,12 @@ void main() {
         float gold = 1. - smoothstep(.0365, .039, ir);
         vec3 iris = mix(vec3(1., .72, .16), vec3(.55, .24, .02), smoothstep(.024, .038, ir)) * (.8 + .35 * vn(vec2(atan(iq.y, iq.x) * 9., ir * 90.)));
         col = mix(col, iris, gold);
-        col = mix(col, vec3(.95, .8, .35), exp(-pow((ir - .0232) / .0022, 2.)) * gold);    // the gold ring
+        col = mix(col, vec3(.95, .8, .35), exp(-sq((ir - .0232) / .0022)) * gold);    // the gold ring
         col = mix(col, vec3(.003, .006, .014), 1. - smoothstep(.0205, .0228, ir));
         col *= (.45 + .7 * max(0., dot(normalize(vec3(n2, nz)), lamp))) * (.75 + .35 * spot);
         float g1 = 1. - smoothstep(.006, .0095, length(q - vec2(-.015, .018) - g * .003)), g2 = 1. - smoothstep(.0025, .0045, length(q - vec2(.014, -.013)));
         col += vec3(1.) * g1 * .95 + vec3(.7, .9, 1.) * g2 * .7;
-        col += vec3(.1, .4, .5) * pow(1. - nz, 2.) * .5;
+        col += vec3(.1, .4, .5) * sq(1. - nz) * .5;
         over(acc, col, cover(r - R));
       }
     }
@@ -745,6 +749,7 @@ function createRenderer(canvas) {
     gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, spriteData, 0, total * 8);
     const sprites = (first, count) => { if (!count) return; gl.bindVertexArray(spriteVao); gl.useProgram(sprite.p); gl.uniform1f(sprite.u.uDpr, f.dpr); gl.uniform2f(sprite.u.uRes, W, H); gl.uniform2f(sprite.u.uAim, f.aimX, f.aimY); gl.drawArrays(gl.POINTS, first, count); };
     sprites(0, f.behind);
+    if (!f.fish) { gl.disable(gl.BLEND); return; }
     gl.bindVertexArray(emptyVao); gl.useProgram(fish.p);
     use(fish, 0, profTex, "uProf"); use(fish, 1, skinTex, "uSkin");
     gl.uniform2f(fish.u.uRes, W / f.dpr, H / f.dpr); gl.uniform2f(fish.u.uAt, f.fishX, f.fishY); gl.uniform1f(fish.u.uScale, f.scale); gl.uniform1f(fish.u.uTurn, f.turn); gl.uniform1f(fish.u.uDpr, f.dpr); gl.uniform1f(fish.u.uPx, f.scale * f.dpr);
@@ -817,7 +822,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const ease = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-rate * dt));
 
 const S = {
-  skin: null, paused: reducedQuery.matches, time: 3, cssW: 1, cssH: 1, dpr: 1, quality: 0, unit: 300, homeX: 0, homeY: 0, shown: YOUNG,
+  skin: null, egg: null, hatch: null, arrive: 0, paused: reducedQuery.matches, time: 3, cssW: 1, cssH: 1, dpr: 1, quality: 0, unit: 300, homeX: 0, homeY: 0, shown: YOUNG,
   lean: {x: 0, y: 0, turn: 0}, shiver: 0, mouth: 0, gaze: {x: -.4, y: -.1}, finger: null, look: null, keys: null, boost: 0,
   meal: null, flakes: [], bubbles: [], counting: null, known: null, rubbed: 0, healAt: -1e9, hintStep: 0, dirty: true, lost: false, sound: false, fed: false
 };
@@ -838,7 +843,7 @@ function layout() {
 function pose() {
   const k = S.shiver, t = S.time, size = S.shown, u = S.unit * size;
   return {
-    x: S.homeX + (S.lean.x + Math.sin(t * .43) * .012 + Math.sin(t * 47) * .006 * k) * u,
+    x: S.homeX + S.arrive * (S.cssW - S.homeX + .6 * u) + (S.lean.x + Math.sin(t * .43) * .012 + Math.sin(t * 47) * .006 * k) * u,
     y: S.homeY + (S.lean.y + Math.sin(t * .9) * .011 + Math.sin(t * 59) * .004 * k) * u,
     u, turn: -.07 + S.lean.turn + Math.sin(t * .6) * .014 + Math.sin(t * 41) * .012 * k
   };
@@ -909,7 +914,7 @@ canvas.addEventListener("contextmenu", e => e.preventDefault());
 // ---- keys: arrows move a ring over the fish, Enter or Space held rubs, F feeds, S changes the skin ---------------------------------
 function keyRing() { const k = S.keys, [x, y] = toScreen(k.x, k.y); showRing(x, y, true); return [x, y]; }
 canvas.addEventListener("keydown", e => {
-  if (!S.skin) return;
+  if (!S.skin || e.ctrlKey || e.metaKey || e.altKey) return;
   const name = e.key, dirs = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
   if (dirs[name] || name === "Enter" || name === " ") {
     e.preventDefault();
@@ -1040,7 +1045,7 @@ function update(dt) {
   S.acc = (S.acc || 0) + dt * RATE * (fast ? 2.4 : 1);
   const steps = Math.min(Math.floor(S.acc), S.quality > 2 ? 4 : 9); S.acc = Math.min(S.acc - steps, 3);
   if (steps > 0) { s.step(steps); S.dirty = true; }
-  S.shown = ease(S.shown, s.size, 2.2, dt);
+  S.shown = ease(S.shown, s.size, 2.2, dt); S.arrive = S.arrive < .002 ? 0 : ease(S.arrive, 0, 2.6, dt);
   if (S.counting && whole()) report();
   else if (!S.counting && !S.meal && s.age % 90 < steps && whole()) S.known = {kind: s.kind, n: tally()};      // remembered for the next meal
   if (S.hintStep === 1 && !S.finger && s.age - S.healAt > RATE * 7 && S.healAt > 0 && !S.meal && !S.counting && !S.fed) { S.hintStep = 2; setHint("Never quite the same.", "Now feed it, and watch it grow."); nudge(feedBtn); }
@@ -1089,20 +1094,32 @@ function update(dt) {
 
 const palette = new Float32Array(30);
 function draw() {
-  if (!R || S.lost || !S.skin) return;
+  if (!R || S.lost) return;
   const s = S.skin, P = pose();
+  if (!s) { const [behind, front] = sprites(); R.draw({fish: false, time: S.time, dpr: S.dpr, behind, front, aimX: S.homeX / S.cssW - .04, aimY: S.homeY / S.cssH - .03}); return; }
   if (S.dirty) { R.skin(s); S.dirty = false; }
   const [behind, front] = sprites();
   const sweeping = s.front < 2;
   palette.set(PAL_LINEAR[s.kind], 0); palette.set(PAL_LINEAR[sweeping ? s.from : s.kind], 15);
   R.draw({
-    time: S.time, dpr: S.dpr, behind, front, aimX: P.x / S.cssW - .04, aimY: P.y / S.cssH - .03,
+    fish: true, time: S.time, dpr: S.dpr, behind, front, aimX: (P.x - S.arrive * (S.cssW - S.homeX + .6 * P.u)) / S.cssW - .04, aimY: P.y / S.cssH - .03,
     fishX: P.x, fishY: P.y, scale: P.u, turn: P.turn, mouth: S.mouth, swim: 1, gazeX: S.gaze.x, gazeY: S.gaze.y,
     paletteFront: sweeping ? s.front : 9, palette, cutNew: CUTS[s.kind], cutOld: CUTS[sweeping ? s.from : s.kind]
   });
 }
 
 // ---- the loop: at most sixty pictures a second, and none while nothing moves -----------------------------------------------------
+/** Work on the opening pattern for a few milliseconds. The fish swims in once it is whole. */
+function hatchSome() {
+  const until = performance.now() + 11; let done = false;
+  while (!done && performance.now() < until) done = S.hatch.next().done;
+  if (!done) return;
+  S.skin = S.egg; S.egg = S.hatch = null; S.shown = S.skin.size; S.arrive = S.paused ? 0 : 1; S.dirty = true;
+}
+/** Send for a fish: a new one, or the same one young again. */
+function send(egg) {
+  S.egg = egg; S.hatch = egg.hatch(); S.skin = null; S.finger = null; S.keys = null; cursor.hidden = true; last = 0; wake();
+}
 let raf = 0, last = 0, due = 0, ema = 16.7, floorMs = 16.7, slow = 0, fastFrames = 0;
 function adapt(ms) {
   if (ms > 250) return;
@@ -1112,13 +1129,14 @@ function adapt(ms) {
 }
 function frame(now) {
   raf = 0;
-  if (document.hidden || S.lost || !S.skin) return;
-  if (!S.paused || S.finger) raf = requestAnimationFrame(frame);
+  if (document.hidden || S.lost) return;
+  if (!S.paused || S.finger || S.hatch) raf = requestAnimationFrame(frame);
   // a 120 Hz screen asks twice as often as we draw
   if (now < due - 3 && !S.paused) return;
   due = Math.max(due + 1000 / 60, now + 8);
   const ms = last ? now - last : 16.7; last = now;
-  if (!S.paused) { adapt(ms); update(Math.min(.05, ms / 1000)); }
+  if (S.hatch) { hatchSome(); if (!S.paused) S.time += Math.min(.05, ms / 1000); }
+  else if (!S.paused) { adapt(ms); update(Math.min(.05, ms / 1000)); }
   draw();
 }
 /** Ask for a picture: always after a touch, and keep them coming unless paused. */
@@ -1148,9 +1166,9 @@ function setPaused(p) {
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
 $("again").addEventListener("click", () => {
   if (!S.skin) return;
-  S.skin.restart(); S.healAt = -1e9; S.known = null; S.shown = S.skin.size; S.flakes.length = 0; S.bubbles.length = 0; S.meal = null; S.counting = null; S.fed = false; S.hintStep = 0; S.dirty = true;
+  send(S.skin); S.healAt = -1e9; S.known = null; S.flakes.length = 0; S.bubbles.length = 0; S.meal = null; S.counting = null; S.fed = false; S.hintStep = 0; S.dirty = true;
   S.lean.x = S.lean.y = S.lean.turn = 0; feedBtn.classList.remove("nudge");
-  setHint("Rub its stripes off.", S.paused ? "Press Play to see it swim." : ""); say("Started again with a young fish."); wake();
+  setHint("Rub its stripes off.", S.paused ? "Press Play to see it swim." : ""); say("Started again with a young fish.");
 });
 const sheet = $("sheet");
 $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close());
@@ -1179,11 +1197,13 @@ const sound = (() => {
     const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(master); o.start(t); o.stop(t + len + .05);
   }
-  const on = () => ctx && enabled;
+  const on = () => ctx && enabled && !S.paused;
+  // a silent page lets the sound hardware sleep
+  const rest = () => setTimeout(() => { if (!on()) ctx.suspend(); }, 900);
   return {
-    enable(v) { enabled = v; if (v) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(.6, ctx.currentTime, .2); blip(280, 620, .18, .12); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .1); },
-    suspend() { if (on()) ctx.suspend(); }, resume() { if (on()) ctx.resume(); },
-    pause(p) { if (on()) master.gain.setTargetAtTime(p ? .22 : .6, ctx.currentTime, .2); },
+    enable(v) { enabled = v; if (v) { if (!ctx) build(); if (S.paused) { ctx.suspend(); return; } ctx.resume(); master.gain.setTargetAtTime(.6, ctx.currentTime, .2); blip(280, 620, .18, .12); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .1); rest(); } },
+    suspend() { if (ctx) ctx.suspend(); }, resume() { if (on()) ctx.resume(); },
+    pause(p) { if (!ctx || !enabled) return; master.gain.setTargetAtTime(p ? 0 : .6, ctx.currentTime, .2); if (p) rest(); else ctx.resume(); },
     rub(speed) {
       if (!on()) return; const t = ctx.currentTime;
       rasp.gain.cancelScheduledValues(t); rasp.gain.setTargetAtTime(.05 + speed * .2, t, .02); rasp.gain.setTargetAtTime(0, t + .09, .07);
@@ -1200,7 +1220,7 @@ canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAni
 canvas.addEventListener("webglcontextrestored", () => { S.lost = false; R = createRenderer(canvas); S.cssW = 1; size(); wake(); });
 function boot() {
   if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; return; }
-  S.skin = createSkin({seed: params.get("seed") || "dive"}); S.shown = S.skin.size;
+  send(createSkin({seed: params.get("seed") || "dive", lazy: true}));
   new ResizeObserver(size).observe(canvas); size();
   if (S.paused) { setPaused(true); setHint("Rub its stripes off.", "Press Play to see it swim."); }
   draw(); wake();

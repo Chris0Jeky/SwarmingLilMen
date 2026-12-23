@@ -32,6 +32,13 @@ test("the same seed makes the same skin, another seed makes another, and startin
   assert.equal(a.size, YOUNG); assert.deepEqual([...a.u], [...b.u]);
 });
 
+test("a fish hatched in slices, as the page does it, is the fish made in one go", () => {
+  const whole = createSkin({seed: "one"}), slow = createSkin({seed: "one", lazy: true}); let slices = 0;
+  assert.equal(slow.u, undefined, "nothing is worked out before it is asked for");
+  for (const egg = slow.hatch(); !egg.next().done; slices++);
+  assert.ok(slices > 100, `${slices} slices`); assert.deepEqual([...slow.u], [...whole.u]); assert.ok(slow.settled());
+});
+
 test("the fish opens with a finished striped pattern", () => {
   for (const seed of SEEDS) {
     const s = createSkin({seed});
