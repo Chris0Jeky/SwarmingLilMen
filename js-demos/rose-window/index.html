@@ -97,7 +97,7 @@ dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 } dialog
   <h3>Why it comes back the same</h3>
   <p>The order does not matter. This was proved in 1990. When you break the window, the page pours every grain back at the pane where it first went in, in shuffled order, then compares the two windows pane by pane.</p>
   <h3>Filled up</h3>
-  <p>With three in every pane, one more grain moves most of the window. After that a grain may move nothing or thousands of panes, and you cannot tell which by looking. The rule is from 1987, as a picture of why slides and quakes come in all sizes. Real sand is less obliging: this is a rule on a grid. The <a href="../avalanche-lab/index.html">Avalanche lab</a> has the same rule as a workbench, with sinks and charts.</p>
+  <p>Three grains go into every pane, and your finger now drops one grain in one place. The first moves most of the window. After that one may move nothing or thousands of panes, and you cannot tell which by looking. The rule is from 1987, as a picture of why slides and quakes come in all sizes. Real sand is less obliging: this is a rule on a grid. The <a href="../avalanche-lab/index.html">Avalanche lab</a> has the same rule as a workbench, with sinks and charts.</p>
   <h3>Sources</h3>
   <p class="src">Bak, Tang and Wiesenfeld, "Self-organized criticality: an explanation of 1/f noise", Physical Review Letters 59, 381 (1987), doi 10.1103/PhysRevLett.59.381.</p>
   <p class="src">Deepak Dhar, "Self-organized critical state of sandpile automaton models", Physical Review Letters 64, 1613 (1990), doi 10.1103/PhysRevLett.64.1613.</p>
@@ -113,7 +113,7 @@ function seeded(text) {
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 const RADIUS = 60;           // panes from the middle of the window to its rim
-const MOST_GRAINS = 60000;   // light the page will keep a record of, so it can pour it back
+const MOST_GRAINS = 60000;   // a finger stops pouring here, so that a broken window mends in reasonable time
 
 /** The places a point (dx, dy) from the middle is repeated: up to eight, by the symmetry of the square grid. */
 function eightfold(dx, dy) {
@@ -256,7 +256,7 @@ void main() {
       float in1 = (r - 1.045) / .035, out1 = (r - 1.255) / .045;
       if (abs(in1) < 1.) { tone = .55; face = .75 - in1 * .5; shade = .4 + .6 * sqrt(1. - in1 * in1); }
       if (abs(out1) < 1.) { tone = .5; face = .55 - out1 * .5; shade = .35 + .65 * sqrt(1. - out1 * out1); }
-      shade *= .55 + .45 * smoothstep(1.085, 1.12, r) * smoothstep(1.21, 1.18, r) + .45 * step(1.21, r) + .45 * step(r, 1.085);
+      shade *= .55 + .45 * smoothstep(1.085, 1.12, r) * (1. - smoothstep(1.18, 1.21, r)) + .45 * step(1.21, r) + .45 * step(r, 1.085);
     } else shade *= .45 + .55 * smoothstep(1.30, 1.42, r);
     shade *= .35 + .65 * smoothstep(0., .10, (uFloor - q.y) / uR);
     if ((uFloor - q.y) / uR < .085) { float u = (uFloor - q.y) / uR; tone = .4; face = .4; shade = .3 + 7. * abs(u - .04); }
@@ -313,7 +313,7 @@ void main() {
   }
   vec3 halo = textureLod(uWin, toUv(w * min(1., .9 / max(r, .001))), 5.2).rgb * exp(-max(0., r - .85) * 3.4); col += halo * (.26 - .16 * glass);
   vec3 air = texture(uAir, vUv).rgb; col += air * air * (1.05 - .80 * glass);
-  if (uPing.z >= 0.) { float a = uPing.z, rr = (.03 + .26 * (1. - exp(-a * 3.4))) * uR, dd = length(q - uPing.xy); col += vec3(1., .8, .5) * exp(-pow((dd - rr) / (2. * uDpr), 2.)) * exp(-a * 3.) * uPing.w; }
+  if (uPing.z >= 0.) { float a = uPing.z, rr = (.03 + .26 * (1. - exp(-a * 3.4))) * uR, dd = length(q - uPing.xy), t = (dd - rr) / (2. * uDpr); col += vec3(1., .8, .5) * exp(-t * t) * exp(-a * 3.) * uPing.w; }
   // keep the hue as it brightens, and let only the very brightest go pale
   col *= uFade * 1.5; float top = max(col.r, max(col.g, col.b)), to = 1. - exp(-top); col = mix(col * to / max(top, 1e-4), 1. - exp(-col), .28); col = pow(col, vec3(.4545));
   vec2 v = vUv - .5; col *= 1. - dot(v, v) * .55; col += (h21(gl_FragCoord.xy + fract(uTime)) - .5) / 200.;
@@ -336,7 +336,7 @@ void main() {
   p += m * (tri * vec2(flip, 1.)) * size; vec2 q = uC + p * uR;
   gl_Position = vec4(q.x / uRes.x * 2. - 1., 1. - q.y / uRes.y * 2., 0., 1.);
   vec3 col = h < 1.5 ? vec3(.10, .38, 1.) : h < 2.5 ? vec3(.92, .10, .22) : vec3(1., .72, .28); float glint = pow(abs(flip), 8.);
-  float al = (1. - rest * .999) * smoothstep(2.3, 1.8, uAge); vCol = vec4((col * (.35 + .5 * abs(flip)) + glint * .35) * al, al * .85);
+  float al = (1. - rest * .999) * (1. - smoothstep(1.8, 2.3, uAge)); vCol = vec4((col * (.35 + .5 * abs(flip)) + glint * .35) * al, al * .85);
 }`;
 const FS_FLAT = `#version 300 es
 precision highp float; in vec4 vCol; out vec4 o; void main() { o = vCol; }`;
@@ -444,10 +444,11 @@ function layoutFor(cssW, cssH, dpr) {
   for (let i = 0; i < 2; i++) { racks[i * 4] = px(cssW / 2 + (i ? 1 : -1) * r * at); racks[i * 4 + 1] = px(floor - r * .14); racks[i * 4 + 2] = .5; }
   return L;
 }
+const key = {x: 0, y: -22};         // the keyboard's place on the glass, in panes from the middle
 const dprFor = () => Math.min(2, window.devicePixelRatio || 1) * [1, .85, .7, .58][S.quality];
 function resize() {
   const b = canvas.getBoundingClientRect(); S.cssW = Math.max(2, b.width); S.cssH = Math.max(2, b.height); S.layout = layoutFor(S.cssW, S.cssH, dprFor());
-  R.resize(S.layout); S.glass = true; placeCat(); if (S.pile) paint();
+  R.resize(S.layout); S.glass = true; placeCat(); if (!$("cursor").hidden) showCursor(); if (S.pile) paint();
 }
 const toPane = (px, py) => { const c = S.layout.css, k = RADIUS + .5; return [Math.round((px - c.cx) / c.r * k), Math.round((py - c.cy) / c.r * k)]; };
 const toCss = (dx, dy) => { const c = S.layout.css, k = RADIUS + .5; return [c.cx + dx / k * c.r, c.cy + dy / k * c.r]; };
@@ -464,7 +465,7 @@ function tick() {
   if (S.act === "pour") {
     if (S.hold && !S.brim) {
       S.held += 1 / 60; const [dx, dy] = S.hold, k = Math.min(1 + Math.floor(S.held * 3), 8); S.poured = true;
-      if (p.total < MOST_GRAINS) p.pour(dx, dy, k); else if (!S.full) { S.full = true; setHint("That is all the light there is.", "Now break it."); }
+      if (p.total < MOST_GRAINS) p.pour(dx, dy, k); else if (!S.full) { S.full = true; setHint("That is all the light there is.", "Now break it."); say("That is all the light there is. Now break it."); }
     } else if (S.auto.length && (S.wait -= 1 / 60) < 0) { const a = S.auto[0], k = Math.min(a.left, a.rate); p.pour(a.x, a.y, k); if (!(a.left -= k)) { S.auto.shift(); S.wait = .35; } }
   } else if (S.act === "mend") {
     // the first grains go in a few at a time, so they can be seen; then faster
@@ -502,7 +503,7 @@ function fillUp() {
   $("sub").textContent = "Three grains in every pane."; setHint("Filled to the brim."); sound.whole();
 }
 function filling(dt) { S.fillAt += dt * 70; S.pile.fill(S.fillAt); S.glass = true; if (S.fillAt > RADIUS + 2) { S.act = "pour"; buttons(); setHint("Now drop one more grain.", "Tap the glass."); say("Every pane holds three. Press Space to drop one more grain."); } }
-function pack(p) { const n = p.n * p.n; if (!bytes || bytes.length !== n * 2) bytes = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { bytes[i * 2] = p.grid[i] > 255 ? 255 : p.grid[i]; bytes[i * 2 + 1] = p.heat[i] * 255; } }
+function pack(p) { const n = p.n * p.n; if (!bytes || bytes.length !== n * 2) bytes = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { bytes[i * 2] = p.grid[i] > 255 ? 255 : p.grid[i]; bytes[i * 2 + 1] = p.heat[i] * (reduced ? 90 : 255); } }
 
 // ---- one picture ------------------------------------------------------------------------------------------------------------
 const ping4 = new Float32Array(4), sunAt = [0, 0];
@@ -512,21 +513,23 @@ function paint() {
   const age = S.ping ? (performance.now() - S.ping.t0) / 1000 : 9; if (age < 1.6) { ping4[0] = S.ping.x * S.layout.dpr; ping4[1] = S.ping.y * S.layout.dpr; ping4[2] = age; ping4[3] = 1; } else ping4[2] = -1;
   sunAt[0] = -.24 + .08 * Math.sin(t * .021); sunAt[1] = -.20 + .06 * Math.cos(t * .017);
   const out = S.act === "fall" ? clamp((S.broke - .05) * 4, 0, 1) : S.act === "mend" ? 1 - clamp(S.mendT / S.mendFor * 1.6, 0, 1) : 0;
-  R.draw({glass: S.glass, sun: sunAt, time: t, steps: [14, 11, 9, 8][S.quality], fade: S.fade, flicker: .9 + .1 * Math.sin(t * 9) * Math.sin(t * 4.3), glassOut: out, ping: ping4, shards: S.act === "fall" && !reduced ? S.broke : -1, hit: S.hit, dust: [260, 200, 140, 90][S.quality], mend: S.act === "mend" ? clamp((1 - S.mendT / S.mendFor) * 3, 0, 1) * .9 : 0, goals: S.goals});
+  R.draw({glass: S.glass, sun: sunAt, time: t, steps: [14, 11, 9, 8][S.quality], fade: S.fade, flicker: .9 + .1 * Math.sin(t * 9) * Math.sin(t * 4.3), glassOut: out, ping: ping4, shards: S.act === "fall" && !reduced ? S.broke : -1, hit: S.hit, dust: [260, 200, 140, 90][S.quality], mend: S.act === "mend" && !reduced ? clamp((1 - S.mendT / S.mendFor) * 3, 0, 1) * .9 : 0, goals: S.goals});
   S.glass = false;
 }
-let raf = 0, last = 0, acc = 0, shown = 0, slow = 0, fast = 0, holdUp = 0, ema = 16.7;
+let raf = 0, last = 0, acc = 0, due = 0, tried = 0, before = 0, slow = 0, fast = 0, holdUp = 0, ema = 16.7;
 /** Work out how long frames really take while something moves, and give up sharpness before smoothness. */
 function adapt(ms) {
   if (ms > 250) return; ema += (ms - ema) * .08;
-  if (ema > 22) { fast = 0; if (++slow > 40 && S.quality < 3) { S.quality++; slow = 0; ema = 16.7; holdUp = 600; resize(); } }
+  if (tried > 0 && --tried === 0 && ema > before * .9) { S.quality--; holdUp = Infinity; resize(); }                 // less sharp was no faster, so the drawing is not what is slow
+  if (holdUp === Infinity || tried > 0) return;
+  if (ema > 22) { fast = 0; if (++slow > 40 && S.quality < 3) { before = ema; tried = 90; S.quality++; slow = 0; holdUp = 600; resize(); } }
   else { slow = 0; if (holdUp > 0) holdUp--; else if (ema < 17.6 && S.quality > 0 && ++fast > 900) { S.quality--; fast = 0; holdUp = 3600; resize(); } }
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
-  const live = !S.paused && (S.act !== "pour" || S.hold !== null || S.pile.busy > 0 || S.auto.length > 0 || S.hot) || S.ping !== null && now - S.ping.t0 < 1600 || S.fade < 1 || S.clock - S.hop < 1.2;
-  if (now - shown < (live ? 11 : 30)) return;                       // sixty pictures a second at most, and thirty when only the candles move
-  const ms = now - last; last = now; shown = now; if (live && S.wasLive) adapt(ms); S.wasLive = live;
+  const live = !S.paused && (S.act !== "pour" || S.hold !== null || S.pile.busy > 0 || S.auto.length > 0 || S.hot || S.clock - S.hop < 1.2) || S.ping !== null && now - S.ping.t0 < 1600 || S.fade < 1;
+  if (now < due - 2) return; due = Math.max(due + (live ? 1000 / 60 : 1000 / 30), now);      // sixty pictures a second at most on any screen, and thirty when only the candles move
+  const ms = now - last; last = now; if (live && S.wasLive) adapt(ms); S.wasLive = live;
   if (S.paused && !live && !S.awake) return; if (S.awake) S.awake--;
   const dt = Math.min(.1, ms / 1000); S.fade = Math.min(1, S.fade + dt * 1.6); S.frames++;
   if (!S.paused) {
@@ -583,7 +586,6 @@ canvas.addEventListener("pointerdown", e => { if (finger !== null || !e.isPrimar
 canvas.addEventListener("pointermove", e => { if (e.pointerId !== finger || !S.hold) return; const [x, y] = pointAt(e), d = toPane(x, y); if (S.pile.inside(S.pile.mid + d[0], S.pile.mid + d[1])) S.hold = d; });
 const release = e => { if (e.pointerId === finger) { finger = null; letGo(); } };
 canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release); canvas.addEventListener("lostpointercapture", release); canvas.addEventListener("contextmenu", e => e.preventDefault());
-const key = {x: 0, y: -22};
 function showCursor() { const [x, y] = toCss(key.x, key.y); $("cursor").hidden = false; $("cursor").style.transform = `translate(${x}px, ${y}px)`; return [x, y]; }
 canvas.addEventListener("keydown", e => {
   const dirs = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}, name = e.key, dir = dirs[name];

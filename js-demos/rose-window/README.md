@@ -9,6 +9,7 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL 2 
   with four or more gives one to each of its four neighbours. Light that reaches the stone rim is lost. This is the
   Abelian sandpile of Bak, Tang and Wiesenfeld (1987).
 - **The finger** is repeated eight times round the window, as in a kaleidoscope. The rest of the pattern is the rule's own.
+  Once the window is filled up, a tap is one grain in one pane.
 - **Break it:** the order in which grains go in does not change where they end (Dhar, 1990). The page keeps a count of the
   grains given at each pane, shuffles them, pours them back while the light is still running, and compares the two windows
   pane by pane. The number it shows is that comparison.
@@ -18,7 +19,8 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL 2 
   air, the falling glass, the candles and the cat.
 - **Controls:** hold or drag on the glass. Keyboard: arrow keys move a cursor, Space or Enter pours. Sound is off until
   you turn it on.
-- **Reduced motion:** the page opens paused on a finished window, and the glass goes out without falling.
+- **Reduced motion:** the page opens paused on a finished window, the glass goes out without falling, and running
+  light glows less.
 - **Battery:** at most sixty pictures a second while light runs and about thirty when only the candles move; none when
   paused or hidden.
 

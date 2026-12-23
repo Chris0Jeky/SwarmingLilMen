@@ -73,6 +73,16 @@ test("filled up, one more grain moves most of the window", () => {
   }
 });
 
+test("the count of panes moved counts each pane once, and only those that passed light on", () => {
+  const p = createPile(), rand = seeded("count"); p.fill(); let again = 0;
+  for (let k = 0; k < 40; k++) {
+    const x = rand() * p.n | 0, y = rand() * p.n | 0; if (!p.inside(x, y)) continue;
+    p.heat.fill(0); p.mark(); const before = p.topplings; p.give(y * p.n + x, 1); p.settle(); const touched = p.heat.reduce((c, h) => c + (h > 0 ? 1 : 0), 0);
+    assert.equal(p.moved, touched); if (p.topplings - before > p.moved) again++;
+  }
+  assert.ok(again > 5, "some slides topple a pane more than once, so the two counts are told apart");
+});
+
 test("after that a grain may move nothing or thousands of panes", () => {
   const p = createPile(), rand = seeded("one more"), sizes = []; p.fill();
   while (sizes.length < 300) { const x = rand() * p.n | 0, y = rand() * p.n | 0; if (!p.inside(x, y)) continue; p.mark(); p.give(y * p.n + x, 1); p.settle(); sizes.push(p.moved); }
