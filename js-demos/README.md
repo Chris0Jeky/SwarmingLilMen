@@ -9,11 +9,18 @@ Native implementations cover boids, Vicsek, bounded ant foraging, a global/noise
 subset and periodic Gray–Scott fields through six selectable engines. They are independent
 implementations: shared names do not promise identical update order, controls, random streams
 or trajectories. Avalanche Lab, Ecogenesis, Particle Swarm Optimization,
-Crossing crowds, Phantom jam and Bait ball remain browser-only. The
+Crossing crowds, Phantom jam, Bait ball and Snowflake remain browser-only. The
 [simulation catalog](../docs/SIMULATION_CATALOG.md) records the integration boundary and discovery
 commands; [shared phases and typed buffers](../docs/SIMULATION_KERNEL.md) describe actual native reuse.
 
 ## Available Demos
+
+### [Snowflake](./snowflake/)
+A snow crystal grows in damp air, and you are the weather. Hold for a gust and its six arms run into ferns, let go and
+they widen into plates. Rub one arm out and the others grow on without it. Send the finished one as a link, and it grows
+again for whoever opens it.
+
+**[Launch demo](./snowflake/index.html)** · [About the model](./snowflake/README.md)
 
 ### [Bait ball](./bait-ball/)
 Steer a dolphin round a shoal of sardines in open water. Frightened fish close up, the shoal presses
@@ -133,7 +140,7 @@ These JavaScript demos complement the main C# engine by providing:
 - Each demo is a single HTML file (HTML + CSS + JS). The newer ones also use the two typefaces in `type/`
 - No build process or dependencies required
 - Vanilla JavaScript (no frameworks)
-- HTML5 Canvas for rendering; Bait ball, Starlings, Marching locusts, Fireflies, Living skin, Rose window, Under the fog, Night market and Night roads use WebGL 2
+- HTML5 Canvas for rendering; Bait ball, Starlings, Marching locusts, Fireflies, Living skin, Rose window, Snowflake, Under the fog, Night market and Night roads use WebGL 2
 - Optimized for readability over performance
 
 ## Running Demos

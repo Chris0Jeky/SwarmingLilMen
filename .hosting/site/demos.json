@@ -1,11 +1,12 @@
 {
   "_comment": "Landing-page cards, rendered by .hosting/build_site.py. Only paths on publish-allowlist.txt are shown; every claim here must be true of that demo's index.html.",
   "doors": [
+    {"path": "js-demos/snowflake/index.html", "name": "Snowflake", "line": "Grow one with one finger. Send it to someone.", "picture": "doors/snowflake.webp"},
     {"path": "js-demos/bait-ball/index.html", "name": "Bait ball", "line": "Be the dolphin. Press a shoal into a ball.", "picture": "doors/bait-ball.webp"},
-    {"path": "js-demos/rose-window/index.html", "name": "Rose window", "line": "Pour light in. Then break the glass.", "picture": "doors/rose-window.webp"},
-    {"path": "js-demos/night-roads/index.html", "name": "Night roads", "line": "Light a town. A road will find it.", "picture": "doors/night-roads.webp"}
+    {"path": "js-demos/rose-window/index.html", "name": "Rose window", "line": "Pour light in. Then break the glass.", "picture": "doors/rose-window.webp"}
   ],
   "wall": [
+    {"path": "js-demos/night-roads/index.html", "name": "Night roads", "line": "Light a town. A road will find it.", "picture": "doors/night-roads.webp"},
     {"path": "js-demos/phantom-jam/index.html", "name": "Phantom jam", "line": "Take one car. End the jam.", "picture": "doors/phantom-jam.webp"},
     {"path": "js-demos/fireflies/index.html", "name": "Fireflies", "line": "Tap a tree until they all agree.", "picture": "doors/fireflies.webp"},
     {"path": "js-demos/crossing-crowds/index.html", "name": "Crossing crowds", "line": "Turn a crowd. Stripes form.", "picture": "doors/crossing-crowds.webp"},
@@ -116,6 +117,14 @@
       "title": "Patterns no one drew",
       "blurb": "Simple interactions that settle into rhythms, cascades and shapes.",
       "demos": [
+        {
+          "path": "js-demos/snowflake/index.html",
+          "name": "Snowflake",
+          "source": "Gravner & Griffeath, 2008",
+          "what": "A crystal of ice in damp air, and you are the weather. Its six arms look alike, though no arm knows what the others do.",
+          "try": "Hold anywhere for a gust and the arms run into ferns. Let go and they widen into plates. Send the finished one as a link.",
+          "sim": "flake"
+        },
         {
           "path": "js-demos/fireflies/index.html",
           "name": "Fireflies",

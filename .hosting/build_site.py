@@ -735,18 +735,19 @@ def build(root, out):
 
 # Landing page: a template plus card text that lives beside this script, not in the published tree.
 SITE = Path(__file__).resolve().parent / "site"
-SITE_ASSETS = ("favicon.svg", "field.css", "field.js", "kit/roles.css", "kit/type.css", "kit/controls.css", "kit/clock.js",
+SITE_ASSETS = ("favicon.svg", "field.css", "field.js", "flake.js", "kit/roles.css", "kit/type.css", "kit/controls.css", "kit/clock.js",
                "kit/horizon.js", "kit/flock.js", "kit/order.js", "kit/ants.js", "kit/search.js", "kit/fireflies.js",
                "kit/sandpile.js", "kit/reaction.js", "kit/drift.js", "kit/slime.js", "kit/life.js", "kit/forms.js",
                "kit/lanes.js", "kit/jam.js", "kit/shoal.js", "kit/roads.js",
-               "doors/bait-ball.webp", "doors/rose-window.webp", "doors/night-roads.webp",
+               "doors/snowflake.webp", "doors/bait-ball.webp", "doors/rose-window.webp", "doors/night-roads.webp",
                "doors/phantom-jam.webp", "doors/fireflies.webp", "doors/crossing-crowds.webp", "doors/living-skin.webp",
                "doors/boids-basic.webp", "doors/ant-colony-optimization.webp", "doors/self-propelled-particles.webp",
                "doors/particle-swarm-optimization.webp",
                "kit/national-park.woff2", "kit/national-park.OFL.txt",
                "kit/sofia-sans.woff2", "kit/sofia-sans.OFL.txt")
 LOOKS = {"sea", "air", "earth", "town", "deep"}  # the section palettes in field.css that a card group may use; field.js has a backdrop for each
-DRAWINGS = {"flock", "order", "ants", "search", "fireflies", "sandpile", "reaction", "lanes", "jam", "shoal", "roads"}  # the ones field.js starts
+DRAWINGS = {name: f"kit/{name}.js" for name in ("flock", "order", "ants", "search", "fireflies", "sandpile", "reaction", "lanes", "jam",
+                                                "shoal", "roads")} | {"flake": "flake.js"}  # the ones field.js starts, and their files
 REPO_URL = "https://github.com/Chris0Jeky/SwarmingLilMen"
 REPO_MARKER = "#source-repository"  # inert while scanned; see check_index
 NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
@@ -796,7 +797,7 @@ def render_index(links):
         for d in section["demos"]:
             if d["path"] not in titles:
                 continue
-            if d["sim"] not in DRAWINGS or f"kit/{d['sim']}.js" not in SITE_ASSETS:
+            if DRAWINGS.get(d["sim"]) not in SITE_ASSETS:
                 errors.append(f"demos.json: no drawing {d['sim']!r} for {d['path']}")
                 continue
             shown.add(d["path"])

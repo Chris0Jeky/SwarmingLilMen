@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snowflake: six arms, one weather · SwarmingLilMen</title>
+<meta name="description" content="Grow a snowflake with one finger. Hold for a gust and it runs into ferns, let go and it widens into plates. It keeps every gust. Then send it to someone.">
+<meta name="theme-color" content="#081428">
+<style>
+@font-face { font-family: "National Park"; src: url(../type/national-park.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url(../type/sofia-sans.woff2) format("woff2"); font-weight: 1 1000; font-display: swap }
+:root { color-scheme: dark;
+  --display: "National Park", system-ui, sans-serif; --body: "Sofia Sans", system-ui, sans-serif;
+  --night: #081428; --ink: #f3f9ff; --muted: #c9dcf0; --ice: #a9ddff; --glass: rgba(8, 20, 42, .72); --edge: rgba(170, 215, 255, .42); --focus: #ffd58a;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
+body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; outline: none; background: var(--night) }
+a, button { -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
+canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
+.veil { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(to bottom, rgba(4, 10, 24, .62), rgba(4, 10, 24, 0) 22%),
+  linear-gradient(to top, rgba(4, 10, 24, .78), rgba(4, 10, 24, 0) 34%) }
+.back, .title, .hint, .tools, .row, .cursor { position: absolute; z-index: 2 }
+.back { top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 16px); color: var(--muted); font: 500 .95rem var(--body); text-decoration: none; padding: 10px 6px 10px 0; min-height: 44px; display: inline-flex; align-items: center; text-shadow: 0 1px 8px #000 }
+.back:hover { color: #fff } .back::before { content: "\2039"; margin-right: .45em; font-size: 1.3em; line-height: 1 }
+.title { top: calc(var(--safe-t) + 52px); left: calc(var(--safe-l) + 16px); margin: 0; pointer-events: none; font: 700 clamp(2rem, 7.5vw, 3.1rem) / 1 var(--display); letter-spacing: -.02em; text-shadow: 0 2px 22px rgba(0, 0, 0, .8) }
+.title small { display: block; margin-top: .5rem; font: 450 clamp(.95rem, 3.4vw, 1.1rem) / 1.3 var(--body); letter-spacing: 0; color: var(--muted); text-shadow: 0 1px 10px #000 }
+.tools { top: calc(var(--safe-t) + 10px); right: calc(var(--safe-r) + 12px); display: flex; gap: 8px }
+.round { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); display: grid; place-items: center; padding: 0; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s }
+.round:hover { background: rgba(24, 48, 84, .86); border-color: var(--ice) } .round:active { transform: scale(.94) }
+.round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.round[aria-pressed="true"] { border-color: var(--ice); color: var(--ice) }
+.hint { left: 0; right: 0; bottom: calc(var(--safe-b) + 142px); text-align: center; padding: 0 20px; pointer-events: none }
+.hint p { margin: 0; font: 650 clamp(1.45rem, 6vw, 2.25rem) / 1.12 var(--display); letter-spacing: -.01em; text-shadow: 0 2px 20px #020714, 0 0 3px rgba(0, 0, 0, .8); transition: opacity .9s; text-wrap: balance }
+.hint p + p { margin-top: .4rem; font: 450 clamp(1rem, 3.6vw, 1.2rem) / 1.3 var(--body); color: var(--muted) }
+.hint.quiet p { opacity: 0 }
+.hint b { font-weight: 650 } .hint .gust { color: #8fe9ff } .hint .still { color: #ffd9a0 }
+.row { left: 0; right: 0; bottom: calc(var(--safe-b) + 14px); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 14px }
+.pill { min-height: 48px; padding: 0 18px; border-radius: 29px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); font: 560 1rem var(--body); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s; touch-action: manipulation }
+.pill:hover { border-color: var(--ice); background: rgba(24, 48, 84, .86) } .pill:active { transform: scale(.97) }
+.pill.main { grid-column: 1 / -1; min-height: 58px; padding: 0 30px; font-size: 1.2rem; background: linear-gradient(#eefaff, #9ed8ff); color: #06213c; border-color: #fff; font-weight: 680 }
+.pill.main:hover { background: linear-gradient(#fff, #b9e4ff) }
+.pill.main.on { background: linear-gradient(#8fe9ff, #35b8ea) }
+.pill[aria-pressed="true"]:not(.main) { border-color: #ffb774; box-shadow: inset 0 0 0 1px #ffb774; color: #ffe0bd }
+.cursor { left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid #ffb774; box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 26px rgba(255, 150, 80, .8); pointer-events: none }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.gone { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; padding: 28px; text-align: center; background: radial-gradient(ellipse at 50% 40%, #17355e, #081428 70%) }
+.gone h2, .noscript h2 { margin: 0 0 .6rem; font: 700 clamp(1.8rem, 6vw, 2.6rem) / 1.1 var(--display) } .gone p, .noscript p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+dialog { width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--edge); border-radius: 18px; background: #0d1d38; color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, .7); -webkit-user-select: text; user-select: text }
+dialog::backdrop { background: rgba(2, 6, 16, .72) }
+dialog .sheet { padding: 22px 22px 18px; overflow: auto; max-height: calc(100dvh - 42px) }
+dialog h2 { margin: 0 0 .6rem; font: 700 1.6rem / 1.1 var(--display) }
+dialog p { margin: 0 0 .8rem; font-size: 1.02rem; line-height: 1.5 }
+dialog h3 { margin: 1.1rem 0 .3rem; font: 650 1rem var(--display); color: var(--ice) }
+dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 }
+.pill:disabled { opacity: .42; cursor: default }
+dialog .pill { margin-top: .4rem; width: 100% }
+#link { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge); background: #071226; color: var(--ink); font: 400 1rem var(--body) }
+.noscript { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 28px; text-align: center; background: var(--night) }
+@media (min-width: 900px) {
+  .title, .back { left: calc(var(--safe-l) + 28px) } .tools { right: calc(var(--safe-r) + 24px) }
+  .hint { right: auto; width: 38%; text-align: left; padding: 0 0 0 28px; bottom: calc(var(--safe-b) + 112px) }
+  .row { display: flex; gap: 12px; right: auto; padding-left: 28px; bottom: calc(var(--safe-b) + 24px) }
+}
+@media (max-width: 360px) { .back { font-size: .88rem } .tools { gap: 3px } .pill { padding: 0 9px; font-size: .92rem } }
+@media (max-height: 520px) {
+  .title { font-size: 1.7rem } .title small { font-size: .95rem; margin-top: .25rem } .title, .back { left: calc(var(--safe-l) + 28px) }
+  .hint { left: 0; right: auto; width: 42%; text-align: left; padding: 0 0 0 28px; bottom: calc(var(--safe-b) + 84px) } .hint p { font-size: 1.4rem }
+  .row { display: flex; justify-content: flex-start; padding-left: 28px; bottom: calc(var(--safe-b) + 12px) } .pill.main { min-height: 50px; font-size: 1.05rem; padding: 0 20px }
+}
+@media (prefers-reduced-motion: reduce) { .hint p { transition: none } }
+@media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
+</style>
+</head>
+<body>
+<canvas id="world" tabindex="0" role="application" aria-label="A snowflake growing in the air. Hold the space bar for a gust: the arms run out and branch like ferns. Let go and they widen into plates. W picks up a warm finger, the arrow keys move it, and Enter melts the ice under it. P pauses."></canvas>
+<div class="veil"></div>
+<a class="back" href="../index.html">SwarmingLilMen</a>
+<h1 class="title">Snowflake<small id="sub">Grow one. Send it to someone.</small></h1>
+<div class="tools">
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
+  <button class="round" id="again" type="button" aria-label="New snowflake"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
+</div>
+<div class="hint" id="hint" aria-hidden="true"><p id="hint1">Hold anywhere. Let go.</p><p id="hint2">A gust makes ferns. Still air makes plates.</p></div>
+<div class="cursor" id="cursor" hidden></div>
+<div class="row">
+  <button class="pill main" id="gust" type="button">Hold for a gust</button>
+  <button class="pill" id="warm" type="button" aria-pressed="false">Warm finger</button>
+  <button class="pill" id="next" type="button" hidden>Grow another</button>
+  <button class="pill" id="how" type="button">How it works</button>
+</div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, or could not draw with it, so the snowflake cannot grow here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<noscript><div class="noscript"><div><h2>Snowflake</h2><p>A snowflake grows in the air. You are the weather: a gust makes its six arms run into ferns, still air makes them widen into plates. It needs JavaScript to run.</p></div></div></noscript>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
+  <h2 id="sheetTitle">How it works</h2>
+  <p>The ice sits on a honeycomb of about 200,000 cells. Each cell looks only at its six neighbours. Damp air spreads from cell to cell. Where it touches ice, some of it freezes on. A cell in a hollow freezes sooner than one on a flat edge. That is all.</p>
+  <p>A tip reaches further into damp air than the ice beside it, so it grows faster and becomes an arm. No arm knows what the others do. They look alike because they went through the same weather at the same moment. The warm finger shows it: melt one arm and the other five carry on. Only the two beside it widen a little, into the gap.</p>
+  <h3>What is simplified</h3>
+  <p>Real crystals change from plates to ferns with the temperature and the dampness of the air they fall through. Here a gust makes it easier for ice to take hold on an edge and thins the air a little. The two settings were chosen by eye, not measured in a cloud. The crystal is flat, and growing one here usually takes under a minute. A real one takes perhaps half an hour.</p>
+  <p>A snowflake you send is a list of your gusts, and of what you melted, inside the link. The page that opens it grows it again. Nothing is stored anywhere.</p>
+  <h3>Sources</h3>
+  <p class="src">Gravner and Griffeath, "Modeling snow crystal growth II: A mesoscopic lattice map with plausible dynamics", Physica D 237, 385 (2008), doi 10.1016/j.physd.2007.09.008.</p>
+  <p class="src">Nakaya, "Snow Crystals: Natural and Artificial", Harvard University Press (1954).</p>
+  <button class="pill main" id="closeSheet" type="button">Close</button>
+</div></dialog>
+<dialog id="sendBox" aria-labelledby="sendTitle"><div class="sheet">
+  <h2 id="sendTitle">Send this snowflake</h2>
+  <p>Whoever opens this link sees it grow the way you grew it.</p>
+  <p><input id="link" type="text" readonly aria-label="Link to this snowflake"></p>
+  <button class="pill main" id="share" type="button" autofocus hidden>Send it</button>
+  <button class="pill main" id="copy" type="button" autofocus>Copy the link</button>
+  <button class="pill" id="closeSend" type="button">Close</button>
+</div></dialog>
+<script>
+"use strict";
+// MODEL START: ice on a honeycomb, after Gravner and Griffeath, with no drawing in it, so tests can run it on its own.
+// A cell holds four numbers: ice (0 none, 1 grown in still air, 2 in a gust), film (half frozen, on the edge of the ice), thick (ice for good) and damp (vapour).
+// Cells are named by q and r; the six neighbours of a cell are at the offsets in AROUND.
+const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+const ICE = {theta: .02, kappa: .005, mu: .02, gamma: .00001};
+/** damp: vapour far from the ice. hold: the film a cell on a flat edge needs before it is ice. nook: the film that is enough in a hollow where the air is dry. */
+const STILL = {damp: 1, hold: 2.4, nook: .3}, GUST = {damp: .65, hold: 1.6, nook: .1};
+const GRID = 512, FULL_SIZE = 205, LONGEST = 16000, MOST = 860, MELTS = 400, FINGER = 11, HEART = 18;
+const far = (q, r) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+/** The same rule as the shaders below, on the processor, for a honeycomb `half` cells from the middle to the edge. */
+function createCrystal(half = 80) {
+  const n = half * 2, at = (q, r) => (r + half) * n + q + half, f = () => new Float32Array(n * n);
+  const C = {half, ice: f(), film: f(), thick: f(), damp: f().fill(STILL.damp), steps: 0, gust: false, at, step, melt, reach};
+  const next = f(), inside = [], around = AROUND.map(([q, r]) => r * n + q), rim = half - 3;
+  for (let r = -half + 1; r < half; r++) for (let q = -half + 1; q < half; q++) if (far(q, r) <= rim) inside.push(at(q, r));
+  C.ice[at(0, 0)] = 1; C.thick[at(0, 0)] = 1; C.damp[at(0, 0)] = 0;
+  function step(gust = false) {
+    const air = gust ? GUST : STILL, {ice, film, thick} = C, damp = C.damp, change = air.damp / (C.gust ? GUST.damp : STILL.damp); C.gust = gust;
+    next.fill(air.damp);
+    for (const i of inside) {
+      if (ice[i]) { next[i] = damp[i]; continue; }
+      let sum = damp[i], touch = 0; for (const k of around) if (ice[i + k]) { touch++; sum += damp[i]; } else sum += damp[i + k];
+      let d = sum / 7 * change; if (touch) { film[i] += (1 - ICE.kappa) * d; thick[i] += ICE.kappa * d; d = 0; } next[i] = d;
+    }
+    const grown = [], edge = [];
+    for (const i of inside) {
+      if (ice[i]) continue; let sum = next[i], touch = 0; for (const k of around) if (ice[i + k]) touch++; else sum += next[i + k];
+      if (!touch) continue;
+      if (touch <= 2 ? film[i] >= air.hold : touch === 3 ? film[i] >= 1 || (sum < ICE.theta && film[i] >= air.nook) : true) grown.push(i); else edge.push(i);
+    }
+    damp.set(next); for (const i of edge) { damp[i] += ICE.mu * film[i] + ICE.gamma * thick[i]; film[i] *= 1 - ICE.mu; thick[i] *= 1 - ICE.gamma; }
+    for (const i of grown) { ice[i] = gust ? 2 : 1; thick[i] += film[i]; film[i] = 0; }
+    C.steps++;
+  }
+  /** A warm fingertip: the ice under it is gone. The heart of the crystal stays, or nothing could grow again. */
+  function melt(q0, r0) { for (const i of inside) { const q = i % n - half, r = Math.floor(i / n) - half, a = q - q0, b = r - r0; if (a * a + a * b + b * b <= FINGER * FINGER && far(q, r) > HEART) { C.ice[i] = 0; C.film[i] = 0; C.thick[i] = 0; C.damp[i] = (C.gust ? GUST : STILL).damp * .5; } } }
+  function reach() { let most = 0; for (const i of inside) if (C.ice[i]) most = Math.max(most, far(i % n - half, Math.floor(i / n) - half)); return most; }
+  return C;
+}
+/** What happened to a crystal, as text for a link: g a gust begins, s it is still again, w a warm fingertip at q and r, e the end. Each with the steps since the last one, in base 36. */
+function writeStory(events) {
+  let before = 0; return events.map(e => { const wait = (e.at - before).toString(36); before = e.at; return e.kind + wait + (e.kind === "w" ? `.${e.q + 256}.${e.r + 256}` : ""); }).join("-");
+}
+/** Reads such a text again. Anything that is not exactly such a story gives null. */
+function readStory(text) {
+  if (typeof text !== "string" || text.length > 9000) return null;
+  const parts = text.split("-"), events = []; let at = 0, gust = false; if (parts.length > 900) return null;
+  for (let i = 0; i < parts.length; i++) {
+    const m = /^([gsew])([0-9a-z]{1,4})(?:\.(\d{1,3})\.(\d{1,3}))?$/.exec(parts[i]); if (!m) return null;
+    const kind = m[1]; at += parseInt(m[2], 36); if (at > LONGEST || (kind === "w") !== (m[3] !== undefined) || (kind === "e") !== (i === parts.length - 1)) return null;
+    if (kind === "g" || kind === "s") { if (gust === (kind === "g")) return null; gust = !gust; }
+    if (kind === "w") { const q = m[3] - 256, r = m[4] - 256; if (far(q, r) > 253) return null; events.push({kind, at, q, r}); } else events.push({kind, at});
+  }
+  return at < 200 ? null : events;
+}
+// MODEL END
+
+// ---- the shaders: the rule above for every cell at once, then the picture ------------------------------------------------------
+const FULL = `#version 300 es
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+const CELLS = `#version 300 es
+precision highp float; precision highp int; precision highp usampler2D;
+uniform usampler2D cells; uniform vec4 air; uniform float gust; out uvec4 kept;   // air: damp far away, hold, nook, change since the last step
+const ivec2 AROUND[6] = ivec2[6](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(1, -1), ivec2(-1, 1));
+vec4 cell(ivec2 p) { return uintBitsToFloat(texelFetch(cells, p, 0)); }
+int far(ivec2 p) { p -= ${GRID / 2}; return max(max(abs(p.x), abs(p.y)), abs(p.x + p.y)); }
+`;
+const SPREAD = CELLS + `void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = cell(p);
+  if (far(p) > ${GRID / 2 - 3}) { kept = floatBitsToUint(vec4(0., 0., 0., air.x)); return; }
+  if (s.x > .5) { kept = floatBitsToUint(s); return; }
+  float sum = s.w; int touch = 0;
+  for (int i = 0; i < 6; i++) { vec4 t = cell(p + AROUND[i]); if (t.x > .5) { touch++; sum += s.w; } else sum += t.w; }
+  float d = sum / 7. * air.w; if (touch > 0) { s.y += ${1 - ICE.kappa} * d; s.z += ${ICE.kappa} * d; d = 0.; }
+  kept = floatBitsToUint(vec4(s.xyz, d));
+}`;
+const FREEZE = CELLS + `void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = cell(p);
+  if (s.x > .5 || far(p) > ${GRID / 2 - 3}) { kept = floatBitsToUint(s); return; }
+  float sum = s.w; int touch = 0;
+  for (int i = 0; i < 6; i++) { vec4 t = cell(p + AROUND[i]); if (t.x > .5) touch++; else sum += t.w; }
+  if (touch > 0) {
+    bool grows = touch <= 2 ? s.y >= air.y : touch == 3 ? s.y >= 1. || (sum < ${ICE.theta} && s.y >= air.z) : true;
+    if (grows) { s.x = 1. + gust; s.z += s.y; s.y = 0.; } else { s.w += ${ICE.mu} * s.y + ${ICE.gamma.toFixed(6)} * s.z; s.y *= ${1 - ICE.mu}; s.z *= ${(1 - ICE.gamma).toFixed(6)}; }
+  }
+  kept = floatBitsToUint(s);
+}`;
+const MELT = CELLS + `uniform vec2 finger; uniform float damp;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy); vec4 s = cell(p); vec2 a = vec2(p - ${GRID / 2}) - finger;
+  if (a.x * a.x + a.x * a.y + a.y * a.y <= ${FINGER * FINGER}. && far(p) > ${HEART} && far(p) <= ${GRID / 2 - 3}) s = vec4(0., 0., 0., damp * .5);
+  kept = floatBitsToUint(s);
+}`;
+/** The honeycomb as a smooth picture, just large enough for the crystal. Red is ice, green its thickness, blue the damp air, alpha the share grown in a gust. Thickness and air are scaled down, so eight bits can hold them too. */
+const SHAPE = `#version 300 es
+precision highp float; precision highp int; precision highp usampler2D;
+uniform usampler2D cells; uniform float span, side, damp; out vec4 o;
+void main() {
+  vec2 u = (gl_FragCoord.xy / side * 2. - 1.) * span, q = vec2(u.x - u.y * .57735, u.y * 1.1547); ivec2 c = ivec2(floor(q + .5)); vec4 total = vec4(0.); float w = 0.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    ivec2 p = c + ivec2(i, j); vec2 d = vec2(p) - q; float k = exp(-1.9 * (d.x * d.x + d.x * d.y + d.y * d.y)); vec4 s = uintBitsToFloat(texelFetch(cells, clamp(p + ${GRID / 2}, 0, ${GRID - 1}), 0)); float ice = min(s.x, 1.);
+    total += k * vec4(ice, ice * min(s.z, 3.) / 3., s.w / damp * .8, max(s.x - 1., 0.)); w += k;
+  }
+  o = total / w;
+}`;
+const COPY = `#version 300 es
+precision highp float; uniform sampler2D shape; uniform float side; out vec4 o; void main() { o = vec4(textureLod(shape, gl_FragCoord.xy / side, 2.).rg * vec2(1., 1.5), 0., 1.); }`;
+/** The night behind: lights far out of focus, and other snow that falls past. */
+const NIGHT = `#version 300 es
+precision highp float; uniform sampler2D back; uniform vec2 size; uniform vec3 wind; uniform float gust; out vec4 o;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+void main() {
+  vec2 c = (gl_FragCoord.xy - size * .5) / max(size.x, size.y); vec3 col = texture(back, c * .94 + .5 + wind.z).rgb;
+  vec2 g = gl_FragCoord.xy / min(size.x, size.y);
+  for (int i = 0; i < 3; i++) {
+    float f = float(i), k = 3.2 + f * 2.6; vec2 q = g * k + wind.xy * (1.6 - f * .3) + f * 7.7, cell = floor(q), at = fract(q) - .5; float h = hash(cell + f * 3.1);
+    if (h > .45) { vec2 off = (vec2(hash(cell + 1.7), hash(cell + 9.2)) - .5) * .55; float r = .05 + .11 * hash(cell + 4.4), d = length((at - off) * vec2(1. - gust * .45, 1.)); col += vec3(.55, .74, 1.) * (.05 + .10 * h) * (1. - smoothstep(r * .55, r, d)) * (1.15 - .25 * f); }
+  }
+  o = vec4(col, 1.);
+}`;
+const QUAD = `#version 300 es
+uniform vec2 size, mid; uniform vec3 pose; out vec2 at; out vec2 on;   // pose: half its side in pixels, cosine, sine
+void main() { vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; at = c; vec2 p = mid + pose.x * vec2(c.x * pose.y - c.y * pose.z, c.x * pose.z + c.y * pose.y); on = p; gl_Position = vec4(p / size * 2. - 1., 0., 1.); }`;
+const GHOST = `#version 300 es
+precision highp float; uniform sampler2D shape; uniform float faint; in vec2 at; in vec2 on; out vec4 o;
+void main() { vec2 s = textureLod(shape, at * .5 + .5, 2.2).rg; float a = smoothstep(.1, .9, s.r) * faint; o = vec4(vec3(.55, .76, 1.) * (.55 + s.g) * a, a * .6); }`;
+/** Clear ice bends what is behind it. Its ridges catch a cold light from above and a warm one from below. */
+const CLEAR = `#version 300 es
+precision highp float; uniform sampler2D shape, back; uniform highp vec2 size; uniform highp vec3 pose; uniform vec3 wind; uniform vec4 light; uniform float span, gust, tell, time; in vec2 at; in vec2 on; out vec4 o;
+float high(vec2 u, float lod) { vec4 t = textureLod(shape, u, lod); return smoothstep(.12, .88, t.r) * 1.1 + t.g * 2.25 + t.a * .42; }
+vec2 slope(vec2 u, float lod, float e) { return vec2(high(u + vec2(e, 0.), lod) - high(u - vec2(e, 0.), lod), high(u + vec2(0., e), lod) - high(u - vec2(0., e), lod)) / (e * 4. * span); }
+void main() {
+  vec2 u = at * .5 + .5; vec4 s = texture(shape, u); float ice = smoothstep(.36, .60, s.r), fade = 1. - smoothstep(.72, 1., length(at));
+  float mist = clamp(s.b * 1.25, 0., 1.2), wave = .5 + .5 * sin(at.x * 9. - time * 7. + sin(at.y * 11. + time * 2.) * 1.6);
+  vec3 air = vec3(.20, .42, .70) * mist * fade * (.10 + gust * (.20 + .22 * wave)); float shade = (1. - mist) * fade * .30;
+  if (ice <= 0.) { o = vec4(air, shade); return; }
+  vec2 g = slope(u, 0., .0016) * 1.25 + slope(u, 2., .005) * 1.5 + slope(u, 4., .016) * 1.8; g = vec2(g.x * pose.y - g.y * pose.z, g.x * pose.z + g.y * pose.y);
+  vec3 n = normalize(vec3(-g * 1.35, 1.)); vec2 c = (on - size * .5) / max(size.x, size.y) * .94 + .5 + wind.z;
+  vec3 bent = vec3(textureLod(back, c + n.xy * .27, 2.).r, textureLod(back, c + n.xy * .30, 2.).g, textureLod(back, c + n.xy * .335, 2.).b);
+  vec3 L = normalize(vec3(light.xy, .62)), W = normalize(vec3(light.zw, .42)), V = vec3(0., 0., 1.); float steep = 1. - n.z;
+  vec3 col = bent * vec3(1.22, 1.20, 1.16) + vec3(.045, .075, .11) + vec3(.09, .12, .15) * s.g * 1.8;
+  col += vec3(.60, .80, 1.) * pow(max(dot(n, L), 0.), 6.) * .50 + vec3(1.) * pow(max(dot(n, normalize(L + V)), 0.), 90.) * 1.25;
+  col += vec3(1., .58, .26) * pow(max(dot(n, W), 0.), 5.) * 1.15 + vec3(.70, .87, 1.) * steep * .75;
+  col *= 1. - .45 * (1. - smoothstep(.42, .75, s.r));
+  float grew = clamp(s.a / max(s.r, .05), 0., 1.), lum = dot(col, vec3(.3, .5, .2)); vec3 said = mix(vec3(1.25, .78, .34), vec3(.16, .86, 1.32), grew) * (.28 + lum * 1.05); col = mix(col, said, tell * .86);
+  col += vec3(.2, .75, 1.) * gust * (1. - smoothstep(.5, .95, s.r)) * .5;
+  o = vec4(mix(air, col, ice), mix(shade, 1., ice));
+}`;
+
+// ---- the page ----------------------------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id), canvas = $("world"), params = new URLSearchParams(location.search), reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), PACE = 112, OPENING = 620, OPENED = 60;
+const S = {cssW: 1, cssH: 1, dpr: 1, quality: 0, paused: false, lost: false, sound: false, gust: false, steps: 0, since: 0, events: [], plan: null, at: 0, rush: OPENING, reach: 4, near: 26, done: false, tell: 0, telling: 0, tellTimer: 0, warm: false, finger: null, warmed: -99, clock: 0, wind: [0, 0], blow: 0, key: {on: false, x: 0, y: 0}, told: "", nudged: false, opened: false, rang: 0, awake: 0, frames: 0, view: null};
+const context = canvas => canvas.getContext("webgl2", {antialias: false, alpha: false, powerPreference: "high-performance"});
+/** Programs that are being made, by their source. Asking how one came out waits until it is ready, so all are started first and asked about later. */
+const making = new Map();
+function startProgram(gl, a, b) {
+  const p = gl.createProgram(), shaders = [];
+  for (const [stage, code] of [[gl.VERTEX_SHADER, a], [gl.FRAGMENT_SHADER, b]]) { const s = gl.createShader(stage); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(p, s); shaders.push(s); }
+  gl.linkProgram(p); making.set(a + b, {p, shaders});
+}
+function takeProgram(gl, a, b) { if (!making.has(a + b)) startProgram(gl, a, b); const m = making.get(a + b); making.delete(a + b); return m; }
+/** Lights of a village on a winter night, far out of focus. Drawn once. */
+function drawNight() {
+  const c = document.createElement("canvas"), n = 1024; c.width = n; c.height = n; const x = c.getContext("2d"), sky = x.createLinearGradient(0, 0, 0, n);
+  let h = 20261224; const rand = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  sky.addColorStop(0, "#071227"); sky.addColorStop(.45, "#10284d"); sky.addColorStop(.72, "#1d3a62"); sky.addColorStop(1, "#0b1830"); x.fillStyle = sky; x.fillRect(0, 0, n, n); x.globalCompositeOperation = "lighter";
+  const glow = (px, py, r, colour, a) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(${colour}, ${a})`); g.addColorStop(1, `rgba(${colour}, 0)`); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); };
+  const disc = (px, py, r, colour, a) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(${colour}, ${a * .72})`); g.addColorStop(.80, `rgba(${colour}, ${a})`); g.addColorStop(.93, `rgba(${colour}, ${a * .9})`); g.addColorStop(1, `rgba(${colour}, 0)`); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.2832); x.fill(); };
+  glow(230, 760, 380, "255, 150, 70", .20); glow(800, 700, 420, "255, 170, 90", .17); glow(520, 200, 480, "70, 130, 230", .16);
+  const warm = ["255, 176, 92", "255, 140, 62", "255, 206, 130", "255, 112, 74"], cold = ["110, 180, 255", "90, 220, 230", "190, 150, 255"];
+  for (let i = 0; i < 74; i++) { const low = rand() < .8, py = low ? n * (.56 + (rand() + rand()) * .17) : n * (.05 + rand() * .5), r = 12 + rand() * 40; disc(rand() * n, py, low ? r : r * .8, low && rand() < .86 ? warm[Math.floor(rand() * 4)] : cold[Math.floor(rand() * 3)], low ? .10 + rand() * .26 : .05 + rand() * .10); }
+  return c;
+}
+function createRenderer(target) {
+  const gl = context(target); if (!gl) return null; const fine = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
+  function program(a, b) {
+    const {p} = takeProgram(gl, a, b), at = new Map();
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || gl.getError());
+    return {p, u(name) { if (!at.has(name)) at.set(name, gl.getUniformLocation(p, name)); return at.get(name); }};
+  }
+  const spread = program(FULL, SPREAD), freeze = program(FULL, FREEZE), meltAt = program(FULL, MELT), shaper = program(FULL, SHAPE), copy = program(FULL, COPY), night = program(FULL, NIGHT), ghost = program(QUAD, GHOST), clear = program(QUAD, CLEAR), empty = gl.createVertexArray(); gl.bindVertexArray(empty);
+  const picture = (min, mag) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, min], [gl.TEXTURE_MAG_FILTER, mag], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+  const layer = (side, inside, form, type, smooth) => { const tex = picture(smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST, smooth ? gl.LINEAR : gl.NEAREST), fb = gl.createFramebuffer(); gl.texImage2D(gl.TEXTURE_2D, 0, inside, side, side, 0, form, type, null); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost()) throw new Error("cannot draw into numbers"); return {tex, fb, side}; };
+  // Every WebGL 2 can draw whole numbers of 32 bits, not every one floats: the cells are floats kept as such numbers.
+  const a = layer(GRID, gl.RGBA32UI, gl.RGBA_INTEGER, gl.UNSIGNED_INT, false), b = layer(GRID, gl.RGBA32UI, gl.RGBA_INTEGER, gl.UNSIGNED_INT, false), shape = fine ? layer(1024, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, true) : layer(1024, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, true);
+  const back = picture(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, drawNight()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
+  let now = a, then = b, last = STILL.damp, wait = null, shaped = ""; const packs = [gl.createBuffer(), gl.createBuffer()], row = new Float32Array(GRID * 4), bits = new Uint32Array(row.buffer), ghosts = [];
+  const bind = (unit, tex) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); };
+  const pass = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, then.fb); gl.bindTexture(gl.TEXTURE_2D, now.tex); gl.drawArrays(gl.TRIANGLES, 0, 3); const t = now; now = then; then = t; };
+  const air = (p, gust, change) => { const w = gust ? GUST : STILL; gl.useProgram(p.p); gl.uniform4f(p.u("air"), w.damp, w.hold, w.nook, change); gl.uniform1f(p.u("gust"), gust ? 1 : 0); };
+  return {
+    gl, fine,
+    seed() { const d = new Float32Array(GRID * GRID * 4); for (let i = 3; i < d.length; i += 4) d[i] = STILL.damp; const m = (GRID / 2 * GRID + GRID / 2) * 4; d[m] = 1; d[m + 2] = 1; d[m + 3] = 0; for (const L of [a, b]) { bind(0, L.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GRID, GRID, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(d.buffer)); } last = STILL.damp; if (wait) { gl.deleteSync(wait); wait = null; } shaped = ""; },
+    step(gust) { const damp = (gust ? GUST : STILL).damp; gl.disable(gl.BLEND); gl.viewport(0, 0, GRID, GRID); gl.activeTexture(gl.TEXTURE0); air(spread, gust, damp / last); pass(); air(freeze, gust, 1); pass(); last = damp; },
+    melt(q, r, gust) { gl.disable(gl.BLEND); gl.viewport(0, 0, GRID, GRID); gl.activeTexture(gl.TEXTURE0); air(meltAt, gust, 1); gl.uniform2f(meltAt.u("finger"), q, r); gl.uniform1f(meltAt.u("damp"), last); pass(); shaped = ""; },
+    /** How far the ice reaches on four of its arms. Asked now, answered a few pictures later, so nothing waits for it. */
+    ask() { if (wait) return; gl.bindFramebuffer(gl.FRAMEBUFFER, now.fb); packs.forEach((pack, i) => { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack); gl.bufferData(gl.PIXEL_PACK_BUFFER, GRID * 16, gl.STREAM_READ); if (i) gl.readPixels(GRID / 2, 0, 1, GRID, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); else gl.readPixels(0, GRID / 2, GRID, 1, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); }); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); wait = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); },
+    answer() {
+      if (!wait || gl.getSyncParameter(wait, gl.SYNC_STATUS) !== gl.SIGNALED) return -1; gl.deleteSync(wait); wait = null; let most = 0;
+      for (const pack of packs) { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, bits); for (let i = 0; i < GRID; i++) if (row[i * 4] > .5) most = Math.max(most, Math.abs(i - GRID / 2)); } gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); return most;
+    },
+    /** All cells, for the check that compares this with the model. */
+    cells() { const d = new Float32Array(GRID * GRID * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, now.fb); gl.readPixels(0, 0, GRID, GRID, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(d.buffer)); return d; },
+    /** Keeps the finished crystal as one that falls past in the distance. */
+    keep() { const L = layer(256, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, true); gl.disable(gl.BLEND); gl.viewport(0, 0, 256, 256); gl.useProgram(copy.p); bind(0, shape.tex); gl.uniform1f(copy.u("side"), 256); gl.drawArrays(gl.TRIANGLES, 0, 3); bind(0, L.tex); gl.generateMipmap(gl.TEXTURE_2D); ghosts.push(L); if (ghosts.length > 5) { const g = ghosts.shift(); gl.deleteTexture(g.tex); gl.deleteFramebuffer(g.fb); } },
+    resize(w, h, dpr) { target.width = Math.max(2, Math.round(w * dpr)); target.height = Math.max(2, Math.round(h * dpr)); },
+    draw(v) {
+      const w = target.width, h = target.height, key = `${S.steps} ${v.span.toFixed(2)}`;
+      if (key !== shaped) { shaped = key; gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, shape.fb); gl.viewport(0, 0, 1024, 1024); gl.useProgram(shaper.p); bind(0, now.tex); gl.uniform1f(shaper.u("span"), v.span); gl.uniform1f(shaper.u("side"), 1024); gl.uniform1f(shaper.u("damp"), last); gl.drawArrays(gl.TRIANGLES, 0, 3); bind(0, shape.tex); gl.generateMipmap(gl.TEXTURE_2D); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.useProgram(night.p); bind(0, back); gl.uniform2f(night.u("size"), w, h); gl.uniform3f(night.u("wind"), v.wind[0], v.wind[1], v.sway); gl.uniform1f(night.u("gust"), v.blow); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(ghost.p); gl.uniform2f(ghost.u("size"), w, h);
+      ghosts.forEach((g, i) => { const k = i * 2.4 + 1, side = Math.min(w, h) * (.16 + .05 * (i % 3)), y = ((v.time * (.018 + .004 * i) + k * .37) % 1.4 - .2) * h, turn = v.time * .06 * (i % 2 ? 1 : -1) + k; bind(0, g.tex); gl.uniform1f(ghost.u("faint"), .34); gl.uniform2f(ghost.u("mid"), w * (.5 + .42 * Math.sin(k * 2.1) + .02 * Math.sin(v.time * .3 + k)), y); gl.uniform3f(ghost.u("pose"), side, Math.cos(turn), Math.sin(turn)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
+      gl.useProgram(clear.p); bind(1, back); bind(0, shape.tex); gl.uniform1i(clear.u("shape"), 0); gl.uniform1i(clear.u("back"), 1); gl.uniform2f(clear.u("size"), w, h); gl.uniform2f(clear.u("mid"), v.x * S.dpr, h - v.y * S.dpr); gl.uniform3f(clear.u("pose"), v.span * v.scale * S.dpr, Math.cos(v.turn), Math.sin(v.turn));
+      gl.uniform3f(clear.u("wind"), v.wind[0], v.wind[1], v.sway); gl.uniform4f(clear.u("light"), v.light[0], v.light[1], v.light[2], v.light[3]); gl.uniform1f(clear.u("span"), v.span); gl.uniform1f(clear.u("gust"), v.blow); gl.uniform1f(clear.u("tell"), v.tell); gl.uniform1f(clear.u("time"), v.time); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
+    }
+  };
+}
+let R = null; const drawable = () => { try { R = params.get("webgl") === "0" ? null : createRenderer(canvas); } catch (err) { console.warn(String(err)); R = null; } };
+
+// ---- time --------------------------------------------------------------------------------------------------------------------
+/** Where the crystal is, how large, and how the light falls on it. */
+function view() {
+  const low = S.cssH < 521, tall = !low && S.cssH > S.cssW * .9, x = tall ? S.cssW * .5 : S.cssW * (low ? .71 : .64), free = S.cssH - 362, y = tall ? 112 + free * .5 : S.cssH * .5, room = tall ? Math.min(S.cssW * .47, free * .5) : Math.min(S.cssH * .43, S.cssW * .33);
+  const span = clamp(S.near * 1.3 + 8, 30, 250), t = reduced ? 0 : S.clock, sway = Math.sin(t * .33) * .55 + Math.sin(t * .21 + 1) * .3;
+  return {x, y, scale: room / S.near, span, turn: .16 + sway * .10, wind: S.wind, sway: Math.sin(t * .13) * .012, blow: S.blow, tell: S.tell, time: t, light: [-.55 + sway * .55, .62 + Math.cos(t * .27) * .18, .62 - sway * .4, -.55]};
+}
+const draw = () => { if (R && !S.lost) { S.view = view(); R.draw(S.view); } };
+let raf = 0, last = 0, acc = 0, ema = 16.7, floor = 16.7, slow = 0, fast = 0, holdUp = 0, due = 0;
+const dprFor = () => Math.min(window.devicePixelRatio || 1, 2) * [1, .8, .65, .5][S.quality];
+function adapt(ms) {
+  if (ms > 250) return;                                  // a stall, not a measure
+  ema += (ms - ema) * .08; floor = Math.min(floor + .002, Math.max(6, ms)); const target = Math.max(floor * 1.5, 20);
+  if (ema > target + 2) { if (++slow > 40 && S.quality < 3) { S.quality++; slow = 0; holdUp = 240; sharpen(); } } else slow = 0;
+  if (holdUp > 0) holdUp--; else if (ema < floor * 1.2 + 1.5 && S.quality > 0) { if (++fast > 600) { S.quality--; fast = 0; holdUp = 1200; sharpen(); } } else fast = 0;
+}
+function sharpen() { S.dpr = dprFor(); if (R) R.resize(S.cssW, S.cssH, S.dpr); }
+/** Does what a story says for the step that comes next. */
+function follow(list, from) {
+  let i = from; while (i < list.length && list[i].at <= S.steps) { const e = list[i++]; if (e.kind === "g") S.gust = true; else if (e.kind === "s") S.gust = false; else if (e.kind === "w") R.melt(e.q, e.r, S.gust); else return -1; } return i;
+}
+/** One step of the crystal. False once it is finished. */
+function stepOnce() {
+  if (S.plan) { S.at = follow(S.plan, S.at); if (S.at < 0) { finish(); return false; } }
+  else if (S.finger && S.steps - S.warmed >= 10) { if (S.events.length >= MELTS) { S.finger = null; setWarm(false); setHint("The finger has gone cold.", "The rest is up to the air.", 5000); say("The finger has gone cold."); return true; } const cell = toCell(S.finger[0], S.finger[1]); if (cell) { const [q, r] = cell; S.warmed = S.steps; S.events.push({kind: "w", at: S.steps, q, r}); R.melt(q, r, S.gust); } }
+  R.step(S.gust); S.steps++; if (!S.plan && S.steps >= LONGEST) { finish(); return false; } return true;
+}
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  if (sheet.open || sendBox.open) { last = now; return; }                    // nothing to see behind a sheet
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
+  const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms); if (S.awake > 0) S.awake--; if (S.paused && !S.awake) return;
+  if (!S.paused) {
+    S.clock += dt; const strong = S.gust && !S.done ? 1 : 0; S.blow += (strong - S.blow) * Math.min(1, dt * (strong ? 7 : 3)); if (!reduced) { S.wind[0] -= dt * (.02 + S.blow * .75); S.wind[1] -= dt * (.10 + S.blow * .10); }
+    if (!S.done) grow(dt);
+    S.near += (Math.max(S.reach, S.steps < S.rush ? 46 : 24) - S.near) * Math.min(1, dt * 2.2); sound.hear();
+  }
+  S.tell += ((S.telling ? 1 : 0) - S.tell) * Math.min(1, dt * 2.6); draw();
+}
+function grow(dt) {
+  const quick = S.steps < S.rush; acc += dt * PACE * (S.plan ? 7 : quick ? 6 : 1); let n = Math.min(Math.floor(acc), S.plan || quick ? 26 : 8); acc = Math.min(acc - n, 1);
+  while (n > 0 && stepOnce()) n--;
+  if (S.done) return; const r = R.answer(); if (r >= 0) { S.reach = Math.max(r, S.reach); if (r >= (S.plan ? FULL_SIZE + 30 : FULL_SIZE)) { finish(); return; } } if (S.frames % 6 === 0) R.ask(); notice();
+}
+function play() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
+function stop() { cancelAnimationFrame(raf); raf = 0; }
+function wake() { S.awake = 90; }
+document.addEventListener("visibilitychange", () => { if (document.hidden) { letGo(); stop(); sound.suspend(); } else if (!S.lost && R) { play(); sound.resume(); } });
+
+// ---- words -------------------------------------------------------------------------------------------------------------------
+const live = $("live"); let sayAt = 0, later = 0;
+/** Answers to the visitor are read out at once. The page's own remarks (`aside`) wait their turn. */
+function say(text, aside = false) { const now = performance.now(); clearTimeout(later); if (aside && now - sayAt < 2500) { later = setTimeout(() => say(text), 2500 - now + sayAt); return; } sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+const PRESS = "Press Play to let it grow.", STILL_NOW = "It stands still.", hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"), gustBtn = $("gust"), warmBtn = $("warm"), nextBtn = $("next"), cursor = $("cursor"); let hintTimer = 0;
+function setHint(a, b = "", keep = 0) { h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
+/** The page speaks when something first happens, then keeps quiet. */
+function notice() {
+  if (S.plan || S.warm) return; const held = S.steps - S.since;
+  if (S.told === "" && S.gust && held > 70) { S.told = "gust"; setHint("Ferns run out.", "Now let go."); }
+  else if (S.told === "gust" && !S.gust && held > 90) { S.told = "both"; setHint("Now they widen.", "Every arm keeps every gust.", 6000); say("Now the arms widen into plates. Every arm keeps every gust.", true); }
+  else if (S.told === "" && !S.gust && S.steps > OPENING + 500 && !S.nudged) { S.nudged = true; setHint("Hold anywhere. Let go.", "Without a gust it stays a plate."); }
+}
+function finish() {
+  if (S.done) return; S.done = true; S.gust = false; S.finger = null; if (!S.plan) S.events.push({kind: "e", at: S.steps}); S.telling = 1; setWarm(false); nextBtn.hidden = false; if (document.activeElement === warmBtn) nextBtn.focus(); warmBtn.hidden = true; nextBtn.textContent = S.plan ? "Watch it again" : "Grow another"; gustBtn.disabled = false; gustBtn.textContent = S.plan ? "Grow one back" : "Send this snowflake"; gustBtn.classList.remove("on"); sound.done(); const gusts = S.events.filter(e => e.kind === "g").length;
+  if (S.plan) { setHint("Someone grew this for you.", "Blue grew in their gusts, gold in still air."); say("Someone grew this snowflake for you. Blue ice grew in their gusts, gold ice in still air.", true); }
+  else { setHint("Six arms, one weather.", gusts ? "Blue grew in your gusts, gold in still air." : "Yours had no gust at all."); say(`Your snowflake is done. It kept ${gusts === 1 ? "one gust" : `${gusts} gusts`}. No arm knew of the others: they had the same weather.`, true); }
+  clearTimeout(S.tellTimer); S.tellTimer = setTimeout(() => { S.telling = 0; h2.textContent = "Tap it to see the weather again."; wake(); }, 8000); wake();
+}
+
+// ---- what you can do ---------------------------------------------------------------------------------------------------------
+function stuck() { if (S.lost) return true; if (S.paused) { setHint(STILL_NOW, PRESS, 4000); say("Paused. " + PRESS); return true; } return false; }
+function setGust(on) {
+  if (S.gust === on || S.done || S.plan || S.lost || (on && S.events.length > MOST)) return; const e = S.events[S.events.length - 1]; S.gust = on; S.since = S.steps; gustBtn.classList.toggle("on", on); wake();
+  if (e && e.at === S.steps && (e.kind === "g" || e.kind === "s")) S.events.pop(); else S.events.push({kind: on ? "g" : "s", at: S.steps}); sound.gust(on);
+}
+let holder = -1;   // the pointer that is down; Firefox calls its mouse 0
+function letGo() { if (S.gust && !S.plan) setGust(false); S.finger = null; holder = -1; if (!S.key.on) cursor.hidden = true; }
+/** From a place on the screen to a cell of the honeycomb. */
+function toCell(px, py) { const v = S.view || view(), a = (px - v.x) / v.scale, b = (v.y - py) / v.scale, c = Math.cos(v.turn), s = Math.sin(v.turn), x = a * c + b * s, y = b * c - a * s, r = Math.round(y * 1.1547), q = Math.round(x - y * .57735); return far(q, r) <= 250 ? [q, r] : null; }
+function point(px, py) { cursor.hidden = false; cursor.style.transform = `translate(${px}px, ${py}px)`; S.finger = [px, py]; wake(); }
+function tellAgain() { S.telling = S.telling ? 0 : 1; clearTimeout(S.tellTimer); wake(); }
+canvas.addEventListener("pointerdown", e => {
+  if (!e.isPrimary || e.button > 0) return; if (S.done) { tellAgain(); return; } if (S.plan || stuck()) return; try { canvas.setPointerCapture(e.pointerId); } catch (error) { console.debug("no capture"); }
+  holder = e.pointerId; if (S.warm) { point(e.offsetX, e.offsetY); sound.warm(); } else setGust(true);
+});
+canvas.addEventListener("pointermove", e => { if (S.warm && e.pointerId === holder) point(e.offsetX, e.offsetY); });
+for (const box of [canvas, gustBtn]) { box.addEventListener("contextmenu", e => e.preventDefault()); for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) box.addEventListener(end, e => { if (e.pointerId === holder) letGo(); }); }
+gustBtn.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button > 0 || S.done || S.plan || stuck()) return; try { gustBtn.setPointerCapture(e.pointerId); } catch (error) { console.debug("no capture"); } if (S.warm) setWarm(false); holder = e.pointerId; setGust(true); });
+/** A click without a finger or a mouse, from a key or a switch: one press starts the gust, the next ends it. */
+gustBtn.addEventListener("click", e => { if (S.done) { if (S.plan) begin(); else send(); return; } if (e.detail === 0 && !S.plan && !stuck()) { setGust(!S.gust); say(S.gust ? "A gust. Press again to end it." : "Still air."); } });
+function setWarm(on) { S.warm = on; warmBtn.setAttribute("aria-pressed", String(on)); if (!on) { S.key.on = false; S.finger = null; cursor.hidden = true; } }
+warmBtn.addEventListener("click", () => { if (S.done || S.plan || S.lost) return; letGo(); setWarm(!S.warm); if (S.warm) { setHint("Rub out one arm.", "The others grow on without it."); say("Warm finger. Rub out one arm. The others grow on without it. With the keyboard, arrow keys move it and Enter melts."); } else setHint("Hold anywhere. Let go.", "", 4000); });
+nextBtn.addEventListener("click", () => begin(S.plan)); $("again").addEventListener("click", () => { if (S.lost) return; begin(); say("A new snowflake."); });
+const WAYS = {arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1]};
+function warmKey(k, far1, again) {
+  const v = S.view || view(), way = WAYS[k]; if (!S.key.on) S.key = {on: true, x: v.x + S.near * v.scale * .6, y: v.y};
+  if (way) { S.key.x = clamp(S.key.x + way[0] * (far1 ? 40 : 12), 0, S.cssW); S.key.y = clamp(S.key.y + way[1] * (far1 ? 40 : 12), 0, S.cssH); } else if (!again) { if (stuck()) return; sound.warm(); }
+  const pressed = !way || S.finger; point(S.key.x, S.key.y); if (!pressed) S.finger = null;
+}
+canvas.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || S.lost) return; const k = e.key.toLowerCase(), once = !e.repeat; let used = true;
+  if (k === " ") { if (once && !S.done && !S.plan && !stuck()) { if (S.warm) setWarm(false); setGust(true); } } else if (k === "p") { if (once) setPaused(!S.paused); } else if (k === "w") { if (once) warmBtn.click(); }
+  else if (S.warm && (WAYS[k] || k === "enter")) warmKey(k, e.shiftKey, e.repeat); else if (k === "enter" && S.done) { if (once) tellAgain(); } else used = false;
+  if (used) e.preventDefault();
+});
+canvas.addEventListener("keyup", e => { if (e.key === " " && holder < 0) setGust(false); else if (e.key === "Enter" && holder < 0) S.finger = null; });
+canvas.addEventListener("blur", () => { if (holder < 0) { if (S.gust && !S.plan) setGust(false); S.finger = null; S.key.on = false; cursor.hidden = true; } });
+const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
+function setPaused(p) { if (p) letGo(); S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); if (h1.textContent === STILL_NOW) setHint("Hold anywhere. Let go.", "", 4000); else if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p); wake(); }
+pauseBtn.addEventListener("click", () => setPaused(!S.paused));
+const sheet = $("sheet"), sendBox = $("sendBox"), link = $("link"), copyBtn = $("copy"), shareBtn = $("share"); $("how").addEventListener("click", () => { letGo(); sheet.showModal(); }); $("closeSheet").addEventListener("click", () => sheet.close()); $("closeSend").addEventListener("click", () => sendBox.close());
+for (const box of [sheet, sendBox]) box.addEventListener("click", e => { if (e.target === box) box.close(); });
+function send() { link.value = `${location.href.replace(/#.*/, "")}#${writeStory(S.events)}`; copyBtn.textContent = "Copy the link"; const can = !!navigator.share; shareBtn.hidden = !can; copyBtn.classList.toggle("main", !can); sendBox.showModal(); }
+shareBtn.addEventListener("click", async () => { try { await navigator.share({title: "A snowflake for you", url: link.value}); sendBox.close(); } catch (error) { if (error.name !== "AbortError") say("That did not work. Copy the link instead."); } });
+copyBtn.addEventListener("click", async () => { let good = true; try { await navigator.clipboard.writeText(link.value); } catch (error) { link.select(); good = false; } copyBtn.textContent = good ? "Copied" : "Copy it from the box above"; say(copyBtn.textContent); });
+const soundBtn = $("sound");
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
+
+// ---- sound: a soft wind when you hold, and a glass note each time the arms reach a little further ----------------------------------
+const sound = (() => {
+  let ctx = null, on = false, master, wind, tune; const LOW = [523.25, 587.33, 659.26, 783.99, 880], HIGH = [1046.5, 1174.7, 1318.5, 1568, 1760];
+  function build() {
+    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -12; limit.ratio.value = 12; master.connect(limit); limit.connect(ctx.destination);
+    const len = ctx.sampleRate * 3, noise = ctx.createBuffer(1, len, ctx.sampleRate), d = noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; tune = ctx.createBiquadFilter(); tune.type = "bandpass"; tune.frequency.value = 320; tune.Q.value = .9; wind = ctx.createGain(); wind.gain.value = .025; src.connect(tune); tune.connect(wind); wind.connect(master); src.start();
+  }
+  // a silent page lets the sound hardware sleep
+  const hush = () => setTimeout(() => { if (ctx && (!on || S.paused)) ctx.suspend(); }, 900), live1 = () => ctx && on && !S.lost && !S.paused;
+  const bell = (f, v, long, wait = 0) => { const t = ctx.currentTime + wait; for (const [k, a] of [[1, 1], [2.76, .28], [5.4, .10]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + .006); g.gain.exponentialRampToValueAtTime(.0003, t + long / Math.sqrt(k)); o.connect(g); g.connect(master); o.start(t); o.stop(t + long + .05); } };
+  return {
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost || S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); hush(); } },
+    suspend() { if (ctx) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (!ctx || !on) return; master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); if (p) hush(); else if (!S.lost) ctx.resume(); },
+    gust(v) { if (!live1()) return; wind.gain.setTargetAtTime(v ? .20 : .025, ctx.currentTime, v ? .18 : .5); tune.frequency.setTargetAtTime(v ? 760 : 320, ctx.currentTime, .35); },
+    hear() { if (!live1() || S.done) return; const n = Math.floor(S.reach / 7); if (n > S.rang) { S.rang = n; const tones = S.gust ? HIGH : LOW; bell(tones[(n * 2 + (n >> 2)) % 5], S.gust ? .07 : .10, S.gust ? 1.1 : 2); } },
+    warm() { if (live1()) bell(261.6, .10, .7); }, done() { if (live1()) { wind.gain.setTargetAtTime(.025, ctx.currentTime, .5); [523.25, 659.26, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(f, .10, 3.6, i * .13)); } }
+  };
+})();
+
+// ---- starting ----------------------------------------------------------------------------------------------------------------
+/** A new crystal. With a plan it grows the way someone else grew it. */
+function begin(plan = null) {
+  if (!R) return; letGo(); if (S.done && R && !S.lost) R.keep(); clearTimeout(S.tellTimer); if (!plan && location.hash) history.replaceState(null, "", location.pathname + location.search);
+  Object.assign(S, {steps: 0, events: [], plan, at: 0, gust: false, since: 0, done: false, telling: 0, tell: 0, reach: 4, near: plan ? 60 : 46, rush: plan ? 0 : S.opened ? OPENED : OPENING, warmed: -99, nudged: false, rang: 0}); S.opened = true; acc = 0; R.seed(); setWarm(false);
+  if (document.activeElement === nextBtn) (plan ? canvas : gustBtn).focus(); warmBtn.hidden = false; nextBtn.hidden = true; gustBtn.textContent = "Hold for a gust"; for (const q of [warmBtn, gustBtn]) q.disabled = !!plan;
+  if (plan) { setHint("Someone sent you a snowflake.", S.paused ? PRESS : "Watch it grow."); say("Someone sent you a snowflake. Watch it grow."); } else if (S.told === "both") setHint("Another one.", S.paused ? PRESS : "It will not be the same.", 4000); else { S.told = ""; setHint("Hold anywhere. Let go.", S.paused ? PRESS : "A gust makes ferns. Still air makes plates."); }
+  if (S.paused) { const first = plan ? 900 : S.rush; while (S.steps < first && stepOnce()); S.reach = S.near = plan ? 60 : 40; } wake();
+}
+/** The graphics card forgot everything: grow the crystal again from its story, up to the step it had reached. */
+function regrow() { const {steps, gust} = S; let i = 0; R.seed(); S.gust = false; const list = S.plan || S.events; for (S.steps = 0; S.steps < steps; S.steps++) { if (i >= 0) i = follow(list, i); R.step(S.gust); } S.gust = S.plan && !S.done ? gust : false; }
+function resize() { const r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; S.cssW = r.width; S.cssH = r.height; sharpen(); if (S.opened) draw(); }
+function onShow(yes) { $("nogl").hidden = yes; canvas.hidden = !yes; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = !yes; if (!yes) cursor.hidden = true; }
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); letGo(); S.lost = true; stop(); sound.suspend(); canvas.style.opacity = "0"; setHint("The picture went away.", "It comes back when your device returns it."); say("The picture went away. It comes back when your device returns it."); });
+canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); regrow(); resize(); setHint("Here it is again.", "", 5000); say("The picture is back."); if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to grow a new snowflake.</p></div>"; onShow(false); } });
+function notWhole() { setHint("That link is not whole.", S.paused ? PRESS : S.plan || S.done ? "" : "Grow one of your own. Hold anywhere, let go."); say("That link is not a whole snowflake. Grow one of your own."); }
+const received = () => { const text = location.hash.slice(1); return text ? readStory(text) : null; };
+window.addEventListener("hashchange", () => { const plan = received(); if (plan && R && !S.lost) { if (sendBox.open) sendBox.close(); if (S.paused && !reduced) setPaused(false); begin(plan); } else if (R && !S.lost && location.hash.length > 1) notWhole(); });
+function setUp() { resize(); const plan = received(), broken = !plan && location.hash.length > 1; if (reduced) setPaused(true); begin(plan); if (broken) notWhole(); draw(); new ResizeObserver(resize).observe(canvas); }
+function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); window.snowflake = {S, R: () => R, begin, setGust, createCrystal, readStory, writeStory}; }
+/** Making the programs takes a second or two in some browsers. Where the browser can say when they are ready, start them all, leave the page alive, and go on then. */
+function whenMade(wanted, go) {
+  const gl = params.get("webgl") === "0" ? null : context(canvas), ext = gl && gl.getExtension("KHR_parallel_shader_compile"); if (!ext) { go(); return; }
+  const held = ["webglcontextlost", "webglcontextrestored", "visibilitychange", "input", "pointercancel", "lostpointercapture"], words = $("hint1").textContent, since = performance.now(); let away = false;
+  const hold = e => { e.stopImmediatePropagation(); if (e.type === "webglcontextlost") { e.preventDefault(); away = true; making.clear(); } else if (e.type === "webglcontextrestored") away = false; };   // a picture lost and given back meanwhile is made in go
+  const look = () => {
+    const past = performance.now() - since, gone = away || gl.isContextLost();
+    if (gone || past < 10000 && [...making.values()].some(m => !gl.getProgramParameter(m.p, ext.COMPLETION_STATUS_KHR))) { if (gone || past > 500) $("hint1").textContent = gone ? "The picture went away." : "One moment."; setTimeout(() => look(), 25); return; }
+    for (const k of held) window.removeEventListener(k, hold, true);
+    $("hint1").textContent = words; go();
+  };
+  for (const k of held) window.addEventListener(k, hold, true);
+  for (const [a, b] of wanted(gl)) startProgram(gl, a, b);
+  look();
+}
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") { kept = on.closest("button"); if (e.detail && kept === gustBtn) kept = null; } };   // a hold that is over is not begun again
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => whenMade(() => [[FULL, SPREAD], [FULL, FREEZE], [FULL, MELT], [FULL, SHAPE], [FULL, COPY], [FULL, NIGHT], [QUAD, GHOST], [QUAD, CLEAR]], () => { try { boot(); done(); } catch (error) { done(); throw error; } }));
+</script>
+</body>
+</html>
