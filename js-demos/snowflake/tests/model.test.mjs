@@ -71,8 +71,10 @@ test("a story survives the trip through a link", () => {
 test("a name travels with the story, and only as letters", () => {
   const story = [{kind: "g", at: 300}, {kind: "s", at: 512}, {kind: "e", at: 4343}], bare = writeStory(story);
   assert.equal(writeLink(story, "  "), bare); assert.deepEqual(readLink(bare), {plan: story, to: ""});
-  for (const name of ["Anna", "Zoë", "Mary-Jane O'Neil", "Søren", "Łucja", "小雪", "नेहा"]) assert.deepEqual(readLink(writeLink(story, name)), {plan: story, to: name});
+  for (const name of ["Anna", "Zoë", "Mary-Jane O'Neil", "Søren", "Łucja", "小雪", "नेहा", "\u0645\u0647\u200c\u0633\u0627"]) assert.deepEqual(readLink(writeLink(story, name)), {plan: story, to: name});
   assert.equal(cleanName("<b>Anna</b> http://x.y/?q=1 \u202e0800 123"), "bAnnab httpx.yq");
+  for (const nothing of ["\u3164", "\uffa0\ufe0f", "\u034f", "...", "- '", "\u0301\u0301"]) assert.equal(cleanName(nothing), "", "no name one cannot see");
+  assert.equal(cleanName("Zoe" + "\u0316".repeat(20)), "Zoe" + "\u0316".repeat(3)); assert.equal(cleanName("e\u0301"), "\u00e9");
   assert.equal([...cleanName("a".repeat(80))].length, 24); assert.equal(cleanName("  a   b  "), "a b");
   assert.deepEqual(readLink(bare + "~%E0%A4%A"), {plan: story, to: ""}, "a broken name is left out");
   assert.equal(readLink("hello~Anna"), null); assert.equal(readLink("~Anna"), null);
