@@ -1141,6 +1141,27 @@ class ScannerBypassTests(unittest.TestCase):
         self.assertNotIn("<!--WALL-->", page)
         self.assertNotIn('href="#worlds"', page)
 
+    def test_a_link_to_any_page_shows_its_picture_and_words(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        out = Path(tmp.name) / "_site"
+        self.assertEqual(build_site.build(REPO, out), [])
+        names = [rel.split("/")[1] for rel in build_site.read_allowlist(REPO) if rel.endswith("/index.html")]
+        for name in ["home"] + names:
+            page = (out / ("" if name == "home" else name) / "index.html").read_text(encoding="utf-8")
+            tags = dict(re.findall(r'<meta (?:property|name)="((?:og|twitter):[a-z:_]+)" content="([^"]+)">', page))
+            self.assertEqual(tags["og:image"], f"{build_site.SITE_URL}share/{name}.jpg")
+            self.assertTrue(re.search(r"<title>([^<]+)</title>", page)[1].startswith(tags["og:title"]), name)
+            self.assertIn(f'<meta name="description" content="{tags["og:description"]}"', page.replace("'", "&#x27;"))
+            self.assertNotIn("og:url", tags)  # it would replace a link whose snowflake is after the #
+            picture = (out / "share" / f"{name}.jpg").read_bytes()
+            at = re.search(rb"\xff[\xc0\xc2]\x00\x11\x08(....)", picture, re.S)  # start of frame: height, then width
+            self.assertEqual((int.from_bytes(at[1][:2], "big"), int.from_bytes(at[1][2:], "big")), (630, 1200), name)
+            self.assertLess(len(picture), 300_000, name)  # some messengers drop a heavier one
+            if name != "home":  # apart from the tags, the published page is the page in the repository
+                source = (REPO / "js-demos" / name / "index.html").read_text(encoding="utf-8")
+                self.assertEqual(re.sub(r'\n<meta property="og:type".*?summary_large_image">', "", page, flags=re.S), source)
+
     def test_every_card_drawing_ships_and_is_started(self):
         script = (build_site.SITE / "field.js").read_text(encoding="utf-8")
         for section in json.loads((build_site.SITE / "demos.json").read_text(encoding="utf-8"))["sections"]:
