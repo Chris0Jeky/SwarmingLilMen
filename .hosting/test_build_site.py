@@ -1097,10 +1097,10 @@ class ScannerBypassTests(unittest.TestCase):
         self.assertEqual(errors, [])
         doors = page.split('<div class="doors">')[1].split("</div>")[0]
         self.assertEqual(re.findall(r'<a href="([^"]+)"><img src="([^"]+)".*?<strong>([^<]+)</strong> [^<]+[.]</span>', doors), [
+            ("snowflake/index.html", "doors/snowflake.webp", "Snowflake"),
             ("bait-ball/index.html", "doors/bait-ball.webp", "Bait ball"),
-            ("rose-window/index.html", "doors/rose-window.webp", "Rose window"),
-            ("night-roads/index.html", "doors/night-roads.webp", "Night roads")])  # the page says "one of these three"
-        for name in ("bait-ball", "rose-window", "night-roads"):  # whole WebP pictures of the size the page names
+            ("rose-window/index.html", "doors/rose-window.webp", "Rose window")])  # the page says "one of these three"
+        for name in ("snowflake", "bait-ball", "rose-window"):  # whole WebP pictures of the size the page names
             data = (build_site.SITE / "doors" / f"{name}.webp").read_bytes()
             self.assertEqual((data[:4], data[8:16], int.from_bytes(data[4:8], "little") + 8), (b"RIFF", b"WEBPVP8 ", len(data)))
             self.assertEqual((int.from_bytes(data[26:28], "little"), int.from_bytes(data[28:30], "little")), (760, 658))
@@ -1145,8 +1145,9 @@ class ScannerBypassTests(unittest.TestCase):
         script = (build_site.SITE / "field.js").read_text(encoding="utf-8")
         for section in json.loads((build_site.SITE / "demos.json").read_text(encoding="utf-8"))["sections"]:
             for demo in section["demos"]:
-                self.assertIn(f"kit/{demo['sim']}.js", build_site.SITE_ASSETS)
-                self.assertIn(f'import {{{demo["sim"]}}} from "./kit/{demo["sim"]}.js"', script)
+                file = build_site.DRAWINGS[demo["sim"]]
+                self.assertIn(file, build_site.SITE_ASSETS)
+                self.assertIn(f'import {{{demo["sim"]}}} from "./{file}"', script)
 
     def test_a_card_without_a_drawing_is_refused(self):
         real = build_site.SITE_ASSETS

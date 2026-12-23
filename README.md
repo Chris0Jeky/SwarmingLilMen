@@ -320,7 +320,13 @@ For quick prototyping, demonstrations, and learning, we provide standalone brows
 These studies are independent browser implementations. Native foundations cover boids,
 Vicsek, bounded ant foraging, the global/noiseless Firefly subset and periodic Gray–Scott fields;
 shared names do not imply matching controls or trajectories. Avalanche Lab, Ecogenesis, Particle
-Swarm Optimization, Crossing crowds and Phantom jam remain browser-only. See the [integration map](docs/SIMULATION_CATALOG.md).
+Swarm Optimization, Crossing crowds, Phantom jam and Snowflake remain browser-only. See the [integration map](docs/SIMULATION_CATALOG.md).
+
+### [Snowflake](js-demos/snowflake/)
+
+A snow crystal you grow with one finger: a gust makes ferns, still air makes plates. Its arms look alike because they
+share the weather, not because they know of each other. After Gravner and Griffeath (2008). A finished one can be sent as
+a link.
 
 ### [Fireflies](js-demos/fireflies/)
 
@@ -447,6 +453,7 @@ SwarmingLilMen/
 │   ├── turing-morphogenesis/ # Independent Gray–Scott demo; periodic native subset available
 │   ├── living-skin/       # A fish with a live Turing pattern for a skin (browser-only)
 │   ├── rose-window/       # The sandpile rule as stained glass (browser-only)
+│   ├── snowflake/         # Snow crystals shaped by your weather (browser-only)
 │   ├── avalanche-lab/     # Integer sandpiles (browser-only)
 │   ├── ecogenesis/        # Synthetic ecology (browser-only)
 │   ├── crossing-crowds/   # Two crowds forming lanes (browser-only)

@@ -18,6 +18,7 @@ import {jam} from "./kit/jam.js";
 import {shoal} from "./kit/shoal.js";
 import {snow} from "./kit/shoal.js";
 import {roads} from "./kit/roads.js";
+import {flake} from "./flake.js";
 
 // A few browsers have no OffscreenCanvas. The drawings use it only as a canvas nobody sees.
 globalThis.OffscreenCanvas ??= function (width, height) { return Object.assign(document.createElement("canvas"), {width, height}); };
@@ -36,7 +37,7 @@ for (const canvas of document.querySelectorAll("canvas[data-back]")) back[canvas
 const beside = matchMedia("(min-width: 70rem)").matches;   // the crowd stands beside the words, or above them
 forms($("told"), {count: small ? 9000 : 15000, centre: beside ? [.7, .5] : [.5, .34], size: beside ? .4 : small ? .44 : .3, hold: 10});
 
-const draw = {flock: canvas => flock(canvas, {count: small ? 360 : 640, seed: "card", tall: 46, roost: [.5, .55], roam: .1, watch: true}), order, ants, search, fireflies, sandpile, reaction, lanes, jam, shoal: canvas => shoal(canvas, {count: small ? 900 : 1700}), roads};
+const draw = {flock: canvas => flock(canvas, {count: small ? 360 : 640, seed: "card", tall: 46, roost: [.5, .55], roam: .1, watch: true}), order, ants, search, fireflies, sandpile, reaction, flake, lanes, jam, shoal: canvas => shoal(canvas, {count: small ? 900 : 1700}), roads};
 for (const canvas of document.querySelectorAll("canvas[data-sim]")) draw[canvas.dataset.sim]?.(canvas);
 
 const button = $("motion");

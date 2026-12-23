@@ -51,14 +51,16 @@ test("water is neither made nor lost while nothing comes in from outside", () =>
   assert.ok(Math.abs(all() - before) / before < .002, `${before} became ${all()}`);
 });
 
-test("a warm finger takes one arm and the other five grow on as before", () => {
+test("a warm finger takes one arm, the far three never change and the two beside it hardly do", () => {
   const A = createCrystal(110), B = createCrystal(110); run(A, 500, false); run(A, 150, true); run(B, 500, false); run(B, 150, true);
   const R = A.reach(); for (let k = HEART + 6; k < R + 4; k += 5) A.melt(k, 0);
   run(A, 150, false); run(B, 150, false);
-  const arm = (C, turn) => { let n = 0; for (let k = HEART + 1; k < C.half - 3; k++) { let p = [k, 0]; for (let i = 0; i < turn; i++) p = turned(p); if (C.ice[C.at(p[0], p[1])]) n++; } return n; };
-  assert.ok(arm(A, 0) < arm(B, 0) * .8, `melted arm ${arm(A, 0)} of ${arm(B, 0)}`);
-  for (const turn of [2, 3, 4]) assert.ok(Math.abs(arm(A, turn) - arm(B, turn)) <= 2, `arm ${turn}: ${arm(A, turn)} and ${arm(B, turn)}`);
-  assert.equal(A.ice[A.at(0, 0)] > 0, true);
+  const arms = C => { const out = [0, 1, 2, 3, 4, 5].map(() => new Set()); for (const [q, r] of cells(C)) out[(Math.round(Math.atan2(r * Math.sqrt(3) / 2, q + r / 2) / (Math.PI / 3)) + 6) % 6].add(`${q},${r}`); return out; };
+  const a = arms(A), b = arms(B);
+  assert.ok(a[0].size < b[0].size * .6, `melted arm ${a[0].size} of ${b[0].size}`);
+  for (const k of [2, 3, 4]) assert.deepEqual(a[k], b[k]);
+  for (const k of [1, 5]) assert.ok(a[k].size >= b[k].size && a[k].size < b[k].size * 1.08, `arm ${k}: ${a[k].size} and ${b[k].size}`);
+  assert.ok(A.ice[A.at(0, 0)] > 0);
 });
 
 test("a story survives the trip through a link", () => {

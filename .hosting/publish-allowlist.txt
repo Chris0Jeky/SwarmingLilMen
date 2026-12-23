@@ -14,6 +14,7 @@ js-demos/night-roads/index.html
 js-demos/phantom-jam/index.html
 js-demos/particle-swarm-optimization/index.html
 js-demos/self-propelled-particles/index.html
+js-demos/snowflake/index.html
 js-demos/turing-morphogenesis/index.html
 js-demos/rose-window/index.html
 js-demos/living-skin/index.html

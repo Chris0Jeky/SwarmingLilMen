@@ -99,7 +99,7 @@ dialog .pill { margin-top: .4rem; width: 100% }
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
   <p>The ice sits on a honeycomb of about 200,000 cells. Each cell looks only at its six neighbours. Damp air spreads from cell to cell. Where it touches ice, some of it freezes on. A cell in a hollow freezes sooner than one on a flat edge. That is all.</p>
-  <p>A tip reaches further into damp air than the ice beside it, so it grows faster and becomes an arm. No arm knows what the others do. They look alike because they went through the same weather at the same moment. The warm finger shows it: melt one arm and the other five carry on as if nothing had happened.</p>
+  <p>A tip reaches further into damp air than the ice beside it, so it grows faster and becomes an arm. No arm knows what the others do. They look alike because they went through the same weather at the same moment. The warm finger shows it: melt one arm and the other five carry on. Only the two beside it widen a little, into the gap.</p>
   <h3>What is simplified</h3>
   <p>Real crystals change from plates to ferns with the temperature and the dampness of the air they fall through. Here a gust makes it easier for ice to take hold on an edge and thins the air a little. The two settings were chosen by eye, not measured in a cloud. The crystal is flat, and growing one takes under a minute. A real one takes perhaps half an hour.</p>
   <p>A snowflake you send is a list of your gusts inside the link. The page that opens it grows it again. Nothing is stored anywhere.</p>
@@ -214,9 +214,9 @@ void main() {
 /** The honeycomb as a smooth picture, just large enough for the crystal. Red is ice, green its thickness, blue the damp air, alpha the share grown in a gust. Thickness and air are scaled down, so eight bits can hold them too. */
 const SHAPE = `#version 300 es
 precision highp float; precision highp int; precision highp usampler2D;
-uniform usampler2D cells; uniform float window, side, damp; out vec4 o;
+uniform usampler2D cells; uniform float span, side, damp; out vec4 o;
 void main() {
-  vec2 u = (gl_FragCoord.xy / side * 2. - 1.) * window, q = vec2(u.x - u.y * .57735, u.y * 1.1547); ivec2 c = ivec2(floor(q + .5)); vec4 all = vec4(0.); float w = 0.;
+  vec2 u = (gl_FragCoord.xy / side * 2. - 1.) * span, q = vec2(u.x - u.y * .57735, u.y * 1.1547); ivec2 c = ivec2(floor(q + .5)); vec4 all = vec4(0.); float w = 0.;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     ivec2 p = c + ivec2(i, j); vec2 d = vec2(p) - q; float k = exp(-1.9 * (d.x * d.x + d.x * d.y + d.y * d.y)); vec4 s = uintBitsToFloat(texelFetch(cells, clamp(p + ${GRID / 2}, 0, ${GRID - 1}), 0)); float ice = min(s.x, 1.);
     all += k * vec4(ice, ice * min(s.z, 3.) / 3., s.w / damp * .8, max(s.x - 1., 0.)); w += k;
@@ -246,7 +246,7 @@ precision highp float; uniform sampler2D shape; uniform float faint; in vec2 at;
 void main() { vec2 s = textureLod(shape, at * .5 + .5, 2.2).rg; float a = smoothstep(.1, .9, s.r) * faint; o = vec4(vec3(.55, .76, 1.) * (.55 + s.g) * a, a * .6); }`;
 /** Clear ice bends what is behind it. Its ridges catch a cold light from above and a warm one from below. */
 const CLEAR = `#version 300 es
-precision highp float; uniform sampler2D shape, back; uniform highp vec2 size; uniform highp vec3 pose; uniform vec3 wind; uniform vec4 light; uniform float window, gust, tell, time; in vec2 at; in vec2 on; out vec4 o;
+precision highp float; uniform sampler2D shape, back; uniform highp vec2 size; uniform highp vec3 pose; uniform vec3 wind; uniform vec4 light; uniform float span, gust, tell, time; in vec2 at; in vec2 on; out vec4 o;
 float high(vec2 u, float lod) { vec4 t = textureLod(shape, u, lod); return smoothstep(.12, .88, t.r) * 1.1 + t.g * 2.25 + t.a * .42; }
 vec2 slope(vec2 u, float lod, float e) { return vec2(high(u + vec2(e, 0.), lod) - high(u - vec2(e, 0.), lod), high(u + vec2(0., e), lod) - high(u - vec2(0., e), lod)) / (e * 4. * window); }
 void main() {
@@ -326,13 +326,13 @@ function createRenderer(target) {
     keep() { const L = layer(256, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, true); gl.disable(gl.BLEND); gl.viewport(0, 0, 256, 256); gl.useProgram(copy.p); bind(0, shape.tex); gl.uniform1f(copy.u("side"), 256); gl.drawArrays(gl.TRIANGLES, 0, 3); bind(0, L.tex); gl.generateMipmap(gl.TEXTURE_2D); ghosts.push(L); if (ghosts.length > 5) { const g = ghosts.shift(); gl.deleteTexture(g.tex); gl.deleteFramebuffer(g.fb); } },
     resize(w, h, dpr) { target.width = Math.max(2, Math.round(w * dpr)); target.height = Math.max(2, Math.round(h * dpr)); },
     draw(v) {
-      const w = target.width, h = target.height, key = `${S.steps} ${v.window.toFixed(2)}`;
-      if (key !== shaped) { shaped = key; gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, shape.fb); gl.viewport(0, 0, 1024, 1024); gl.useProgram(shaper.p); bind(0, now.tex); gl.uniform1f(shaper.u("window"), v.window); gl.uniform1f(shaper.u("side"), 1024); gl.uniform1f(shaper.u("damp"), last); gl.drawArrays(gl.TRIANGLES, 0, 3); bind(0, shape.tex); gl.generateMipmap(gl.TEXTURE_2D); }
+      const w = target.width, h = target.height, key = `${S.steps} ${v.span.toFixed(2)}`;
+      if (key !== shaped) { shaped = key; gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, shape.fb); gl.viewport(0, 0, 1024, 1024); gl.useProgram(shaper.p); bind(0, now.tex); gl.uniform1f(shaper.u("span"), v.span); gl.uniform1f(shaper.u("side"), 1024); gl.uniform1f(shaper.u("damp"), last); gl.drawArrays(gl.TRIANGLES, 0, 3); bind(0, shape.tex); gl.generateMipmap(gl.TEXTURE_2D); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.useProgram(night.p); bind(0, back); gl.uniform2f(night.u("size"), w, h); gl.uniform3f(night.u("wind"), v.wind[0], v.wind[1], v.sway); gl.uniform1f(night.u("gust"), v.blow); gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(ghost.p); gl.uniform2f(ghost.u("size"), w, h);
       ghosts.forEach((g, i) => { const k = i * 2.4 + 1, side = Math.min(w, h) * (.16 + .05 * (i % 3)), y = ((v.time * (.018 + .004 * i) + k * .37) % 1.4 - .2) * h, turn = v.time * .06 * (i % 2 ? 1 : -1) + k; bind(0, g.tex); gl.uniform1f(ghost.u("faint"), .34); gl.uniform2f(ghost.u("mid"), w * (.5 + .42 * Math.sin(k * 2.1) + .02 * Math.sin(v.time * .3 + k)), y); gl.uniform3f(ghost.u("pose"), side, Math.cos(turn), Math.sin(turn)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
-      gl.useProgram(clear.p); bind(1, back); bind(0, shape.tex); gl.uniform1i(clear.u("shape"), 0); gl.uniform1i(clear.u("back"), 1); gl.uniform2f(clear.u("size"), w, h); gl.uniform2f(clear.u("mid"), v.x * S.dpr, h - v.y * S.dpr); gl.uniform3f(clear.u("pose"), v.window * v.scale * S.dpr, Math.cos(v.turn), Math.sin(v.turn));
-      gl.uniform3f(clear.u("wind"), v.wind[0], v.wind[1], v.sway); gl.uniform4f(clear.u("light"), v.light[0], v.light[1], v.light[2], v.light[3]); gl.uniform1f(clear.u("window"), v.window); gl.uniform1f(clear.u("gust"), v.blow); gl.uniform1f(clear.u("tell"), v.tell); gl.uniform1f(clear.u("time"), v.time); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
+      gl.useProgram(clear.p); bind(1, back); bind(0, shape.tex); gl.uniform1i(clear.u("shape"), 0); gl.uniform1i(clear.u("back"), 1); gl.uniform2f(clear.u("size"), w, h); gl.uniform2f(clear.u("mid"), v.x * S.dpr, h - v.y * S.dpr); gl.uniform3f(clear.u("pose"), v.span * v.scale * S.dpr, Math.cos(v.turn), Math.sin(v.turn));
+      gl.uniform3f(clear.u("wind"), v.wind[0], v.wind[1], v.sway); gl.uniform4f(clear.u("light"), v.light[0], v.light[1], v.light[2], v.light[3]); gl.uniform1f(clear.u("span"), v.span); gl.uniform1f(clear.u("gust"), v.blow); gl.uniform1f(clear.u("tell"), v.tell); gl.uniform1f(clear.u("time"), v.time); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
     }
   };
 }
@@ -342,8 +342,8 @@ let R = null; const drawable = () => { try { R = params.get("webgl") === "0" ? n
 /** Where the crystal is, how large, and how the light falls on it. */
 function view() {
   const tall = S.cssH > S.cssW * .9, low = S.cssH < 520, x = tall ? S.cssW * .5 : S.cssW * (low ? .68 : .64), free = S.cssH - 362, y = tall ? 112 + free * .5 : S.cssH * .5, room = tall ? Math.min(S.cssW * .47, free * .5) : Math.min(S.cssH * .43, S.cssW * .33);
-  const window = clamp(S.near * 1.3 + 8, 30, 250), t = reduced ? 0 : S.clock, sway = Math.sin(t * .33) * .55 + Math.sin(t * .21 + 1) * .3;
-  return {x, y, scale: room / S.near, window, turn: .16 + sway * .10, wind: S.wind, sway: Math.sin(t * .13) * .012, blow: S.blow, tell: S.tell, time: t, light: [-.55 + sway * .55, .62 + Math.cos(t * .27) * .18, .62 - sway * .4, -.55]};
+  const span = clamp(S.near * 1.3 + 8, 30, 250), t = reduced ? 0 : S.clock, sway = Math.sin(t * .33) * .55 + Math.sin(t * .21 + 1) * .3;
+  return {x, y, scale: room / S.near, span, turn: .16 + sway * .10, wind: S.wind, sway: Math.sin(t * .13) * .012, blow: S.blow, tell: S.tell, time: t, light: [-.55 + sway * .55, .62 + Math.cos(t * .27) * .18, .62 - sway * .4, -.55]};
 }
 const draw = () => { if (R && !S.lost) { S.view = view(); R.draw(S.view); } };
 let raf = 0, last = 0, acc = 0, ema = 16.7, floor = 16.7, slow = 0, fast = 0, holdUp = 0, due = 0;
@@ -380,7 +380,7 @@ function frame(now) {
 function grow(dt) {
   const quick = S.steps < S.rush; acc += dt * PACE * (S.plan ? 7 : quick ? 6 : 1); let n = Math.min(Math.floor(acc), S.plan || quick ? 26 : 8); acc = Math.min(acc - n, 1);
   while (n > 0 && stepOnce()) n--;
-  if (S.done) return; const r = R.answer(); if (r >= 0) { S.reach = Math.max(r, S.reach); if (r >= FULL_SIZE && !S.plan) { finish(); return; } } if (S.frames % 6 === 0) R.ask(); notice();
+  if (S.done) return; const r = R.answer(); if (r >= 0) { S.reach = Math.max(r, S.reach); if (r >= (S.plan ? FULL_SIZE + 30 : FULL_SIZE)) { finish(); return; } } if (S.frames % 6 === 0) R.ask(); notice();
 }
 function play() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
 function stop() { cancelAnimationFrame(raf); raf = 0; }
@@ -429,7 +429,7 @@ gustBtn.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button > 0 
 /** A click without a finger or a mouse, from a key or a switch: one press starts the gust, the next ends it. */
 gustBtn.addEventListener("click", e => { if (S.done) { if (S.plan) begin(); else send(); return; } if (e.detail === 0 && !S.plan && !stuck()) { setGust(!S.gust); say(S.gust ? "A gust. Press again to end it." : "Still air."); } });
 function setWarm(on) { S.warm = on; warmBtn.setAttribute("aria-pressed", String(on)); if (!on) { S.key.on = false; S.finger = null; cursor.hidden = true; } }
-warmBtn.addEventListener("click", () => { if (S.done || S.plan || S.lost) return; letGo(); setWarm(!S.warm); if (S.warm) { setHint("Rub out one arm.", "The other five never notice."); say("Warm finger. Rub out one arm. The other five never notice. With the keyboard, arrow keys move it and Enter melts."); } else setHint("Hold anywhere. Let go.", "", 4000); });
+warmBtn.addEventListener("click", () => { if (S.done || S.plan || S.lost) return; letGo(); setWarm(!S.warm); if (S.warm) { setHint("Rub out one arm.", "The others grow on without it."); say("Warm finger. Rub out one arm. The others grow on without it. With the keyboard, arrow keys move it and Enter melts."); } else setHint("Hold anywhere. Let go.", "", 4000); });
 nextBtn.addEventListener("click", () => begin(S.plan)); $("again").addEventListener("click", () => { if (S.lost) return; begin(); say("A new snowflake."); });
 const WAYS = {arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1]};
 function warmKey(k, far1, again) {
@@ -493,7 +493,7 @@ canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); letGo(); 
 canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); regrow(); resize(); setHint("Here it is again.", "", 5000); say("The picture is back."); if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to grow a new snowflake.</p></div>"; onShow(false); } });
 const received = () => { const text = location.hash.slice(1); return text ? readStory(text) : null; };
 window.addEventListener("hashchange", () => { const plan = received(); if (plan && R && !S.lost) { if (sendBox.open) sendBox.close(); if (S.paused) setPaused(false); begin(plan); } });
-function setUp() { resize(); const plan = received(); if (reduced) setPaused(true); begin(plan); draw(); new ResizeObserver(resize).observe(canvas); }
+function setUp() { resize(); const plan = received(), broken = !plan && location.hash.length > 1; if (reduced) setPaused(true); begin(plan); if (broken) { setHint("That link is not whole.", S.paused ? PRESS : "Grow one of your own. Hold anywhere, let go."); say("That link is not a whole snowflake. Grow one of your own."); } draw(); new ResizeObserver(resize).observe(canvas); }
 function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); window.snowflake = {S, R: () => R, begin, setGust, createCrystal, readStory, writeStory}; }
 /** Making the programs takes a second or two in some browsers. Where the browser can say when they are ready, start them all, leave the page alive, and go on then. */
 function whenMade(wanted, go) {
