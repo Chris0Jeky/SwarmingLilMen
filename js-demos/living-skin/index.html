@@ -814,7 +814,7 @@ const ease = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-rate * 
 const S = {
   skin: null, paused: reducedQuery.matches, time: 3, cssW: 1, cssH: 1, dpr: 1, quality: 0, unit: 300, homeX: 0, homeY: 0, shown: YOUNG,
   lean: {x: 0, y: 0, turn: 0}, shiver: 0, mouth: 0, gaze: {x: -.4, y: -.1}, finger: null, look: null, keys: null, boost: 0,
-  meal: null, flakes: [], bubbles: [], counting: null, rubbed: 0, healAt: 0, hintStep: 0, dirty: true, lost: false, sound: false, fed: false
+  meal: null, flakes: [], bubbles: [], counting: null, known: null, rubbed: 0, healAt: -1e9, hintStep: 0, dirty: true, lost: false, sound: false, fed: false
 };
 let R = params.get("webgl") === "0" ? null : createRenderer(canvas);
 const rand = seeded("looks");
@@ -938,11 +938,15 @@ function tally() {
   if (s.kind === 3) return s.patches(-1, .06).length;
   return 0;
 }
+/** Is the skin whole again after the last rub, and not in the middle of a change? Only then is a count worth saying. */
+const whole = () => S.skin.settled() && S.skin.age - S.healAt > RATE * 10;
 function feed() {
   if (!S.skin || S.meal) return;
   S.fed = true; feedBtn.classList.remove("nudge");
   const grown = S.skin.target >= 1;
-  const before = S.skin.settled() || !S.counting ? tally() : S.counting.before;
+  if (S.paused && !whole()) S.skin.step(RATE * 11);      // let it heal first, so the count before the meal is of a whole skin
+  const before = whole() ? tally() : S.known && S.known.kind === S.skin.kind ? S.known.n : 0;
+  S.known = null;
   if (S.paused) {                                      // nothing may move: show the fish after the meal
     if (!S.skin.feed()) { tell("Full grown.", "Start again to see it young."); return; }
     while (S.skin.growing()) S.skin.step(200);
@@ -1027,13 +1031,14 @@ function update(dt) {
   const s = S.skin;
   S.time += dt;
   // the chemistry: faster while the fish is growing or changing, so the wait is short
-  const fast = s.growing() || S.time < S.boost || (S.counting && !s.settled()) || s.front < 2;
+  const fast = s.growing() || S.time < S.boost || (S.counting && !whole()) || s.front < 2;
   S.acc = (S.acc || 0) + dt * RATE * (fast ? 2.4 : 1);
   const steps = Math.min(Math.floor(S.acc), S.quality > 2 ? 4 : 9); S.acc = Math.min(S.acc - steps, 3);
   if (steps > 0) { s.step(steps); S.dirty = true; }
   S.shown = ease(S.shown, s.size, 2.2, dt);
-  if (S.counting && s.settled()) report();
-  if (S.hintStep === 1 && !S.finger && s.age - S.healAt > RATE * 7 && !S.meal && !S.counting && !S.fed) { S.hintStep = 2; setHint("Never quite the same.", "Now feed it, and watch it grow."); nudge(feedBtn); }
+  if (S.counting && whole()) report();
+  else if (!S.counting && !S.meal && s.age % 90 < steps && whole()) S.known = {kind: s.kind, n: tally()};      // remembered for the next meal
+  if (S.hintStep === 1 && !S.finger && s.age - S.healAt > RATE * 7 && S.healAt > 0 && !S.meal && !S.counting && !S.fed) { S.hintStep = 2; setHint("Never quite the same.", "Now feed it, and watch it grow."); nudge(feedBtn); }
 
   // the mouth, the food, and the fish going after it
   const u = S.unit * S.shown; let wantX = 0, wantY = 0, wantTurn = 0, mouth = 0, gazeAt = null;
@@ -1138,7 +1143,7 @@ function setPaused(p) {
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
 $("again").addEventListener("click", () => {
   if (!S.skin) return;
-  S.skin.restart(); S.shown = S.skin.size; S.flakes.length = 0; S.bubbles.length = 0; S.meal = null; S.counting = null; S.fed = false; S.hintStep = 0; S.dirty = true;
+  S.skin.restart(); S.healAt = -1e9; S.known = null; S.shown = S.skin.size; S.flakes.length = 0; S.bubbles.length = 0; S.meal = null; S.counting = null; S.fed = false; S.hintStep = 0; S.dirty = true;
   S.lean.x = S.lean.y = S.lean.turn = 0; feedBtn.classList.remove("nudge");
   setHint("Rub its stripes off.", S.paused ? "Press Play to see it swim." : ""); say("Started again with a young fish."); wake();
 });
