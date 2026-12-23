@@ -1304,15 +1304,15 @@ const sound = (() => {
     hum.delay = ctx.createDelay(1); hum.delay.delayTime.value = .34; const fb = ctx.createGain(); fb.gain.value = .35; hum.delay.connect(fb); fb.connect(hum.delay); hum.delay.connect(master);
   }
   // a silent page lets the sound hardware sleep
-  const rest = () => setTimeout(() => { if (ctx && (!enabled || S.paused)) ctx.suspend(); }, 900);
+  const hush = () => setTimeout(() => { if (ctx && (!enabled || S.paused)) ctx.suspend(); }, 900);
   const api = {
     enable(on) {
       enabled = on;
       if (on) { if (!ctx) build(); if (S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .55, ctx.currentTime, .25); api.hum(S.biggest, S.world.towns.length); }
-      else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); rest(); }
+      else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); hush(); }
     },
     suspend() { if (ctx && enabled) ctx.suspend(); }, resume() { if (ctx && enabled && !S.paused) ctx.resume(); },
-    pause(p) { if (!ctx || !enabled) return; master.gain.setTargetAtTime(p ? 0 : .55, ctx.currentTime, .2); if (p) rest(); else ctx.resume(); },
+    pause(p) { if (!ctx || !enabled) return; master.gain.setTargetAtTime(p ? 0 : .55, ctx.currentTime, .2); if (p) hush(); else ctx.resume(); },
     hum(joined, towns) {
       if (!ctx || !enabled) return;
       const t = ctx.currentTime, k = Math.min(1, joined / 8), mould = slime;
@@ -1349,7 +1349,7 @@ function boot() {
   window.nightRoads = {S, sim: () => S.sim};
 }
 /** Let the words appear before the heavy work starts. */
-const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400); };
 soon(boot);
 </script>
 </body>

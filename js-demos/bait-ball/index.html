@@ -304,7 +304,7 @@ const LEVEL = .9, NOISE = .35, FEAR = 5, FLEE = 3.2, CATCHING = .5, CALM = .16, 
 
 // ---- The picture -------------------------------------------------------------------------------
 /** Let the words appear before the heavy work starts. */
-const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400); };
 soon(() => {
 const $ = id => document.getElementById(id), {sin, cos, PI, hypot, min, max, abs, exp} = Math;
 const canvas = $("sea"), gl = canvas.getContext("webgl2", {antialias: false, alpha: false, depth: false, powerPreference: "high-performance"});
@@ -872,7 +872,7 @@ function before() {
     if (past >= 420) swim(STEP);
     shoal.step();
   }
-  if (past < 510) { setTimeout(before); return; }
+  if (past < 510) { setTimeout(() => before(), 0); return; }
   ready = true; aim(60); aim(60); draw(0); canvas.style.opacity = ""; pause(paused);
 }
 $("keys").hidden = false; canvas.style.opacity = "0"; resize(); before();

@@ -908,7 +908,7 @@ function freshColony() {
   const some = () => {
     if (mine !== nursery) return;                                // started again meanwhile
     let done = false; for (const until = performance.now() + 24; !done && performance.now() < until;) done = work.next().done;
-    if (done) { wantAnts = want; colony = young; moveIn(lay); canvas.style.opacity = ""; } else setTimeout(some);
+    if (done) { wantAnts = want; colony = young; moveIn(lay); canvas.style.opacity = ""; } else setTimeout(() => some(), 0);
   };
   some();
 }
@@ -1294,7 +1294,7 @@ new ResizeObserver(() => fit(false)).observe(document.documentElement);
 window.addEventListener("resize", () => fit(false));
 
 /** Let the words appear before the heavy work starts. */
-const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400); };
 soon(() => {
   prepare(); if (!progs) return;
   W = window.innerWidth; H = window.innerHeight; ratio = Math.min(2, window.devicePixelRatio || 1);

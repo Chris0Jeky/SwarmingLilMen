@@ -1,4 +1,4 @@
-// One clock for every drawing on a page. A plate draws only while it is on screen, the tab is
+// One clock for every drawing on a page. A plate moves only while it is on screen, the tab is
 // visible and motion is allowed. Otherwise it keeps one finished frame. Nothing depends on it:
 // a page without this file still has its words, layout and controls.
 //
@@ -24,19 +24,22 @@ export function setMotion(on) { wanted = on; settle(); }
     env = {w, h, t, dt, x, y, hand, wind, pigment, moving}. hand = {x, y, vx, vy, k}: the pointer over this
     canvas, in its pixels and pixels a second, with k from 0 (nobody) to 1. It is felt through anything that
     lies on top. wind is how fast the page is being scrolled, from -1 to 1. `pose` offsets the plate's own time,
-    so its first and still frame can be a good one. */
-export function plate(canvas, draw, {pose = 0, density = 2, limit = 2.6e6} = {}) {
+    so its first and still frame can be a good one. `every` is the shortest time between two pictures, in seconds, for a drawing that
+    moves slowly. */
+export function plate(canvas, draw, {pose = 0, density = 2, limit = 2.6e6, every = 0} = {}) {
   // A second drawing on the same canvas replaces the first. Unobserving makes both observers report again.
   sight.unobserve(canvas);
+  screen.unobserve(canvas);
   size.unobserve(canvas);
-  const p = {canvas, draw, pose, density, limit, seen: false, pigment: null, held: false, hand: {x: 0, y: 0, vx: 0, vy: 0, k: 0}};
+  const p = {canvas, draw, pose, density, limit, every, owed: 0, seen: false, shown: false, pigment: null, held: false, hand: {x: 0, y: 0, vx: 0, vy: 0, k: 0}};
   plates.set(canvas, p);
   sight.observe(canvas);
+  screen.observe(canvas);
   size.observe(canvas);
   if (!idle) { idle = true; rest(early); }
   return {
     redraw() { if (plates.get(canvas) === p) render(p, 0); },
-    stop() { if (plates.get(canvas) !== p) return; plates.delete(canvas); sight.unobserve(canvas); size.unobserve(canvas); }
+    stop() { if (plates.get(canvas) !== p) return; plates.delete(canvas); sight.unobserve(canvas); screen.unobserve(canvas); size.unobserve(canvas); }
   };
 }
 
@@ -59,6 +62,15 @@ const sight = new IntersectionObserver(entries => {
   }
   wake();
 }, {rootMargin: "240px"});
+// A drawing gets its first frame a little before it comes into view, and moves only while some of it is really on screen.
+const screen = new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) {
+    const p = plates.get(target); if (!p) continue;
+    p.shown = isIntersecting; p.owed = 0;
+    if (isIntersecting && !p.opened) render(p, 0);
+  }
+  wake();
+});
 const size = new ResizeObserver(entries => {
   for (const {target} of entries) { const p = plates.get(target); if (p?.seen) render(p, 0); }
 });
@@ -92,8 +104,19 @@ function feel(p, w, h, dt) {
   hand.k += ((on ? 1 : 0) - hand.k) * (1 - Math.exp((on ? -6 : -1.8) * dt));
 }
 
+// When pictures take too long, the drawings take turns: every second or third picture each, with the time in between made up.
+let turns = 1, turn = 0, pace = 16.7, hold = 0, due = 0;
+function watch(ms) {
+  if (ms > 400) return;                       // the page was away
+  pace += (Math.min(ms, 120) - pace) * .1; hold -= ms;
+  if (hold > 0) return;
+  if (pace > 25 && turns < 3) { turns++; hold = 900; } else if (pace < 18.5 && turns > 1) { turns--; hold = 5000; }
+}
 function tick(now) {
   frame = 0;
+  if (now < due - 3) { wake(); return; }      // sixty pictures a second at most on any screen
+  due = Math.max(due + 1000 / 60, now + 8);
+  if (before !== undefined) watch(now - before);
   const dt = before === undefined ? 0 : Math.min(.06, (now - before) / 1000);
   before = now;
   if (moving()) {
@@ -103,12 +126,18 @@ function tick(now) {
     pointer.y += (pointer.aimY - pointer.y) * ease;
     wind += (Math.max(-1, Math.min(1, gust / Math.max(dt, .008) / 2400)) - wind) * (1 - Math.exp(-5 * dt)); gust = 0;
   }
-  for (const p of plates.values()) if (p.seen) render(p, moving() ? dt : 0);
+  let k = turn++;
+  for (const p of plates.values()) {
+    if (!p.shown) continue;
+    p.owed = Math.min(.06, p.owed + dt);
+    if (moving() && (k++ % turns || p.owed < p.every - .004)) continue;
+    render(p, moving() ? p.owed : 0); p.owed = 0;
+  }
   if (relight && now > relight) { relight = 0; for (const p of plates.values()) p.pigment = null; }
   wake();
 }
 function wake() {
-  const busy = relight || moving() && [...plates.values()].some(p => p.seen);
+  const busy = relight || moving() && [...plates.values()].some(p => p.shown);
   if (!frame && busy && !document.hidden) frame = requestAnimationFrame(tick);
 }
 function settle() {

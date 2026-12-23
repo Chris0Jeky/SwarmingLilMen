@@ -571,10 +571,10 @@ const sound = (() => {
     for (const f of [73.4, 110, 146.8, 220, 277.2]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.value = 0; o.connect(g); g.connect(master); o.start(); chord.push(g); }
   }
   // a silent page lets the sound hardware sleep
-  const rest = () => setTimeout(() => { if (ctx && (!on || S.paused)) ctx.suspend(); }, 900);
+  const hush = () => setTimeout(() => { if (ctx && (!on || S.paused)) ctx.suspend(); }, 900);
   return {
-    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .6, ctx.currentTime, .3); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); rest(); } },
-    suspend() { if (ctx && on) ctx.suspend(); }, resume() { if (ctx && on && !S.paused) ctx.resume(); }, pause(p) { if (!ctx || !on) return; master.gain.setTargetAtTime(p ? 0 : .6, ctx.currentTime, .2); if (p) rest(); else ctx.resume(); },
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .6, ctx.currentTime, .3); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); hush(); } },
+    suspend() { if (ctx && on) ctx.suspend(); }, resume() { if (ctx && on && !S.paused) ctx.resume(); }, pause(p) { if (!ctx || !on) return; master.gain.setTargetAtTime(p ? 0 : .6, ctx.currentTime, .2); if (p) hush(); else ctx.resume(); },
     follow() { if (!ctx || !on || S.frames % 12) return; const t = ctx.currentTime, near = S.rideMix, tight = clamp(S.flock.order, 0, 1); wings.gain.setTargetAtTime(.05 + near * .16, t, .4); band.frequency.setTargetAtTime(520 + 500 * near + 260 * (1 - tight), t, .5); chord.forEach((g, i) => g.gain.setTargetAtTime(.030 * clamp(tight * 6 - i, 0, 1), t, .8)); },
     clap() { if (!ctx || !on || S.paused) return; const t = ctx.currentTime; burst.gain.cancelScheduledValues(t); burst.gain.setTargetAtTime(.5, t, .09); burst.gain.setTargetAtTime(0, t + .5, .7); },
     rule(back) { if (!ctx || !on || S.paused) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = back ? 440 : 293.7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.3); }
@@ -591,7 +591,7 @@ function boot() {
   resize(); if (reduced) setPaused(true); begin(); new ResizeObserver(resize).observe(canvas); start();
 }
 /** Let the words appear before the heavy work starts. */
-const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400); };
 soon(boot);
 </script>
 </body>

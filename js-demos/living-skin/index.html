@@ -1202,11 +1202,11 @@ const sound = (() => {
   }
   const on = () => ctx && enabled && !S.paused && !S.lost;
   // a silent page lets the sound hardware sleep
-  const rest = () => setTimeout(() => { if (!on()) ctx.suspend(); }, 900);
+  const hush = () => setTimeout(() => { if (!on()) ctx.suspend(); }, 900);
   return {
-    enable(v) { enabled = v; if (v) { if (!ctx) build(); if (S.paused) { ctx.suspend(); return; } ctx.resume(); master.gain.setTargetAtTime(.6, ctx.currentTime, .2); blip(280, 620, .18, .12); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .1); rest(); } },
+    enable(v) { enabled = v; if (v) { if (!ctx) build(); if (S.paused) { ctx.suspend(); return; } ctx.resume(); master.gain.setTargetAtTime(.6, ctx.currentTime, .2); blip(280, 620, .18, .12); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .1); hush(); } },
     suspend() { if (ctx) ctx.suspend(); }, resume() { if (on()) ctx.resume(); },
-    pause(p) { if (!ctx || !enabled) return; master.gain.setTargetAtTime(p ? 0 : .6, ctx.currentTime, .2); if (p) rest(); else ctx.resume(); },
+    pause(p) { if (!ctx || !enabled) return; master.gain.setTargetAtTime(p ? 0 : .6, ctx.currentTime, .2); if (p) hush(); else ctx.resume(); },
     rub(speed) {
       if (!on()) return; const t = ctx.currentTime;
       rasp.gain.cancelScheduledValues(t); rasp.gain.setTargetAtTime(.05 + speed * .2, t, .02); rasp.gain.setTargetAtTime(0, t + .09, .07);
@@ -1232,7 +1232,7 @@ function boot() {
   window.livingSkin = {S, R, draw, feed, another};
 }
 /** Let the words appear before the heavy work starts. */
-const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400); };
 soon(boot);
 </script>
 </body>
