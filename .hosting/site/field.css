@@ -151,8 +151,9 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
   }
   .doors { margin-block-end: 20rem }
 }
+@media (max-width: 64rem) { .aside { display: none } }   /* there it would run into the question */
 @media (max-width: 40rem) {
-  .doors { grid-template-columns: 1fr; gap: .75rem; & a { block-size: 8.6rem } & span { padding: 2.2rem 1rem .75rem } & img { object-position: 50% 38% } }
+  .doors { grid-template-columns: 1fr; gap: .75rem; & a { block-size: 8.6rem } & span { padding: 2.2rem 1rem .75rem } & img { object-position: 50% 38% } & a:first-child img { object-position: 50% 9% } }
 }
 @media (max-width: 26rem) { .dusk nav { gap: 0 .85rem } .brand { font-size: 1.1rem } }
 @media (forced-colors: active) { .entry .view { outline: 1px solid CanvasText } }
