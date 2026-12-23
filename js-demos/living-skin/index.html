@@ -1,0 +1,1186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Living skin: rub the stripes off a reef fish · SwarmingLilMen</title>
+<meta name="description" content="A reef fish in the beam of a dive lamp. Its stripes are a live reaction-diffusion pattern. Rub them off and they grow back. Feed it and new stripes open between the old.">
+<meta name="theme-color" content="#04121f">
+<style>
+@font-face { font-family: "National Park"; src: url(../type/national-park.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url(../type/sofia-sans.woff2) format("woff2"); font-weight: 1 1000; font-display: swap }
+:root { color-scheme: dark;
+  --display: "National Park", system-ui, sans-serif; --body: "Sofia Sans", system-ui, sans-serif;
+  --deep: #04121f; --ink: #fff6e6; --muted: #dbe9ea; --lamp: #ffc163; --lamp2: #ffdc9a; --glass: rgba(3, 16, 30, .72); --edge: rgba(160, 215, 225, .34); --focus: #9fe4ff;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px) }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--deep); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
+body { position: fixed; inset: 0 }
+canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; background: var(--deep); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+a, button { -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
+canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
+.veil { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(to bottom, rgba(2, 9, 18, .66), rgba(2, 9, 18, 0) 24%),
+  linear-gradient(to top, rgba(2, 9, 18, .72), rgba(2, 9, 18, 0) 28%) }
+.back, .title, .hint, .tools, .row { position: absolute; z-index: 2 }
+.back { z-index: 5; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 16px); color: var(--muted); font: 500 .95rem var(--body); text-decoration: none; padding: 10px 6px 10px 0; min-height: 44px; display: inline-flex; align-items: center; text-shadow: 0 1px 8px #000 }
+.back:hover { color: #fff } .back::before { content: "\2039"; margin-right: .45em; font-size: 1.3em; line-height: 1 }
+.title { top: calc(var(--safe-t) + 56px); left: calc(var(--safe-l) + 16px); margin: 0; pointer-events: none; font: 750 clamp(2.1rem, 8vw, 3.3rem) / 1 var(--display); letter-spacing: -.02em; text-shadow: 0 2px 22px rgba(0, 0, 0, .8) }
+.tools { top: calc(var(--safe-t) + 10px); right: calc(var(--safe-r) + 12px); display: flex; gap: 8px }
+.round { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); display: grid; place-items: center; padding: 0; cursor: pointer; transition: transform .15s, background .2s, border-color .2s }
+.round:hover { background: rgba(10, 36, 56, .9); border-color: var(--lamp) } .round:active { transform: scale(.94) }
+.round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.round[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp2) }
+.hint { left: 0; right: 0; bottom: calc(var(--safe-b) + 80px); text-align: center; padding: 0 18px; pointer-events: none }
+.hint p { margin: 0; font: 700 clamp(1.6rem, 7vw, 2.5rem) / 1.1 var(--display); letter-spacing: -.01em; text-shadow: 0 2px 20px #000, 0 0 4px rgba(0, 0, 0, .9); transition: opacity .8s }
+.hint p + p { margin-top: .35rem; font: 500 clamp(1.02rem, 3.8vw, 1.22rem) / 1.3 var(--body); color: var(--muted) }
+.hint.quiet p { opacity: 0 }
+.row { left: 0; right: 0; bottom: calc(var(--safe-b) + 14px); display: flex; justify-content: center; gap: 8px; padding: 0 10px }
+.pill { min-height: 50px; padding: 0 19px; border-radius: 25px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); font: 600 1.02rem var(--body); white-space: nowrap; cursor: pointer; transition: transform .15s, background .2s, border-color .2s, box-shadow .4s }
+.pill:hover { border-color: var(--lamp); background: rgba(10, 36, 56, .9) } .pill:active { transform: scale(.96) }
+.pill.main { background: linear-gradient(#ffd68f, #ffac47); color: #2a1503; border-color: #ffdfa8; font-weight: 750; padding: 0 24px }
+.pill.main:hover { background: linear-gradient(#ffe3ac, #ffbd66) }
+.pill.nudge { animation: nudge 1.8s ease-in-out 4 }
+@keyframes nudge { 50% { box-shadow: 0 0 0 7px rgba(255, 186, 90, .3), 0 0 28px rgba(255, 186, 90, .6) } }
+.cursor { position: absolute; z-index: 2; left: 0; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 2px solid rgba(255, 248, 232, .8); box-shadow: 0 0 0 2px rgba(0, 0, 0, .35), 0 0 22px rgba(190, 235, 255, .5); pointer-events: none }
+.cursor.keys { border: 3px solid var(--focus) }
+.cursor.keys::before, .cursor.keys::after { content: ""; position: absolute; background: var(--focus); left: 50%; top: 50%; transform: translate(-50%, -50%) }
+.cursor.keys::before { width: 2px; height: 14px } .cursor.keys::after { width: 14px; height: 2px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.gone { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; padding: 28px; text-align: center; background: radial-gradient(ellipse at 40% 30%, #0d3550, #04121f 70%) }
+.gone h2 { margin: 0 0 .6rem; font: 700 clamp(1.8rem, 6vw, 2.6rem) / 1.1 var(--display) } .gone p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+dialog { width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--edge); border-radius: 18px; background: #082033; color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, .7) }
+dialog::backdrop { background: rgba(1, 7, 14, .7) }
+dialog .sheet { padding: 22px 22px 18px; overflow: auto; max-height: calc(100dvh - 42px) }
+dialog h2 { margin: 0 0 .6rem; font: 700 1.6rem / 1.1 var(--display) }
+dialog p { margin: 0 0 .8rem; font-size: 1.02rem; line-height: 1.5 }
+dialog h3 { margin: 1.1rem 0 .3rem; font: 650 1rem var(--display); color: var(--lamp2) }
+dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 }
+dialog .pill { margin-top: .4rem }
+.noscript { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 28px; text-align: center; background: #04121f }
+.noscript h2 { margin: 0 0 .6rem; font: 700 2rem / 1.1 var(--display) } .noscript p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+@media (min-width: 900px) { .title { left: calc(var(--safe-l) + 28px) } .back { left: calc(var(--safe-l) + 28px) } .tools { right: calc(var(--safe-r) + 24px) } .row { gap: 12px } .hint { bottom: calc(var(--safe-b) + 84px) } }
+@media (max-width: 420px) { .pill { padding: 0 14px; font-size: .97rem } .pill.main { padding: 0 20px } .row { gap: 6px } }
+@media (max-width: 340px) { .pill { padding: 0 10px; font-size: .88rem } .pill.main { padding: 0 12px } }
+@media (max-height: 520px) { .title { font-size: 1.6rem } .hint { bottom: calc(var(--safe-b) + 70px) } .hint p { font-size: 1.15rem } .hint p + p { font-size: .9rem } }
+@media (prefers-reduced-motion: reduce) { .pill.nudge { animation: none } .hint p { transition: none } }
+@media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
+</style>
+</head>
+<body>
+<canvas id="world" tabindex="0" role="application" aria-label="A striped reef fish in dark water. Arrow keys move a cursor over the fish. Hold Enter or Space and move to rub its stripes off. F feeds it. S changes its skin."></canvas>
+<div class="veil"></div>
+<a class="back" href="../index.html">SwarmingLilMen</a>
+<h1 class="title">Living skin</h1>
+<div class="tools">
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
+  <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
+</div>
+<div class="hint" id="hint" aria-hidden="true"><p id="hint1">Rub its stripes off.</p><p id="hint2"></p></div>
+<div class="cursor" id="cursor" hidden></div>
+<div class="row">
+  <button class="pill main" id="feed" type="button">Feed it</button>
+  <button class="pill" id="skin" type="button">Another skin</button>
+  <button class="pill" id="how" type="button">How it works</button>
+</div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the fish cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<noscript><div class="noscript"><div><h2>Living skin</h2><p>A reef fish in the beam of a dive lamp. Its stripes are made by two chemicals that react and spread. You can rub them off and watch them grow back, or feed the fish and watch new stripes open between the old ones. It needs JavaScript to run.</p></div></div></noscript>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
+  <h2 id="sheetTitle">How it works</h2>
+  <p>The skin is a grid of small cells, each holding two chemicals. The first makes more of itself and more of the second. The second holds the first back, and spreads fifteen times faster. Each cell only trades with its four neighbours. Nobody drew a stripe.</p>
+  <p>Rubbing wipes the cells under your finger. The pattern grows back in about ten seconds, rarely quite as before. A meal makes the grid bigger while the chemicals spread no faster, so stripes keep their width and new ones split in.</p>
+  <p>Another skin changes two numbers: how much the first chemical is pushed up or down, and how much more easily it spreads upward than sideways.</p>
+  <h3>What is simplified</h3>
+  <p>In real fish the "chemicals" are now thought to be mostly pigment cells acting on each other. This page is a simple stand-in. The stripes are made to run upright by that second number. A slow device takes longer.</p>
+  <h3>Sources</h3>
+  <p class="src">Turing, "The Chemical Basis of Morphogenesis", Phil. Trans. R. Soc. B 237, 37 (1952), doi 10.1098/rstb.1952.0012.</p>
+  <p class="src">Kondo and Asai, "A reaction-diffusion wave on the skin of the marine angelfish Pomacanthus", Nature 376, 765 (1995), doi 10.1038/376765a0. They watched a growing fish add stripes.</p>
+  <p class="src">Yamaguchi, Yoshimoto and Kondo, "Pattern regulation in the stripe of zebrafish suggests an underlying dynamic and autonomous mechanism", PNAS 104, 4790 (2007), doi 10.1073/pnas.0607790104. They removed stripes and saw them come back.</p>
+  <button class="pill main" id="closeSheet" type="button">Close</button>
+</div></dialog>
+<script>
+"use strict";
+// MODEL START: the fish's outline and its skin. Two chemicals on a body-shaped grid, with no drawing in it, so tests can run it.
+function seeded(text) {
+  let h = 1779033703 ^ text.length;
+  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+/** A smooth curve through points [x, y] with x rising; outside them it holds the end value. */
+function curve(points, x) {
+  const n = points.length;
+  if (x <= points[0][0]) return points[0][1];
+  if (x >= points[n - 1][0]) return points[n - 1][1];
+  let i = 0; while (points[i + 1][0] < x) i++;
+  const a = points[Math.max(0, i - 1)], b = points[i], c = points[i + 1], d = points[Math.min(n - 1, i + 2)];
+  const t = (x - b[0]) / (c[0] - b[0]), m1 = (c[1] - a[1]) / (c[0] - a[0]) * (c[0] - b[0]), m2 = (d[1] - b[1]) / (d[0] - b[0]) * (c[0] - b[0]);
+  return (2 * t * t * t - 3 * t * t + 1) * b[1] + (t * t * t - 2 * t * t + t) * m1 + (-2 * t * t * t + 3 * t * t) * c[1] + (t * t * t - t * t) * m2;
+}
+// The fish, one unit from nose to the root of its tail or so, head to the left, y up.
+const TOP = [[-.5, .002], [-.485, .04], [-.45, .09], [-.39, .165], [-.3, .25], [-.18, .315], [-.04, .345], [.09, .328], [.2, .272], [.29, .175], [.345, .094], [.39, .066], [.44, .07]];
+const BOT = [[-.5, -.022], [-.482, -.052], [-.44, -.092], [-.37, -.162], [-.26, -.25], [-.12, -.308], [.02, -.322], [.14, -.29], [.24, -.21], [.31, -.128], [.35, -.084], [.39, -.066], [.44, -.07]];
+const bodyTop = x => curve(TOP, x), bodyBot = x => curve(BOT, x);
+/** From a place on the fish to a place in the pattern. The pattern wraps round a rounded body, so it crowds toward the
+ *  back and the belly, and its upright lines bow a little. The shader does the same sum. */
+const BOW = .075, ROUND = .55;
+function toPattern(x, y) {
+  const t = bodyTop(x), b = bodyBot(x), mid = (t + b) / 2, half = Math.max(.004, (t - b) / 2), s = Math.max(-1, Math.min(1, (y - mid) / half));
+  return [x - BOW * s * s + .02, mid + (s + (Math.asin(s) * 2 / Math.PI - s) * ROUND) * half];
+}
+
+const BOX = {x0: -.56, x1: .44, y0: -.34, y1: .36};
+const CELLS = 100;                 // cells to one unit of a grown fish. A young fish has the same cells, only fewer of them
+const YOUNG = .66, MEAL = 1.15;   // the young fish's size beside the grown one, and what one meal adds (three meals to grown)
+const RATE = 150;                 // model steps a second on screen
+const PACE = {du: .64, ratio: 15, dt: .022};        // the first chemical spreads at du cells squared per time unit, the second `ratio` times faster
+// Another skin changes these two numbers only: `push` on the first chemical, and `grain`, how much more easily it spreads upward.
+const SKINS = [{name: "Stripes", push: 0, grain: 1.65}, {name: "Spots", push: -.09, grain: 1}, {name: "Maze", push: 0, grain: 1}, {name: "Net", push: .09, grain: 1}];
+const GROW_STEP = 1.018, GROW_EVERY = 55;      // the domain grows under two per cent at a time, then the chemistry catches up
+const SETTLE = 1500;                           // steps after growth before stripes are counted
+const SWEEP = (BOX.x1 - BOX.x0) / 620;         // how fast a new skin travels from the head, per step
+const still = push => push - push ** 3;        // the value the first chemical rests at, the middle of the pattern
+
+function createSkin({seed = "reef", size = YOUNG, kind = 0, warm = 2600} = {}) {
+  const rand = seeded(seed), du = PACE.du, dv = du * PACE.ratio, dt = PACE.dt;
+  const skin = {w: 0, h: 0, size, kind, from: kind, front: 2, target: size, meals: 0, age: 0, grownAt: 0, strokes: 0};
+  let u, v, u2, v2, raw, push, gx, gy, mask, list, nl, nr, nu, nd, count = 0;
+  const lattice = (ix, iy, s) => { let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(s, 1442695041); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 - .5; };
+  /** Smooth noise, -.5 to .5, one bump every few cells: what is left on a patch that has been wiped. */
+  const bumps = (x, y, s) => {
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+    return (lattice(i, j, s) * (1 - fx) + lattice(i + 1, j, s) * fx) * (1 - fy) + (lattice(i, j + 1, s) * (1 - fx) + lattice(i + 1, j + 1, s) * fx) * fy;
+  };
+  const stamp = (seed.length * 2654435761) ^ (rand() * 1e9 | 0);
+  const cellX = i => BOX.x0 + (i + .5) / skin.w * (BOX.x1 - BOX.x0), cellY = j => BOX.y0 + (j + .5) / skin.h * (BOX.y1 - BOX.y0);
+  const inside = (px, py) => { const x = Math.min(.44, Math.max(-.497, px + .045 * Math.min(1, Math.max(0, (.2 - px) * 3)))); return px >= -.54 && py < bodyTop(x) + .014 && py > bodyBot(x) - .014; };
+  const dimsFor = s => [Math.round((BOX.x1 - BOX.x0) * CELLS * s), Math.round((BOX.y1 - BOX.y0) * CELLS * s)];
+
+  /** Lay out the grid for one size: which cells are skin, and each one's four neighbours (itself where the skin ends). */
+  function shape(w, h) {
+    const n = w * h; skin.w = w; skin.h = h;
+    u2 = new Float32Array(n); v2 = new Float32Array(n); mask = new Uint8Array(n); list = new Int32Array(n); nl = new Int32Array(n); nr = new Int32Array(n); nu = new Int32Array(n); nd = new Int32Array(n);
+    count = 0;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (inside(cellX(i), cellY(j))) mask[j * w + i] = 1;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const k = j * w + i; if (!mask[k]) continue;
+      list[count] = k; nl[count] = i > 0 && mask[k - 1] ? k - 1 : k; nr[count] = i < w - 1 && mask[k + 1] ? k + 1 : k;
+      nu[count] = j > 0 && mask[k - w] ? k - w : k; nd[count] = j < h - 1 && mask[k + w] ? k + w : k; count++;
+    }
+    skin.u = u; skin.v = v; skin.raw = raw; skin.mask = mask; skin.cells = count;
+  }
+  function setCell(k, spec) { push[k] = spec.push; gx[k] = du / Math.sqrt(spec.grain); gy[k] = du * Math.sqrt(spec.grain); }
+
+  skin.restart = () => {
+    const [w, h] = dimsFor(size), n = w * h;
+    u = new Float32Array(n); v = new Float32Array(n); raw = new Float32Array(n); push = new Float32Array(n); gx = new Float32Array(n); gy = new Float32Array(n);
+    shape(w, h);
+    for (let k = 0; k < n; k++) { setCell(k, SKINS[kind]); u[k] = still(SKINS[kind].push) + (rand() - .5) * .1; v[k] = 2 * still(SKINS[kind].push); }
+    skin.size = skin.target = size; skin.kind = skin.from = kind; skin.front = 2; skin.meals = 0; skin.age = 0; skin.grownAt = 0;
+    skin.step(warm);
+  };
+
+  /** One go of the two chemicals in every skin cell. */
+  function react() {
+    for (let c = 0; c < count; c++) {
+      const k = list[c], a = u[k], b = v[k];
+      u2[k] = a + dt * (gx[k] * (u[nl[c]] + u[nr[c]] - 2 * a) + gy[k] * (u[nu[c]] + u[nd[c]] - 2 * a) + a - a * a * a - b + push[k]);
+      v2[k] = b + dt * (dv * (v[nl[c]] + v[nr[c]] + v[nu[c]] + v[nd[c]] - 4 * b) + 4 * a - 2 * b);
+    }
+    let t = u; u = u2; u2 = t; t = v; v = v2; v2 = t;
+  }
+  /** The wiped look fades as the pattern comes back under it: quickest where the pattern already stands strong. */
+  function recover() {
+    for (let c = 0; c < count; c++) {
+      const k = list[c]; if (raw[k] === 0) continue;
+      raw[k] *= 1 - .0036 - .012 * Math.min(1, Math.abs(u[k] - still(push[k])) * 4);
+      if (raw[k] < .01) raw[k] = 0;
+    }
+  }
+  function sweep() {
+    const was = skin.front; skin.front += SWEEP;
+    const spec = SKINS[skin.kind], w = skin.w, rest = still(spec.push);
+    for (let j = 0; j < skin.h; j++) for (let i = 0; i < w; i++) {
+      const x = cellX(i); if (x < was || x >= skin.front) continue;
+      const k = j * w + i; setCell(k, spec);
+      u[k] = rest + bumps(i / 4.5, j / 4.5, stamp + skin.strokes) * .55; v[k] = 2 * rest; raw[k] = .55;
+    }
+    if (skin.front > BOX.x1) { skin.front = 2; skin.from = skin.kind; }
+  }
+  skin.step = n => {
+    for (let t = 0; t < n; t++) {
+      if (skin.front < 2) sweep();
+      react(); skin.age++;
+      if (skin.age % 4 === 0) recover();
+      if (skin.size < skin.target && skin.age % GROW_EVERY === 0) grow(Math.min(skin.target, skin.size * GROW_STEP));
+    }
+    skin.u = u; skin.v = v;
+  };
+
+  /** Wipe a soft round patch of skin, centred at (px, py) in the pattern, radius r in fish units. */
+  skin.rub = (px, py, r) => {
+    const w = skin.w, h = skin.h, sx = w / (BOX.x1 - BOX.x0), sy = h / (BOX.y1 - BOX.y0);
+    const i0 = Math.max(0, Math.floor((px - r - BOX.x0) * sx)), i1 = Math.min(w - 1, Math.ceil((px + r - BOX.x0) * sx));
+    const j0 = Math.max(0, Math.floor((py - r - BOX.y0) * sy)), j1 = Math.min(h - 1, Math.ceil((py + r - BOX.y0) * sy));
+    let touched = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * w + i; if (!mask[k]) continue;
+      const d = Math.hypot(cellX(i) - px, cellY(j) - py) / r; if (d >= 1) continue;
+      const a = Math.min(1, (1 - d * d) * 1.8), rest = still(push[k]);
+      u[k] += (rest + bumps(i / 4.5, j / 4.5, stamp + skin.strokes) * .7 - u[k]) * a; v[k] += (2 * rest - v[k]) * a;
+      if (a > raw[k]) raw[k] = a;
+      touched++;
+    }
+    return touched;
+  };
+  /** A new stroke of the finger leaves its own leftovers, so the same place never wipes twice the same way. */
+  skin.newStroke = () => { skin.strokes++; };
+
+  /** Make the domain bigger by resampling both chemicals. Diffusion does not change, so the pattern keeps its width. */
+  function grow(to) {
+    const ow = skin.w, oh = skin.h, [w, h] = dimsFor(to); skin.size = to;
+    if (w === ow && h === oh) return;
+    skin.spread();
+    const resample = src => {
+      const out = new Float32Array(w * h);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const fx = Math.max(0, Math.min(ow - 1.001, (i + .5) * ow / w - .5)), fy = Math.max(0, Math.min(oh - 1.001, (j + .5) * oh / h - .5)), a = fx | 0, b = fy | 0, tx = fx - a, ty = fy - b, k = b * ow + a;
+        out[j * w + i] = (src[k] * (1 - tx) + src[k + 1] * tx) * (1 - ty) + (src[k + ow] * (1 - tx) + src[k + ow + 1] * tx) * ty;
+      }
+      return out;
+    };
+    u = resample(u); v = resample(v); raw = resample(raw); push = resample(push); gx = resample(gx); gy = resample(gy);
+    for (let k = 0; k < u.length; k++) u[k] += (rand() - .5) * .02;
+    shape(w, h); skin.grownAt = skin.age;
+  }
+  /** Fill the cells just outside the skin from their neighbours, so the edge of the body samples and resamples cleanly. */
+  skin.spread = () => {
+    const w = skin.w, h = skin.h; let known = mask.slice();
+    for (let pass = 0; pass < 3; pass++) {
+      const next = known.slice();
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const k = j * w + i; if (known[k]) continue;
+        let n = 0, su = 0, sv = 0, sr = 0, sp = 0, sx = 0, sy = 0;
+        for (const q of [i > 0 ? k - 1 : -1, i < w - 1 ? k + 1 : -1, j > 0 ? k - w : -1, j < h - 1 ? k + w : -1]) if (q >= 0 && known[q]) { n++; su += u[q]; sv += v[q]; sr += raw[q]; sp += push[q]; sx += gx[q]; sy += gy[q]; }
+        if (n) { u[k] = su / n; v[k] = sv / n; raw[k] = sr / n; push[k] = sp / n; gx[k] = sx / n; gy[k] = sy / n; next[k] = 1; }
+      }
+      known = next;
+    }
+  };
+  /** A meal. Returns false once the fish is grown. */
+  skin.feed = () => {
+    if (skin.target >= 1) return false;
+    skin.target = skin.meals >= 2 ? 1 : skin.target * MEAL; skin.meals++; skin.grownAt = skin.age; return true;
+  };
+  skin.growing = () => skin.size < skin.target;
+  skin.settled = () => !skin.growing() && skin.front >= 2 && skin.age - skin.grownAt >= SETTLE;
+  skin.change = to => { skin.from = skin.kind; skin.kind = to % SKINS.length; skin.front = BOX.x0; skin.strokes++; };
+
+  /** The pattern at each cell, about -1 to 1 round the resting value, into `out`, and how wiped it is. */
+  skin.read = out => {
+    skin.spread();
+    for (let k = 0; k < u.length; k++) { out[k * 2] = (u[k] - still(push[k])) * 3; out[k * 2 + 1] = raw[k]; }
+    return out;
+  };
+  /** How strong the pattern stands within r of (px, py): the mean distance of the first chemical from rest. */
+  skin.strength = (px = 0, py = 0, r = 9) => {
+    let sum = 0, n = 0;
+    for (let c = 0; c < count; c++) { const k = list[c]; if (Math.hypot(cellX(k % skin.w) - px, cellY(k / skin.w | 0) - py) < r) { sum += Math.abs(u[k] - still(push[k])); n++; } }
+    return n ? sum / n : 0;
+  };
+  /** Count the pale stripes crossed by level lines along the middle of the body; the middle value of nine lines. */
+  skin.countStripes = () => {
+    const w = skin.w, counts = [];
+    for (let l = -4; l <= 4; l++) {
+      const j = Math.round((l * .03 - BOX.y0) / (BOX.y1 - BOX.y0) * skin.h - .5);
+      let n = 0, on = false;
+      for (let i = 0; i < w; i++) {
+        const k = j * w + i; if (!mask[k]) continue;
+        const p = u[k] - still(push[k]);
+        if (!on && p > .08) { on = true; n++; } else if (on && p < -.08) on = false;
+      }
+      counts.push(n);
+    }
+    return counts.sort((a, b) => a - b).at(4);
+  };
+  /** Separate patches where the pattern is above (side 1) or below (side -1) its resting value: each with its cells and its width and height. */
+  skin.patches = (side = 1, level = .06) => {
+    const w = skin.w, seen = new Uint8Array(u.length), out = [], on = k => mask[k] && (u[k] - still(push[k])) * side > level;
+    for (let c = 0; c < count; c++) {
+      const k0 = list[c]; if (seen[k0] || !on(k0)) continue;
+      const stack = [k0]; seen[k0] = 1; let cells = 0, ax = w, bx = 0, ay = skin.h, by = 0;
+      while (stack.length) {
+        const k = stack.pop(), i = k % w, j = k / w | 0; cells++; ax = Math.min(ax, i); bx = Math.max(bx, i); ay = Math.min(ay, j); by = Math.max(by, j);
+        for (const q of [i > 0 ? k - 1 : k, i < w - 1 ? k + 1 : k, j > 0 ? k - w : k, j < skin.h - 1 ? k + w : k]) if (!seen[q] && on(q)) { seen[q] = 1; stack.push(q); }
+      }
+      if (cells > 3) out.push({cells, wide: bx - ax + 1, tall: by - ay + 1});
+    }
+    return out;
+  };
+  skin.restart();
+  return skin;
+}
+// MODEL END
+// ---- drawing: WebGL 2. The model above never sees any of this --------------------------------------------------------------------
+const NOISE = `
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`;
+
+// Where the lamp is and what it lights, shared by the water and the specks. Shares of the window, y down.
+const BEAM = `
+uniform vec2 uRes, uAim;
+float beam(vec2 p) {
+  vec2 asp = vec2(uRes.x / uRes.y, 1.), lamp = vec2(-.12, -.04) * asp, to = uAim * asp - lamp, d = p * asp - lamp;
+  float along = dot(d, normalize(to)), side = abs(d.x * to.y - d.y * to.x) / length(to), widen = .045 + max(along, 0.) * .27;
+  return exp(-side * side / (widen * widen) * 1.5) * smoothstep(-.02, .12, along) * (1. - smoothstep(length(to) * .9, length(to) * 2.1, along));
+}`;
+
+const VS_FULL = `#version 300 es
+out vec2 vUv;
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+
+const FS_WATER = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec2 vUv; out vec4 o;
+uniform float uTime; uniform sampler2D uReef; uniform vec2 uFish;
+${BEAM}
+${NOISE}
+void main() {
+  vec2 p = vec2(vUv.x, 1. - vUv.y); float asp = uRes.x / uRes.y, t = uTime;
+  vec3 top = vec3(.030, .215, .300), mid = vec3(.009, .085, .155), low = vec3(.003, .018, .045);
+  vec3 col = mix(top, mid, smoothstep(0., .45, p.y)); col = mix(col, low, smoothstep(.4, 1., p.y));
+  // shafts from the surface, slowly crossing
+  vec2 sun = vec2(.62, -.35); vec2 d = (p - sun) * vec2(asp, 1.); float a = atan(d.x, d.y);
+  float ray = vn(vec2(a * 13. + t * .09, 1.)) * .6 + vn(vec2(a * 31. - t * .13, 5.)) * .4;
+  col += vec3(.05, .20, .22) * pow(max(0., ray - .38) * 1.7, 2.) * exp(-p.y * 2.3) * 1.4;
+  // the rippled roof of the water, far above
+  float rip = vn(vec2(p.x * asp * 14. + t * .25, p.y * 60. - t * .4)) * vn(vec2(p.x * asp * 23. - t * .3, p.y * 40. + t * .2));
+  col += vec3(.14, .38, .40) * smoothstep(.3, .75, rip) * pow(max(0., 1. - p.y * 7.), 2.) * .55;
+  // the dive lamp's beam, with dust in it
+  float b = beam(p), dust = .75 + .25 * vn(p * vec2(asp, 1.) * 7. + vec2(t * .05, -t * .08)) + .18 * vn(p * vec2(asp, 1.) * 22. - vec2(t * .07, 0.));
+  col += vec3(.15, .25, .21) * b * dust;
+  vec2 f = (p - uFish) * vec2(asp, 1.); col += vec3(.012, .06, .075) * exp(-dot(f, f) * 7.);
+  // reef: red holds the far layer, green the near one, blue the rim of light on the near one
+  vec4 r = texture(uReef, vec2(p.x, p.y));
+  col = mix(col, mix(vec3(.018, .105, .155), vec3(.012, .062, .100), p.y) + vec3(.05, .11, .09) * b, r.r * .9);
+  vec3 near = vec3(.0015, .009, .020) + vec3(.05, .055, .04) * b + vec3(.010, .006, .012) * vn(p * vec2(asp, 1.) * 30.);
+  col = mix(col, near, r.g);
+  col += vec3(.09, .27, .30) * r.b * (.6 + 1.4 * b);
+  vec2 q = p - .5; col *= 1. - dot(q, q) * .55;
+  o = vec4(col + (h21(gl_FragCoord.xy + fract(t)) - .5) / 200., 1.);
+}`;
+
+const FS_BLIT = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec2 vUv; out vec4 o; uniform sampler2D uSrc;
+void main() { o = texture(uSrc, vUv); }`;
+
+// Specks, far fish, food and bubbles: one point each. aP = x, y (shares, y down), size in css px, kind; aQ = turn, fade, shade, spare
+const VS_SPRITE = `#version 300 es
+precision highp float;
+in vec4 aP, aQ; uniform float uDpr;
+out vec4 vQ; out float vKind, vLit;
+${BEAM}
+void main() {
+  gl_Position = vec4(aP.x * 2. - 1., 1. - aP.y * 2., 0., 1.);
+  vKind = aP.w; vQ = aQ; vLit = beam(aP.xy);
+  gl_PointSize = aP.z * uDpr * (vKind == 0. ? 1. + vLit * .9 : 1.);
+}`;
+const FS_SPRITE = `#version 300 es
+precision highp float;
+in vec4 vQ; in float vKind, vLit; out vec4 o;
+void main() {
+  vec2 p = gl_PointCoord * 2. - 1.; float c = cos(vQ.x), s = sin(vQ.x);
+  if (vKind == 0.) {                  // a speck in the water, bright where the lamp finds it
+    float a = (1. - smoothstep(.2, 1., length(p))) * vQ.y * (.16 + vLit * .95);
+    o = vec4(mix(vec3(.6, .85, .95), vec3(1., .95, .8), vLit) * a, a);
+  } else if (vKind == 1.) {           // a small dark fish far off
+    vec2 q = vec2(p.x * vQ.x, p.y);   // turn holds the way it faces, -1 or 1
+    float body = abs(q.y) - .3 * (1. - pow((q.x + .2) / .72, 2.));                          // a spindle, pointed both ends
+    float tail = max(max(abs(q.y) - (q.x - .38) * .7, q.x - .95), (q.x - .68) * .9 - abs(q.y));   // forked
+    float a = max(q.x < .52 && q.x > -.92 ? 1. - smoothstep(-.03, .07, body) : 0., q.x > .38 ? 1. - smoothstep(-.02, .06, tail) : 0.) * vQ.y;
+    a *= .75; o = vec4(mix(vec3(.008, .06, .11), vec3(.07, .24, .31), vLit * .6 + (.5 - p.y) * .5) * a, a);
+  } else if (vKind == 2.) {           // a flake of food
+    vec2 q = mat2(c, s, -s, c) * p; float d = length(q * vec2(1., 1.7)) - .62 - .18 * sin(atan(q.y, q.x) * 5. + vQ.z * 9.);
+    float a = (1. - smoothstep(-.1, .12, d)) * vQ.y, halo = exp(-dot(p, p) * 3.5) * .3 * vQ.y;
+    vec3 col = mix(vec3(1., .42, .12), vec3(1., .86, .4), vQ.z) * (.8 + .45 * max(0., -q.y));
+    o = vec4(col * a + vec3(1., .6, .2) * halo * (1. - a), a + halo * .4);
+  } else {                            // a bubble
+    float d = length(p), ring = exp(-pow((d - .72) / .13, 2.)), glint = exp(-dot(p - vec2(-.3, -.34), p - vec2(-.3, -.34)) * 26.);
+    float a = (ring * .65 + glint + (1. - smoothstep(.6, .8, d)) * .08) * vQ.y;
+    o = vec4(vec3(.7, .93, 1.) * a, a * .8);
+  }
+}`;
+
+// The fish. One square covering it; every part is worked out per pixel in the fish's own units.
+const MID = .067;                     // the fish's middle from nose to tail tip, in its own units: what sits at its place on screen
+const VS_FISH = `#version 300 es
+precision highp float;
+uniform vec2 uRes, uAt; uniform float uScale, uTurn, uDpr;
+out vec2 vP;
+void main() {
+  vec2 c = vec2((gl_VertexID & 1) != 0 ? .68 : -.56, (gl_VertexID & 2) != 0 ? .6 : -.6);
+  vP = c;
+  vec2 l = (c - vec2(${MID}, 0.)) * uScale; float co = cos(uTurn), si = sin(uTurn);
+  vec2 s = uAt + vec2(co * l.x + si * l.y, si * l.x - co * l.y);
+  gl_Position = vec4(s.x / uRes.x * 2. - 1., 1. - s.y / uRes.y * 2., 0., 1.);
+}`;
+
+const FS_FISH = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec2 vP; out vec4 o;
+uniform sampler2D uProf, uSkin;
+uniform float uTime, uMouth, uFront, uSwim;
+uniform vec2 uGaze, uBox, uBoxSize;
+uniform vec3 uPal[10];          // two skins of five colours: ground, ground deep, line, edge, fin
+uniform vec2 uCut;              // where the line begins in each of the two skins
+${NOISE}
+vec4 prof(float x) { return texture(uProf, vec2((x + .56) / 1.22, .5)); }
+vec2 toPattern(float x, float y) {
+  vec4 pr = prof(x); float mid = (pr.x + pr.y) * .5, half_ = max(.004, (pr.x - pr.y) * .5), s = clamp((y - mid) / half_, -1., 1.);
+  return vec2(x - ${BOW} * s * s + .02, mid + (s + (asin(s) * .63662 - s) * ${ROUND}) * half_);
+}
+// smooth (cubic) sampling of the chemicals from four ordinary ones
+vec2 chem(vec2 at) {
+  vec2 size = vec2(textureSize(uSkin, 0)), p = (at - uBox) / uBoxSize * size - .5, i = floor(p), f = p - i;
+  vec2 f2 = f * f, f3 = f2 * f, w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (3. * f3 - 6. * f2 + 4.) / 6., w3 = f3 / 6., w2 = 1. - w0 - w1 - w3;
+  vec2 g0 = w0 + w1, g1 = w2 + w3, a = (i - .5 + w1 / g0) / size, b = (i + 1.5 + w3 / g1) / size;
+  return g0.y * (g0.x * textureLod(uSkin, a, 0.).rg + g1.x * textureLod(uSkin, vec2(b.x, a.y), 0.).rg)
+       + g1.y * (g0.x * textureLod(uSkin, vec2(a.x, b.y), 0.).rg + g1.x * textureLod(uSkin, b, 0.).rg);
+}
+// the colour of the skin at a place in the pattern
+vec3 paint(vec2 at, float blur, out float lineness) {
+  vec2 c = chem(at); float v = c.x; int k = at.x < uFront ? 0 : 5; float cut = at.x < uFront ? uCut.x : uCut.y;
+  float aa = clamp(fwidth(v) * .8 + blur, .02, .6);
+  float line = smoothstep(cut - aa, cut + aa, v);
+  float rim = exp(-pow((v - cut + .2) / (.14 + aa * .5), 2.));
+  vec3 ground = mix(uPal[k + 1], uPal[k], smoothstep(-.9, -.15, v));
+  vec3 col = mix(ground, uPal[k + 3], rim * .92);
+  vec3 bright = uPal[k + 2] * (.82 + .3 * smoothstep(cut, cut + .7, v));
+  col = mix(col, bright, line);
+  lineness = line;
+  // wiped skin is pale and pinkish; the pattern shows through as it returns
+  float raw = smoothstep(0., .85, c.y);
+  vec3 pale = vec3(.58, .41, .39) * (.86 + .28 * vn(at * 90.));
+  col = mix(col, pale, raw * .94);
+  return col;
+}
+uniform float uPx;                                                                    // screen pixels to one fish unit
+float cover(float d) { return clamp(.5 - d * uPx, 0., 1.); }                          // d < 0 inside
+void over(inout vec4 acc, vec3 col, float a) { acc = vec4(col * a, a) + acc * (1. - a); }
+
+void main() {
+  vec2 p = vP; float t = uTime;
+  // swimming in place: a wave runs down the body and the tail swings toward us and away
+  float ramp = smoothstep(-.25, .6, p.x);
+  p.y -= uSwim * ramp * ramp * .034 * sin(t * 2.6 - p.x * 5.5);
+  if (p.x > .36) p.x = .36 + (p.x - .36) / (1. + uSwim * .11 * sin(t * 2.6 - 2.3));
+  float x = p.x, y = p.y; vec4 pr = prof(x); float top = pr.x, bot = pr.y;
+  float e = .006; vec4 pa = prof(x - e), pb = prof(x + e);
+  float st = (pb.x - pa.x) / (2. * e), sb = (pb.y - pa.y) / (2. * e);
+  float dTop = (y - top) / sqrt(1. + st * st), dBot = (bot - y) / sqrt(1. + sb * sb);
+  float body = max(max(dTop, dBot), max(-.5 - x, length(vec2(max(0., x - .37), y * .75)) - .058 + min(0., x - .37)));
+  vec4 acc = vec4(0.);
+  vec3 lamp = normalize(vec3(-.45, .6, .66));
+  float spot = .55 + .66 * exp(-dot(p - vec2(-.2, .12), p - vec2(-.2, .12)) * 4.2);     // the beam falls on the head and shoulder
+  int kf = x < uFront ? 0 : 5; vec3 finCol = uPal[kf + 4], edgeCol = uPal[kf + 3], lineCol = uPal[kf + 2];
+
+  // ---- dorsal and anal fins: the pattern runs out into them and thins ----
+  {
+    float ripple = .007 * sin(x * 34. - t * 4.) * uSwim;
+    float up = pr.z + ripple, down = pr.w - ripple;
+    bool isUp = y > (top + bot) * .5;
+    float root = isUp ? top : bot, outer = isUp ? up : down;
+    float len = isUp ? outer - root : root - outer;
+    if (len > .004 && x < .537) {
+      float out_ = isUp ? y - root : root - y;
+      float slope = min(3., abs((isUp ? pb.z - pa.z : pb.w - pa.w) / (2. * e)));
+      float d = max((out_ - len) / sqrt(1. + slope * slope), -out_ - .045);
+      if (d < .02) {
+        float r = clamp(out_ / len, 0., 1.), lean = isUp ? .85 : .75;
+        float along = x - max(out_, 0.) * lean;                                 // rays slant back from their roots
+        float ray = pow(.5 + .5 * cos(along * 260.), 5.) * smoothstep(0., .2, r);
+        float ax = min(along, .4); vec2 rootAt = toPattern(ax, isUp ? prof(ax).x - .012 : prof(ax).y + .012);
+        float ln; vec3 skin = paint(rootAt, r * .5, ln);
+        vec3 col = mix(skin * .8, finCol, smoothstep(.12, .8, r));
+        col = mix(col, lineCol, ln * .45 * (1. - smoothstep(.5, .9, r)));
+        col += edgeCol * ray * .16;
+        col = mix(col, edgeCol * 1.15, smoothstep(.0, .012, out_ - len + .022) * .9);    // the bright hem
+        col *= spot * (.9 + .2 * ray);
+        col += vec3(.05, .28, .36) * smoothstep(.55, 1., r) * .35;                      // light through the thin edge
+        over(acc, col, cover(d) * mix(1., .72, r) * (.92 + .08 * ray));
+      }
+    }
+  }
+  // ---- tail fin ----
+  {
+    vec2 q = p - vec2(.34, 0.); float r = length(q), a = atan(q.y, q.x);
+    float reach = .295 - .06 * a * a + .006 * sin(a * 11. - t * 3.) * uSwim;
+    float d = max(max(r - reach, (abs(a) - .9) * r * .8), .375 - x);
+    if (d < .02) {
+      float ray = pow(.5 + .5 * cos(a * 46. + .6 * sin(r * 30.)), 3.), rr = clamp(r / reach, 0., 1.);
+      vec3 col = mix(finCol * .7, mix(finCol, lineCol, .82), smoothstep(.12, .6, rr));
+      col = mix(col, lineCol * 1.15, ray * .45);
+      col = mix(col, edgeCol, smoothstep(.91, .97, rr) * .8);
+      col *= (spot * .5 + .55) * (.82 + .32 * ray);
+      over(acc, col, cover(d) * mix(.98, .8, rr) * (.9 + .1 * ray));
+    }
+  }
+  // ---- pelvic fin, behind the body's lower edge ----
+  {
+    vec2 root = vec2(-.215, -.235), tip = vec2(-.085 + .012 * sin(t * 2.1) * uSwim, -.445);
+    vec2 ab = tip - root, ap = p - root; float h = clamp(dot(ap, ab) / dot(ab, ab), 0., 1.), side = (ab.x * ap.y - ab.y * ap.x) / length(ab);
+    float d = max(abs(side) - .07 * sqrt(max(0., 1. - h)) * (.55 + .45 * h) - .002, max(-dot(ap, ab) / length(ab), dot(p - tip, ab) / length(ab)));
+    if (d < .01) {
+      vec3 col = mix(finCol, lineCol, .2 + .55 * pow(.5 + .5 * cos(side / (1.05 - h) * 230.), 3.));
+      col = mix(col, edgeCol, smoothstep(-.012, -.002, d) * .8);
+      over(acc, col * spot * .9, cover(d) * .93);
+    }
+  }
+
+  // ---- the body ----
+  float bodyCover = cover(body);
+  if (bodyCover > 0.) {
+    float mid = (top + bot) * .5, half_ = max(.004, (top - bot) * .5), s = clamp((y - mid) / half_, -.999, .999);
+    // a rounded, laterally flattened body: thickness across, and its slope along
+    float thick = (half_ * .52 + .012) * smoothstep(-.53, -.34, x);
+    float roundness = sqrt(1. - s * s);
+    float ha = max(.004, (pa.x - pa.y) * .5), hb = max(.004, (pb.x - pb.y) * .5);
+    float za = (ha * .52 + .012) * smoothstep(-.53, -.34, x - e) * sqrt(max(0., 1. - pow(clamp((y - (pa.x + pa.y) * .5) / ha, -1., 1.), 2.)));
+    float zb = (hb * .52 + .012) * smoothstep(-.53, -.34, x + e) * sqrt(max(0., 1. - pow(clamp((y - (pb.x + pb.y) * .5) / hb, -1., 1.), 2.)));
+    vec3 n = normalize(vec3(-(zb - za) / (2. * e) * .7, thick * s / (half_ * max(roundness, .22)), 1.));
+    vec2 at = toPattern(x, y);
+    // scales, laid in the pattern's own space so they wrap with it
+    vec2 g = at / vec2(.0215, .0185); float row = floor(g.y); g.x += mod(row, 2.) * .5; vec2 cell = floor(g), f = fract(g) - .5;
+    float scaled = smoothstep(-.33, -.2, x) * (1. - smoothstep(.34, .4, x)) * (1. - smoothstep(.75, 1., abs(s)) * .6);
+    float px_ = fwidth(at.x) / .0215, fine = 1. - smoothstep(.3, .75, px_);
+    float arc = length(vec2(f.x + .2, f.y * 1.05));
+    float rimS = smoothstep(.4, .56, arc) * (1. - smoothstep(.62, .75, arc));
+    vec3 ns = normalize(n + vec3(f.x * .2, -f.y * .22, 0.) * scaled * fine);
+    float ln; vec3 col = paint(at, 0., ln);
+    col *= 1. - rimS * .2 * scaled * fine;
+    col *= 1. + .12 * smoothstep(.1, .45, f.x) * scaled * fine;
+    col *= 1. + (h21(cell) - .5) * .12 * scaled * fine;
+    // the head is a touch darker over the brow and pale under the chin
+    col = mix(col, col * vec3(.6, .65, .9), smoothstep(-.3, -.42, x) * smoothstep(.02, .1, y) * .5);
+    col = mix(col, vec3(.55, .62, .66), smoothstep(-.35, -.47, x) * smoothstep(-.02, -.07, y) * .55);
+    // a soft dark mask through the eye, the way angelfish wear it, edged in the skin's own bright colour
+    float mx = x - (-.338 - .55 * (y - .078) * (y - .078) * 4. + (y - .078) * .12), band = abs(mx) - (.074 + .02 * smoothstep(.0, .2, y));
+    float masked = (1. - smoothstep(-.012, .012, band)) * smoothstep(-.12, -.02, y) * (1. - smoothstep(.14, .22, y)) * (1. - .8 * smoothstep(0., .8, chem(at).y));
+    col = mix(col, uPal[kf + 1] * .5, masked * .88);
+    col = mix(col, uPal[kf + 3], exp(-pow((band - .006) / .007, 2.)) * smoothstep(-.11, -.02, y) * (1. - smoothstep(.13, .2, y)) * .75);
+    float diff = max(0., dot(ns, lamp) * .8 + .2);
+    vec3 lit = col * (vec3(.10, .19, .28) * (.7 + .5 * n.y) + vec3(1.18, 1.08, .94) * diff * spot);
+    lit *= .55 + .45 * smoothstep(0., .42, roundness);                                   // the body turns away at its edges
+    vec3 h = normalize(lamp + vec3(0, 0, 1));
+    float wet = pow(max(0., dot(n, h)), 34.), glint = pow(max(0., dot(ns, h)), 90.), sheen = pow(max(0., dot(n, h)), 7.);
+    lit += vec3(1., .97, .9) * (wet * .1 + glint * .13) * spot + edgeCol * sheen * .07 * spot;
+    lit += vec3(.9, 1., .95) * step(.93, h21(cell + 7.)) * scaled * fine * pow(max(0., dot(ns, h)), 16.) * spot * (.16 + .14 * sin(t * 1.7 + h21(cell) * 6.28)) * (1. - smoothstep(.05, .45, length(f)));
+    float fres = pow(1. - n.z, 2.2);
+    lit += vec3(.10, .48, .66) * fres * (.35 + .65 * smoothstep(-.2, .8, n.y)) + vec3(.02, .1, .2) * fres * smoothstep(0., -.8, n.y);
+    // gill cover: an arc with its own lit lip, and a fainter one before it
+    float gx = -.205 - 1.15 * (y - .01) * (y - .01) - y * .06;
+    float gill = x - gx, inGill = smoothstep(.2, .13, abs(y + .02));
+    lit *= 1. - exp(-pow((gill - .006) / .008, 2.)) * .55 * inGill;
+    lit += vec3(.45, .65, .7) * exp(-pow((gill + .006) / .005, 2.)) * .22 * inGill * spot;
+    lit *= 1. - exp(-pow(gill / .05, 2.)) * step(0., gill) * .18 * inGill;
+    float pre = x - (-.285 - 1.6 * (y + .03) * (y + .03));
+    lit *= 1. - exp(-pow(pre / .006, 2.)) * .22 * smoothstep(.12, .07, abs(y + .03));
+    // lateral line
+    float lat = y - (.075 + .1 * sin((x + .2) * 3.6)) ;
+    lit *= 1. - exp(-pow(lat / .0035, 2.)) * .2 * smoothstep(-.2, -.12, x) * smoothstep(.36, .26, x) * (.5 + .5 * step(.3, fract(x * 46.)));
+    // mouth: two lips and the line between, opening to eat
+    vec2 mp = p - vec2(-.497, -.016);
+    float lips = exp(-dot(mp * vec2(30., 42.), mp * vec2(30., 42.)));
+    lit = mix(lit, vec3(.52, .3, .26) * spot, lips * .75);
+    float line = abs(mp.y + .25 * max(0., mp.x)) - .0022;
+    float gape = length(mp * vec2(.62 / (1. + uMouth * .4), 1. / max(.001, uMouth))) - .024;
+    lit = mix(lit, vec3(.012, .004, .008), cover(line) * step(mp.x, .042) * .85);
+    lit = mix(lit, vec3(.03, .006, .012), cover(gape) * step(.04, uMouth));
+    over(acc, lit, bodyCover);
+  }
+
+  // ---- the eye ----
+  {
+    vec2 q = p - vec2(-.338, .078); float r = length(q);
+    if (r < .075) {
+      acc.rgb *= 1. - .45 * exp(-pow((r - .056) / .009, 2.)) * bodyCover;                 // the socket
+      float R = .05;
+      if (r < R + .006) {
+        vec2 n2 = q / R; float nz = sqrt(max(0., 1. - dot(n2, n2) * .8));
+        vec2 g = uGaze; vec2 iq = q - g * .011; float ir = length(iq);
+        vec3 col = mix(vec3(.55, .66, .7), vec3(.16, .2, .3), smoothstep(.04, .05, r));    // the white, shaded at the rim
+        float gold = 1. - smoothstep(.0365, .039, ir);
+        vec3 iris = mix(vec3(1., .72, .16), vec3(.55, .24, .02), smoothstep(.024, .038, ir)) * (.8 + .35 * vn(vec2(atan(iq.y, iq.x) * 9., ir * 90.)));
+        col = mix(col, iris, gold);
+        col = mix(col, vec3(.95, .8, .35), exp(-pow((ir - .0232) / .0022, 2.)) * gold);    // the gold ring
+        col = mix(col, vec3(.003, .006, .014), 1. - smoothstep(.0205, .0228, ir));
+        col *= (.45 + .7 * max(0., dot(normalize(vec3(n2, nz)), lamp))) * (.75 + .35 * spot);
+        float g1 = 1. - smoothstep(.006, .0095, length(q - vec2(-.015, .018) - g * .003)), g2 = 1. - smoothstep(.0025, .0045, length(q - vec2(.014, -.013)));
+        col += vec3(1.) * g1 * .95 + vec3(.7, .9, 1.) * g2 * .7;
+        col += vec3(.1, .4, .5) * pow(1. - nz, 2.) * .5;
+        over(acc, col, cover(r - R));
+      }
+    }
+  }
+  // ---- the near pectoral fin, fluttering ----
+  {
+    float flap = sin(t * 5.2) * uSwim;
+    float ang = -.42 + flap * .22, len = .19 * (1. + flap * .09);
+    vec2 q = p - vec2(-.155, -.055), ax = vec2(cos(ang), sin(ang)); float u_ = dot(q, ax), v_ = dot(q, vec2(-ax.y, ax.x));
+    float h = clamp(u_ / len, 0., 1.), half_ = .062 * sqrt(max(0., sin(3.14159 * pow(h, .62)))) * (.55 + .7 * h) + .004 * (1. - h);
+    float d = max(abs(v_) - half_, max(-u_, u_ - len));
+    if (d < .03) {
+      float ray = pow(.5 + .5 * cos(atan(v_, u_ + .02) * 34.), 4.);
+      vec3 col = mix(lineCol, edgeCol, h) * (.5 + .5 * ray) * spot;
+      acc.rgb *= 1. - .25 * (1. - smoothstep(0., .03, d + .004)) * bodyCover;            // its shadow on the flank
+      over(acc, col, cover(d) * (.22 + .42 * ray) * (1. - .4 * h) + cover(abs(d) - .0015) * .25);
+    }
+  }
+  if (acc.a <= 0.) discard;
+  o = vec4(pow(max(acc.rgb / acc.a, 0.), vec3(.4545)) * acc.a, acc.a);
+}`;
+
+// Colours for each skin, as they should look on screen: ground, ground deep, line, edge, fin.
+const PALETTES = [
+  ["#1d3fb4", "#07114e", "#ffd12e", "#36d2ff", "#1c46b8"],
+  ["#2a1452", "#12062c", "#ff8a3d", "#35f0d0", "#5b2a82"],
+  ["#e0601c", "#8f2408", "#12b5b0", "#071c4a", "#d4561d"],
+  ["#7d1238", "#35041c", "#ffe2a0", "#ff6f7d", "#a82f55"]
+];
+const CUTS = [.55, .15, .38, -.12];
+const linear = hex => [1, 3, 5].map(i => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
+const PAL_LINEAR = PALETTES.map(p => p.flatMap(linear));
+// The page draws each water and sprite colour straight, so it is given screen colours.
+
+function compile(gl, vs, fs) {
+  const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const p = gl.createProgram(); gl.attachShader(p, make(gl.VERTEX_SHADER, vs)); gl.attachShader(p, make(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i), name = info.name.replace("[0]", ""); u[name] = gl.getUniformLocation(p, info.name); }
+  return {p, u};
+}
+function texture(gl, filter = gl.LINEAR) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+// the fins' outer edges, above and below
+const DORSAL = [[-.2, .3], [-.1, .395], [.03, .445], [.16, .46], [.27, .488], [.36, .525], [.42, .515], [.47, .43], [.505, .31], [.525, .18], [.535, .06]];
+const ANAL = [[-.02, -.3], [.06, -.39], [.16, -.44], [.27, -.458], [.355, -.478], [.42, -.45], [.47, -.37], [.505, -.26], [.525, -.16], [.535, -.06]];
+
+const MOST_SPRITES = 320;
+function createRenderer(canvas) {
+  const gl = canvas.getContext("webgl2", {antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: "high-performance"});
+  if (!gl) return null;
+  const water = compile(gl, VS_FULL, FS_WATER), blit = compile(gl, VS_FULL, FS_BLIT), sprite = compile(gl, VS_SPRITE, FS_SPRITE), fish = compile(gl, VS_FISH, FS_FISH);
+  // the outline as a strip of numbers: top, bottom, dorsal edge, anal edge
+  const N = 512, data = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) {
+    const x = -.56 + (i + .5) / N * 1.22, gone = x < -.5 || x > .54, t = gone ? -.05 : x > .44 ? .06 : bodyTop(x), b = gone ? .03 : x > .44 ? -.06 : bodyBot(x);
+    data[i * 4] = t; data[i * 4 + 1] = b;
+    data[i * 4 + 2] = x > DORSAL[0][0] && x < DORSAL[DORSAL.length - 1][0] ? Math.max(t, curve(DORSAL, x)) : t;
+    data[i * 4 + 3] = x > ANAL[0][0] && x < ANAL[ANAL.length - 1][0] ? Math.min(b, curve(ANAL, x)) : b;
+  }
+  const profTex = texture(gl); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, N, 1, 0, gl.RGBA, gl.FLOAT, data);
+  const skinTex = texture(gl), reefTex = texture(gl), waterTex = texture(gl), waterFb = gl.createFramebuffer();
+  const spriteData = new Float32Array(MOST_SPRITES * 8), spriteBuf = gl.createBuffer(), emptyVao = gl.createVertexArray(), spriteVao = gl.createVertexArray();
+  gl.bindVertexArray(spriteVao); gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf); gl.bufferData(gl.ARRAY_BUFFER, spriteData.byteLength, gl.DYNAMIC_DRAW);
+  for (const [name, off] of [["aP", 0], ["aQ", 16]]) { const loc = gl.getAttribLocation(sprite.p, name); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 32, off); }
+  gl.bindVertexArray(null);
+  let skinW = 0, skinH = 0, skinData = new Float32Array(2), W = 2, H = 2, waterW = 1, waterH = 1;
+  const use = (prog, unit, tex, name) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(prog.u[name], unit); };
+  const R = {gl, spriteData};
+  R.resize = (w, h) => {
+    W = w; H = h; if (canvas.width !== w) canvas.width = w; if (canvas.height !== h) canvas.height = h;
+    waterW = Math.max(2, w >> 1); waterH = Math.max(2, h >> 1);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, waterTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, waterW, waterH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, waterFb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, waterTex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  R.reef = picture => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, reefTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, picture); };
+  R.skin = skin => {
+    const n = skin.w * skin.h; if (skinData.length < n * 2) skinData = new Float32Array(n * 2 + 4000);
+    skin.read(skinData);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, skinTex);
+    if (skin.w !== skinW || skin.h !== skinH) { skinW = skin.w; skinH = skin.h; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, skinW, skinH, 0, gl.RG, gl.FLOAT, skinData); }
+    else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, skinW, skinH, gl.RG, gl.FLOAT, skinData);
+  };
+  /** One picture. `f`: time, dpr, css size, fish pose, how many sprites sit behind the fish and in front of it. */
+  R.draw = f => {
+    gl.bindVertexArray(emptyVao); gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, waterFb); gl.viewport(0, 0, waterW, waterH);
+    gl.useProgram(water.p); use(water, 0, reefTex, "uReef"); gl.uniform1f(water.u.uTime, f.time); gl.uniform2f(water.u.uRes, W, H); gl.uniform2f(water.u.uAim, f.aimX, f.aimY); gl.uniform2f(water.u.uFish, f.aimX, f.aimY); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+    gl.useProgram(blit.p); use(blit, 0, waterTex, "uSrc"); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const total = f.behind + f.front;
+    gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, spriteData, 0, total * 8);
+    const sprites = (first, count) => { if (!count) return; gl.bindVertexArray(spriteVao); gl.useProgram(sprite.p); gl.uniform1f(sprite.u.uDpr, f.dpr); gl.uniform2f(sprite.u.uRes, W, H); gl.uniform2f(sprite.u.uAim, f.aimX, f.aimY); gl.drawArrays(gl.POINTS, first, count); };
+    sprites(0, f.behind);
+    gl.bindVertexArray(emptyVao); gl.useProgram(fish.p);
+    use(fish, 0, profTex, "uProf"); use(fish, 1, skinTex, "uSkin");
+    gl.uniform2f(fish.u.uRes, W / f.dpr, H / f.dpr); gl.uniform2f(fish.u.uAt, f.fishX, f.fishY); gl.uniform1f(fish.u.uScale, f.scale); gl.uniform1f(fish.u.uTurn, f.turn); gl.uniform1f(fish.u.uDpr, f.dpr); gl.uniform1f(fish.u.uPx, f.scale * f.dpr);
+    gl.uniform1f(fish.u.uTime, f.time); gl.uniform1f(fish.u.uMouth, f.mouth); gl.uniform1f(fish.u.uSwim, f.swim); gl.uniform2f(fish.u.uGaze, f.gazeX, f.gazeY);
+    gl.uniform2f(fish.u.uBox, BOX.x0, BOX.y0); gl.uniform2f(fish.u.uBoxSize, BOX.x1 - BOX.x0, BOX.y1 - BOX.y0);
+    gl.uniform1f(fish.u.uFront, f.paletteFront); gl.uniform3fv(fish.u.uPal, f.palette); gl.uniform2f(fish.u.uCut, f.cutNew, f.cutOld);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    sprites(f.behind, f.front);
+    gl.disable(gl.BLEND);
+  };
+  return R;
+}
+
+// ---- the reef, painted once by hand-ish code: red is the far layer, green the near one, blue a rim of light on it --------------
+function paintReef(w, h, wide) {
+  const rand = seeded("reef " + wide), far = document.createElement("canvas"), near = document.createElement("canvas");
+  far.width = near.width = w; far.height = near.height = h;
+  const unit = Math.min(w, h * .75);
+  const limb = (c, x, y, ang, len, thick, depth) => {
+    const bend = (rand() - .5) * .7, x2 = x + Math.cos(ang + bend * .5) * len, y2 = y + Math.sin(ang + bend * .5) * len;
+    c.lineWidth = thick; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(ang - bend) * len * .5, y + Math.sin(ang - bend) * len * .5, x2, y2); c.stroke();
+    if (depth > 0) for (let i = 0; i < 2; i++) limb(c, x2, y2, ang + (i ? 1 : -1) * (.3 + rand() * .35) + (-Math.PI / 2 - ang) * .25, len * (.7 + rand() * .18), thick * .72, depth - 1);
+    else { c.beginPath(); c.arc(x2, y2, thick * .75, 0, 7); c.fill(); }
+  };
+  const staghorn = (c, x, y, size) => { for (let i = 0; i < 3; i++) limb(c, x + (i - 1) * size * .14, y, -Math.PI / 2 + (i - 1) * .45 + (rand() - .5) * .3, size * .34, size * .075, 3); };
+  const fan = (c, x, y, size) => {
+    c.lineWidth = Math.max(1.2, size * .02);
+    for (let i = 0; i <= 26; i++) {
+      const a = -Math.PI / 2 + (i / 26 - .5) * 2.3 + (rand() - .5) * .06, len = size * (.75 + .25 * Math.sin(i / 26 * Math.PI)) * (.9 + rand() * .2);
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * len * .4 + (rand() - .5) * size * .1, y + Math.sin(a) * len * .5, x + Math.cos(a) * len, y + Math.sin(a) * len); c.stroke();
+    }
+    for (let r = .2; r < .95; r += .15) { c.beginPath(); for (let i = 0; i <= 20; i++) { const a = -Math.PI / 2 + (i / 20 - .5) * 2.2, rr = size * r * (.95 + rand() * .09); c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .95); } c.stroke(); }
+    c.lineWidth = size * .05; c.beginPath(); c.moveTo(x, y + size * .2); c.lineTo(x, y - size * .2); c.stroke();
+  };
+  const tubes = (c, x, y, size) => {
+    for (let i = 0; i < 5; i++) {
+      const bx = x + (i - 2) * size * .14 + (rand() - .5) * size * .06, len = size * (.35 + rand() * .65), lean = (i - 2) * .12 + (rand() - .5) * .2, tw = size * (.07 + rand() * .035);
+      c.lineWidth = tw * 2; c.lineCap = "round"; c.beginPath(); c.moveTo(bx, y); c.quadraticCurveTo(bx + lean * len * .2, y - len * .6, bx + lean * len, y - len); c.stroke();
+      c.beginPath(); c.ellipse(bx + lean * len, y - len - tw * .25, tw * 1.22, tw * .55, lean, 0, 7); c.fill();
+    }
+  };
+  const mound = (c, x, y, rx, ry) => { c.beginPath(); c.moveTo(x - rx, y + ry); for (let i = 0; i <= 24; i++) { const a = Math.PI + i / 24 * Math.PI, k = .93 + rand() * .12; c.lineTo(x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k); } c.lineTo(x + rx, y + ry); c.fill(); };
+  const weed = (c, x, y, size) => { for (let i = 0; i < 9; i++) { const bx = x + (rand() - .5) * size * .7, len = size * (.4 + rand() * .7), sway = (rand() - .5) * size * .5; c.lineWidth = size * .028; c.beginPath(); c.moveTo(bx, y); c.bezierCurveTo(bx + sway, y - len * .35, bx - sway, y - len * .7, bx + sway * .6, y - len); c.stroke(); } };
+  for (const [canvasEl, layer] of [[far, 0], [near, 1]]) {
+    const c = canvasEl.getContext("2d"); c.strokeStyle = c.fillStyle = "#fff"; c.lineCap = "round"; c.lineJoin = "round";
+    // where the floor lies across the width: higher at the sides, and on a wide window a tall reef on the left
+    const floor = x => { const t = x / w; return h - unit * (layer ? .06 : .17) - (wide ? 0 : h * (layer ? .045 : .03)) - unit * (layer ? .12 : .18) * Math.pow(Math.abs(t - .55) * 1.8, 2) - (wide ? unit * (layer ? .17 : .25) * Math.exp(-Math.pow((t - (layer ? .03 : .17)) / .13, 2)) : 0); };
+    c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w + 12; x += 12) c.lineTo(x, floor(x) + (rand() - .5) * unit * .018); c.lineTo(w, h); c.fill();
+    const step = unit * (layer ? .16 : .12);
+    for (let x = layer ? step * .3 : 0; x < w + step; x += step * (.7 + rand() * .7)) {
+      const y = floor(x) + unit * .02, side = 1 + Math.abs(x / w - .5) * 1.1, size = unit * (layer ? .17 : .17) * side * (.6 + rand() * .65), kind = rand() * 6 | 0;
+      if (kind === 0) staghorn(c, x, y, size * 1.25); else if (kind === 1) fan(c, x, y, size); else if (kind === 2) tubes(c, x, y, size * .9); else if (kind === 3) mound(c, x, y, size * .7, size * .5); else if (kind === 4) weed(c, x, y, size * 1.1); else { mound(c, x, y, size * .55, size * .32); staghorn(c, x, y - size * .2, size * .8); }
+    }
+    if (wide && layer) { fan(c, w * .1, floor(w * .1), unit * .34); staghorn(c, w * .025, floor(w * .025), unit * .42); tubes(c, w * .2, floor(w * .2) + 6, unit * .2); staghorn(c, w * .95, floor(w * .95), unit * .3); }
+    if (!wide && layer) { fan(c, w * .04, floor(w * .04), unit * .3); staghorn(c, w * .95, floor(w * .95), unit * .32); }
+  }
+  const a = far.getContext("2d").getImageData(0, 0, w, h).data, b = near.getContext("2d").getImageData(0, 0, w, h).data;
+  const out = new ImageData(w, h), d = out.data, lift = Math.max(2, Math.round(unit * .006));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, above = y >= lift ? b[i - lift * w * 4 + 3] : 0;
+    d[i] = a[i + 3]; d[i + 1] = b[i + 3]; d[i + 2] = Math.max(0, b[i + 3] - above); d[i + 3] = 255;
+  }
+  return out;
+}
+
+// ---- the page ----------------------------------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const canvas = $("world"), params = new URLSearchParams(location.search), reducedQuery = matchMedia("(prefers-reduced-motion: reduce)");
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const ease = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-rate * dt));
+
+const S = {
+  skin: null, paused: reducedQuery.matches, time: 3, cssW: 1, cssH: 1, dpr: 1, quality: 0, unit: 300, homeX: 0, homeY: 0, shown: YOUNG,
+  lean: {x: 0, y: 0, turn: 0}, shiver: 0, mouth: 0, gaze: {x: -.4, y: -.1}, finger: null, look: null, keys: null, boost: 0,
+  meal: null, flakes: [], bubbles: [], counting: null, rubbed: 0, healAt: 0, hintStep: 0, dirty: true, lost: false, sound: false, fed: false
+};
+let R = params.get("webgl") === "0" ? null : createRenderer(canvas);
+const rand = seeded("looks");
+const specks = Array.from({length: 190}, () => ({x: rand(), y: rand(), z: .3 + rand() * .7, phase: rand() * 6.28}));
+// two small schools far behind: each fish keeps a place in its school
+const farFish = Array.from({length: 26}, (_, i) => { const a = i < 16; return {x: (a ? .18 : .7) + (rand() - .5) * (a ? .26 : .18), y: (a ? .24 : .7) + (rand() - .5) * .09, z: (a ? .5 : .3) + rand() * .5, dir: a ? 1 : -1, phase: rand() * 6.28}; });
+
+// where the grown fish would sit and how large, for this window
+function layout() {
+  const w = S.cssW, h = S.cssH, wide = w > h * 1.05;
+  if (wide) { S.unit = Math.min((h - 140) / 1.02, w * .66 / 1.14); S.homeX = w * .59; S.homeY = h * .465; }
+  else { S.unit = Math.min(w / 1.18, (h - 280) / 1.02); S.homeX = w * .5; S.homeY = h * .47; }
+  if (h < 520 && wide) { S.unit = Math.min((h - 110) / .9, w * .5); S.homeY = h * .47; }
+}
+/** The fish's place, size and lean right now. */
+function pose() {
+  const k = S.shiver, t = S.time, size = S.shown, u = S.unit * size;
+  return {
+    x: S.homeX + (S.lean.x + Math.sin(t * .43) * .012 + Math.sin(t * 47) * .006 * k) * u,
+    y: S.homeY + (S.lean.y + Math.sin(t * .9) * .011 + Math.sin(t * 59) * .004 * k) * u,
+    u, turn: -.07 + S.lean.turn + Math.sin(t * .6) * .014 + Math.sin(t * 41) * .012 * k
+  };
+}
+/** Screen (css px) to a place on the fish, undoing its pose and its swimming. */
+function onFish(sx, sy) {
+  const P = pose(), dx = (sx - P.x) / P.u, dy = (sy - P.y) / P.u, co = Math.cos(P.turn), si = Math.sin(P.turn);
+  const x = co * dx + si * dy + MID; let y = si * dx - co * dy;
+  const ramp = clamp((x + .25) / .85, 0, 1), r = ramp * ramp * (3 - 2 * ramp);
+  y -= r * r * .034 * Math.sin(S.time * 2.6 - x * 5.5);
+  return [x, y];
+}
+function toScreen(x, y) {
+  const P = pose(), lx = (x - MID) * P.u, ly = y * P.u, co = Math.cos(P.turn), si = Math.sin(P.turn);
+  return [P.x + co * lx + si * ly, P.y + si * lx - co * ly];
+}
+const isSkin = (x, y) => x > -.5 && x < .41 && y < bodyTop(x) + .02 && y > bodyBot(x) - .02;
+
+// ---- rubbing -----------------------------------------------------------------------------------------------------------------------
+const brush = () => clamp(34 / (S.unit * S.shown), .055, .1);
+/** Rub along the screen from one point to another. Returns how much skin was touched. */
+function rubLine(ax, ay, bx, by) {
+  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 9)); let touched = 0;
+  for (let i = 1; i <= n; i++) {
+    const [x, y] = onFish(ax + (bx - ax) * i / n, ay + (by - ay) * i / n);
+    if (!isSkin(x, y)) continue;
+    const [px, py] = toPattern(x, y); touched += S.skin.rub(px, py, brush());
+  }
+  if (touched) { S.dirty = true; S.rubbed += touched; S.healAt = S.skin.age; }
+  return touched;
+}
+function feel(speed) {
+  S.shiver = Math.min(1, S.shiver + .25 + speed * .2);
+}
+function firstRub() {
+  if (S.hintStep > 0) return;
+  S.hintStep = 1; say("The skin is wiped pale where you rubbed. It grows back.");
+  setHint("They grow back.", S.paused ? "Press Play to watch." : "Watch the pale patch.");
+}
+
+// ---- pointer -----------------------------------------------------------------------------------------------------------------------
+const cursor = $("cursor");
+function showRing(x, y, keys) { cursor.hidden = false; cursor.classList.toggle("keys", keys); cursor.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; }
+const local = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+canvas.addEventListener("pointerdown", e => {
+  if (S.finger || !e.isPrimary || e.button > 0 || !S.skin) return;
+  canvas.setPointerCapture(e.pointerId); const [x, y] = local(e);
+  S.finger = {id: e.pointerId, x, y, at: e.timeStamp, speed: 0, rubbing: false};
+  S.keys = null; S.skin.newStroke(); showRing(x, y, false);
+  if (rubLine(x, y, x, y)) { S.finger.rubbing = true; feel(1); sound.rub(.7); firstRub(); }
+  else { bubble(x, y, 3); S.look = {x, y, until: S.time + 2}; }
+  wake();
+});
+canvas.addEventListener("pointermove", e => {
+  const f = S.finger; if (!f || e.pointerId !== f.id) return;
+  const [x, y] = local(e), dt = Math.max(8, e.timeStamp - f.at) / 1000, d = Math.hypot(x - f.x, y - f.y);
+  f.speed = f.speed * .6 + d / dt * .4;
+  if (rubLine(f.x, f.y, x, y)) { if (!f.rubbing) feel(1); f.rubbing = true; S.shiver = Math.min(1, S.shiver + d * .0018); sound.rub(Math.min(1, f.speed / 700)); firstRub(); }
+  f.x = x; f.y = y; f.at = e.timeStamp; showRing(x, y, false); wake();
+});
+function lift(e) {
+  const f = S.finger; if (!f || e.pointerId !== f.id) return;
+  S.finger = null; cursor.hidden = true; S.look = {x: f.x, y: f.y, until: S.time + 1.5}; wake();
+}
+canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift); canvas.addEventListener("lostpointercapture", lift);
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+// ---- keys: arrows move a ring over the fish, Enter or Space held rubs, F feeds, S changes the skin ---------------------------------
+function keyRing() { const k = S.keys, [x, y] = toScreen(k.x, k.y); showRing(x, y, true); return [x, y]; }
+canvas.addEventListener("keydown", e => {
+  if (!S.skin) return;
+  const name = e.key, dirs = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
+  if (dirs[name] || name === "Enter" || name === " ") {
+    e.preventDefault();
+    if (!S.keys) { S.keys = {x: -.08, y: .02, down: false}; if (dirs[name]) { keyRing(); wake(); return; } }
+    const k = S.keys;
+    if (dirs[name]) {
+      const [ox, oy] = toScreen(k.x, k.y), step = e.shiftKey ? .1 : .035;
+      k.x = clamp(k.x + dirs[name][0] * step, -.46, .36); k.y = clamp(k.y + dirs[name][1] * step, bodyBot(k.x) + .02, bodyTop(k.x) - .02);
+      const [x, y] = keyRing(); S.look = {x, y, until: S.time + 2};
+      if (k.down && rubLine(ox, oy, x, y)) { S.shiver = Math.min(1, S.shiver + .08); sound.rub(.4); }
+    } else {
+      if (!e.repeat) { k.down = true; S.skin.newStroke(); feel(1); }
+      const [x, y] = keyRing(); S.look = {x, y, until: S.time + 2};
+      if (rubLine(x, y, x, y)) { sound.rub(.6); firstRub(); }
+    }
+    wake();
+  } else if (name.toLowerCase() === "f") feed();
+  else if (name.toLowerCase() === "s") another();
+  else if (name === "Escape") { S.keys = null; cursor.hidden = true; }
+});
+canvas.addEventListener("keyup", e => { if (S.keys && (e.key === "Enter" || e.key === " ")) S.keys.down = false; });
+canvas.addEventListener("blur", () => { S.keys = null; cursor.hidden = true; });
+
+// ---- food --------------------------------------------------------------------------------------------------------------------------
+const feedBtn = $("feed");
+const NOUNS = ["stripes", "spots", "maze paths", "holes"];
+function tally() {
+  const s = S.skin;
+  if (s.kind === 0) return s.countStripes();
+  if (s.kind === 1) return s.patches(1, .06).length;
+  if (s.kind === 3) return s.patches(-1, .06).length;
+  return 0;
+}
+function feed() {
+  if (!S.skin || S.meal) return;
+  S.fed = true; feedBtn.classList.remove("nudge");
+  const grown = S.skin.target >= 1;
+  const before = S.skin.settled() || !S.counting ? tally() : S.counting.before;
+  if (S.paused) {                                      // nothing may move: show the fish after the meal
+    if (!S.skin.feed()) { tell("Full grown.", "Start again to see it young."); return; }
+    while (S.skin.growing()) S.skin.step(200);
+    S.skin.step(1700); S.shown = S.skin.size; S.counting = {before, kind: S.skin.kind}; report(); S.dirty = true; wake(); return;
+  }
+  const [mx, my] = toScreen(-.5, -.016), u = S.unit * S.shown;
+  S.meal = {before, grown, left: grown ? 2 : 5, t: 0};
+  for (let i = 0; i < S.meal.left; i++) S.flakes.push({
+    x: clamp(mx - u * (.02 + rand() * .22) + (rand() - .5) * 30, 14, S.cssW - 14), y: my - u * (.42 + rand() * .2) - i * 14,
+    vy: u * (.2 + rand() * .06), phase: rand() * 6.28, size: 9 + rand() * 7, shade: rand(), age: -i * .22
+  });
+  setHint("Dinner.", ""); say("Flakes of food drift down to the fish."); wake();
+}
+feedBtn.addEventListener("click", feed);
+function report() {
+  const c = S.counting; if (!c) return; S.counting = null;
+  if (c.kind !== S.skin.kind) return;
+  const now = tally();
+  if (now > c.before && c.before > 0) tell(`${now} ${NOUNS[c.kind]}.`, `Before the meal, ${c.before}. New ones opened between.`);
+  else tell("It grew.", "Its pattern is as fine as before.");
+  if (S.skin.target < 1) nudge(feedBtn);
+}
+function eat(flake) {
+  S.flakes.splice(S.flakes.indexOf(flake), 1); S.meal.left--; S.mouthKick = S.time;
+  sound.gulp(); bubble(flake.x, flake.y, 4);
+  if (S.meal.left > 0) return;
+  const meal = S.meal; S.meal = null;
+  if (S.skin.feed()) {
+    S.counting = {before: meal.before, kind: S.skin.kind};
+    setHint("It is growing.", "Watch for new stripes."); if (S.skin.kind) setHint("It is growing.", "The pattern keeps its width.");
+  } else tell("Full grown.", "Start again to see it young.");
+}
+
+// ---- another skin ------------------------------------------------------------------------------------------------------------------
+function another() {
+  if (!S.skin || S.skin.front < 2) return;
+  const to = (S.skin.kind + 1) % SKINS.length;
+  S.skin.change(to); S.counting = null;
+  if (S.paused) { S.skin.step(2400); S.dirty = true; }
+  else S.boost = Math.max(S.boost, S.time + 4);
+  tell(`${SKINS[to].name}.`, "Same two chemicals. Two numbers changed."); sound.sweep(); wake();
+}
+$("skin").addEventListener("click", another);
+
+// ---- words -------------------------------------------------------------------------------------------------------------------------
+const live = $("live"), hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"); let hintTimer = 0;
+function say(text) { live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+function setHint(a, b = "", keep = 0) {
+  h1.textContent = a; h2.textContent = b; hint.classList.remove("quiet"); clearTimeout(hintTimer);
+  if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep);
+}
+function tell(a, b = "") { setHint(a, b, 6500); say(`${a} ${b}`.trim()); }
+function nudge(button) { button.classList.remove("nudge"); void button.offsetWidth; button.classList.add("nudge"); }
+
+// ---- the little things in the water ------------------------------------------------------------------------------------------------
+function bubble(x, y, n) {
+  for (let i = 0; i < n && S.bubbles.length < 40; i++) S.bubbles.push({x: x + (rand() - .5) * 14, y: y + (rand() - .5) * 8, r: 4 + rand() * 9, vy: 30 + rand() * 45, age: -i * .07, phase: rand() * 6.28});
+}
+/** Fill the sprite list: far fish and specks behind the big fish, then food, bubbles and near specks in front. */
+function sprites() {
+  const d = R.spriteData, w = S.cssW, h = S.cssH, t = S.time; let n = 0;
+  const put = (x, y, size, kind, turn, fade, shade) => { if (n >= MOST_SPRITES) return; const i = n * 8; d[i] = x / w; d[i + 1] = y / h; d[i + 2] = size; d[i + 3] = kind; d[i + 4] = turn; d[i + 5] = fade; d[i + 6] = shade; d[i + 7] = 0; n++; };
+  const small = Math.min(w, h);
+  for (const f of farFish) {
+    const x = ((f.x + f.dir * t * .008 + Math.sin(t * .4 + f.phase) * .012 + .1) % 1.2 + 1.2) % 1.2 - .1, y = f.y + Math.sin(t * .7 + f.phase) * .008;
+    put(x * w, y * h, 6 + small * .022 * f.z, 1, -f.dir, .3 + .45 * f.z, f.z);
+  }
+  const most = w * h > 500000 ? specks.length : 120;
+  for (let i = 0; i < most; i++) {
+    const s = specks[i]; if (s.z > .82) continue;
+    put(((s.x + Math.sin(t * .11 + s.phase) * .02) % 1) * w, ((s.y - t * .004 * s.z + 10) % 1) * h, 1.6 + s.z * 2.6, 0, 0, .35 + s.z * .6, 0);
+  }
+  const behind = n;
+  for (let i = 0; i < most; i++) { const s = specks[i]; if (s.z > .82) put(((s.x + Math.sin(t * .09 + s.phase) * .03) % 1) * w, ((s.y - t * .007 + 10) % 1) * h, 4 + (s.z - .82) * 30, 0, 0, .32, 0); }
+  for (const f of S.flakes) if (f.age >= 0) put(f.x, f.y, f.size * 1.7, 2, f.phase + t * 2.2, Math.min(1, f.age * 4), f.shade);
+  for (const b of S.bubbles) if (b.age >= 0) put(b.x, b.y, b.r, 3, 0, Math.max(0, 1 - b.age / 1.6), 0);
+  return [behind, n - behind];
+}
+
+// ---- one frame ----------------------------------------------------------------------------------------------------------------------
+function update(dt) {
+  const s = S.skin;
+  S.time += dt;
+  // the chemistry: faster while the fish is growing or changing, so the wait is short
+  const fast = s.growing() || S.time < S.boost || (S.counting && !s.settled()) || s.front < 2;
+  S.acc = (S.acc || 0) + dt * RATE * (fast ? 2.4 : 1);
+  const steps = Math.min(Math.floor(S.acc), S.quality > 2 ? 4 : 9); S.acc = Math.min(S.acc - steps, 3);
+  if (steps > 0) { s.step(steps); S.dirty = true; }
+  S.shown = ease(S.shown, s.size, 2.2, dt);
+  if (S.counting && s.settled()) report();
+  if (S.hintStep === 1 && !S.finger && s.age - S.healAt > RATE * 7 && !S.meal && !S.counting && !S.fed) { S.hintStep = 2; setHint("Never quite the same.", "Now feed it, and watch it grow."); nudge(feedBtn); }
+
+  // the mouth, the food, and the fish going after it
+  const u = S.unit * S.shown; let wantX = 0, wantY = 0, wantTurn = 0, mouth = 0, gazeAt = null;
+  for (const f of S.flakes) {
+    f.age += dt; if (f.age < 0) continue;
+    const [mx, my] = toScreen(-.5, -.016);
+    const dx = mx - f.x, dy = my - f.y, pull = clamp((f.age - .5) * 1.4, 0, 3);
+    f.x += (Math.sin(f.age * 3 + f.phase) * u * .045 + dx * pull) * dt;
+    f.y += (f.vy * Math.max(0, 1 - pull * .5) + dy * pull) * dt;
+  }
+  const next = S.flakes.filter(f => f.age >= 0).sort((a, b) => b.y - a.y).at(0);
+  if (next) {
+    const [mx, my] = toScreen(-.5, -.016), dx = (next.x - mx) / u, dy = (next.y - my) / u, far = Math.hypot(dx, dy);
+    wantX = clamp((next.x - (S.homeX - .53 * u)) / u, -.09, .05); wantY = clamp((next.y - S.homeY) / u, -.1, .1);
+    wantTurn = clamp((S.homeY - next.y) / u * .35, -.13, .13);
+    mouth = far < .22 ? 1 - far / .22 * .6 : .15; gazeAt = [next.x, next.y];
+    if (far < .055 || next.age > 3.2) eat(next);
+  }
+  if (S.mouthKick && S.time - S.mouthKick < .35) mouth = Math.max(mouth, .8 * Math.abs(Math.sin((S.time - S.mouthKick) * 18)));
+  S.mouth = ease(S.mouth, mouth, 18, dt);
+
+  // the finger: the eye follows it; a slow stroke is leaned into, a quick one leaned away from
+  const f = S.finger;
+  if (f) f.speed *= Math.exp(-dt * 4);
+  const at = f ? f : S.look && S.time < S.look.until ? S.look : null;
+  if (at) gazeAt = gazeAt || [at.x, at.y];
+  if (f && f.rubbing && !S.meal) {
+    const dx = (f.x - S.homeX) / u, dy = (f.y - S.homeY) / u, into = f.speed < 260 ? .09 : -.07;
+    wantX = clamp(dx * into, -.045, .045); wantY = clamp(dy * into, -.04, .04); wantTurn = clamp(-dy * into * .8 * (dx < 0 ? 1 : -1), -.05, .05);
+  }
+  S.lean.x = ease(S.lean.x, wantX, 3.5, dt); S.lean.y = ease(S.lean.y, wantY, 3.5, dt); S.lean.turn = ease(S.lean.turn, wantTurn, 3.5, dt);
+  S.shiver *= Math.exp(-dt * 4.5);
+  let gx = -.45 + Math.sin(S.time * .37) * .35, gy = -.05 + Math.sin(S.time * .23 + 2) * .25;
+  if (gazeAt) { const [ex, ey] = toScreen(-.338, .078), dx = gazeAt[0] - ex, dy = gazeAt[1] - ey, l = Math.hypot(dx, dy) || 1; gx = dx / l; gy = -dy / l; }
+  S.gaze.x = ease(S.gaze.x, gx, 9, dt); S.gaze.y = ease(S.gaze.y, gy, 9, dt);
+
+  for (const b of S.bubbles) { b.age += dt; if (b.age > 0) { b.y -= b.vy * dt; b.x += Math.sin(b.age * 6 + b.phase) * 18 * dt; } }
+  S.bubbles = S.bubbles.filter(b => b.age < 1.6);
+  if (rand() < dt * .35) { const [mx, my] = toScreen(-.47, -.02); if (rand() < .5) bubble(mx - 6, my, 2); }
+  if (S.keys) keyRing();
+  sound.tick(dt);
+}
+
+const palette = new Float32Array(30);
+function draw() {
+  if (!R || S.lost || !S.skin) return;
+  const s = S.skin, P = pose();
+  if (S.dirty) { R.skin(s); S.dirty = false; }
+  const [behind, front] = sprites();
+  const sweeping = s.front < 2;
+  palette.set(PAL_LINEAR[s.kind], 0); palette.set(PAL_LINEAR[sweeping ? s.from : s.kind], 15);
+  R.draw({
+    time: S.time, dpr: S.dpr, behind, front, aimX: P.x / S.cssW - .04, aimY: P.y / S.cssH - .03,
+    fishX: P.x, fishY: P.y, scale: P.u, turn: P.turn, mouth: S.mouth, swim: 1, gazeX: S.gaze.x, gazeY: S.gaze.y,
+    paletteFront: sweeping ? s.front : 9, palette, cutNew: CUTS[s.kind], cutOld: CUTS[sweeping ? s.from : s.kind]
+  });
+}
+
+// ---- the loop: at most sixty pictures a second, and none while nothing moves -----------------------------------------------------
+let raf = 0, last = 0, due = 0, ema = 16.7, floorMs = 16.7, slow = 0, fastFrames = 0;
+function adapt(ms) {
+  if (ms > 250) return;
+  ema += (ms - ema) * .06; floorMs = Math.max(16.6, Math.min(floorMs + .003, ms));
+  if (ema > floorMs * 1.35 + 2) { fastFrames = 0; if (++slow > 45 && S.quality < 3) { S.quality++; slow = 0; size(); } }
+  else { slow = 0; if (ema < floorMs * 1.12 + 1 && S.quality > 0 && ++fastFrames > 600) { S.quality--; fastFrames = 0; size(); } }
+}
+function frame(now) {
+  raf = 0;
+  if (document.hidden || S.lost || !S.skin) return;
+  if (!S.paused || S.finger) raf = requestAnimationFrame(frame);
+  // a 120 Hz screen asks twice as often as we draw
+  if (now < due - 3 && !S.paused) return;
+  due = Math.max(due + 1000 / 60, now + 8);
+  const ms = last ? now - last : 16.7; last = now;
+  if (!S.paused) { adapt(ms); update(Math.min(.05, ms / 1000)); }
+  draw();
+}
+/** Ask for a picture: always after a touch, and keep them coming unless paused. */
+function wake() { if (!raf && !document.hidden) { if (S.paused) last = 0; raf = requestAnimationFrame(frame); } }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { cancelAnimationFrame(raf); raf = 0; sound.suspend(); }
+  else { last = 0; due = 0; sound.resume(); wake(); }
+});
+
+function size() {
+  const r = canvas.getBoundingClientRect(); if (r.width < 2 || !R) return;
+  const changed = Math.abs(r.width - S.cssW) > 1 || Math.abs(r.height - S.cssH) > 1;
+  S.cssW = r.width; S.cssH = r.height; S.dpr = Math.min(2, window.devicePixelRatio || 1) * [1, .82, .68, .55][S.quality];
+  R.resize(Math.round(r.width * S.dpr), Math.round(r.height * S.dpr)); layout();
+  if (changed) { const k = Math.min(1, 700 / Math.max(r.width, r.height)); R.reef(paintReef(Math.round(r.width * k * 1.4), Math.round(r.height * k * 1.4), r.width > r.height * 1.05)); }
+  S.dirty = true; draw();
+}
+
+// ---- buttons -----------------------------------------------------------------------------------------------------------------------
+const pauseBtn = $("pause");
+function setPaused(p) {
+  S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause");
+  $("pauseIcon").setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12");
+  if (p) { S.flakes.length = 0; if (S.meal) S.meal = null; } else { last = 0; due = 0; if (h2.textContent === "Press Play to watch.") h2.textContent = "Watch the pale patch."; }
+  sound.pause(p); wake();
+}
+pauseBtn.addEventListener("click", () => setPaused(!S.paused));
+$("again").addEventListener("click", () => {
+  if (!S.skin) return;
+  S.skin.restart(); S.shown = S.skin.size; S.flakes.length = 0; S.bubbles.length = 0; S.meal = null; S.counting = null; S.fed = false; S.hintStep = 0; S.dirty = true;
+  S.lean.x = S.lean.y = S.lean.turn = 0; feedBtn.classList.remove("nudge");
+  setHint("Rub its stripes off.", S.paused ? "Press Play to see it swim." : ""); say("Started again with a young fish."); wake();
+});
+const sheet = $("sheet");
+$("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close());
+sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+const soundBtn = $("sound");
+soundBtn.addEventListener("click", () => {
+  S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5");
+  soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound);
+});
+
+// ---- sound: moving water, a low rasp when rubbed, bubbles at a meal -----------------------------------------------------------------
+const sound = (() => {
+  let ctx = null, master, waterGain, rasp, creak, creakOsc, enabled = false, next = 2;
+  function build() {
+    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); let b = 0;
+    for (let i = 0; i < len; i++) { b = (b + (Math.random() * 2 - 1) * .02) / 1.02; d[i] = b * 3.2; }
+    const noise = () => { const n = ctx.createBufferSource(); n.buffer = buf; n.loop = true; n.start(); return n; };
+    const low = ctx.createBiquadFilter(); low.type = "lowpass"; low.frequency.value = 340; waterGain = ctx.createGain(); waterGain.gain.value = .2; noise().connect(low); low.connect(waterGain); waterGain.connect(master);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .11; lg.gain.value = .08; lfo.connect(lg); lg.connect(waterGain.gain); lfo.start();
+    const band = ctx.createBiquadFilter(); band.type = "bandpass"; band.frequency.value = 900; band.Q.value = 1.3; rasp = ctx.createGain(); rasp.gain.value = 0; noise().connect(band); band.connect(rasp); rasp.connect(master);
+    creakOsc = ctx.createOscillator(); creakOsc.type = "sawtooth"; creakOsc.frequency.value = 62;
+    const res = ctx.createBiquadFilter(); res.type = "bandpass"; res.frequency.value = 260; res.Q.value = 7; creak = ctx.createGain(); creak.gain.value = 0; creakOsc.connect(res); res.connect(creak); creak.connect(master); creakOsc.start();
+  }
+  function blip(from, to, len, level, when = 0) {
+    const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(master); o.start(t); o.stop(t + len + .05);
+  }
+  const on = () => ctx && enabled;
+  return {
+    enable(v) { enabled = v; if (v) { if (!ctx) build(); ctx.resume(); master.gain.setTargetAtTime(.6, ctx.currentTime, .2); blip(280, 620, .18, .12); } else if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .1); },
+    suspend() { if (on()) ctx.suspend(); }, resume() { if (on()) ctx.resume(); },
+    pause(p) { if (on()) master.gain.setTargetAtTime(p ? .22 : .6, ctx.currentTime, .2); },
+    rub(speed) {
+      if (!on()) return; const t = ctx.currentTime;
+      rasp.gain.cancelScheduledValues(t); rasp.gain.setTargetAtTime(.05 + speed * .2, t, .02); rasp.gain.setTargetAtTime(0, t + .09, .07);
+      creak.gain.cancelScheduledValues(t); creak.gain.setTargetAtTime(.05 + speed * .08, t, .05); creak.gain.setTargetAtTime(0, t + .14, .12); creakOsc.frequency.setTargetAtTime(52 + speed * 46 + Math.random() * 8, t, .04);
+    },
+    gulp() { if (on()) { blip(200, 90, .12, .2); blip(320, 760, .16, .09, .08); } },
+    sweep() { if (on()) for (let i = 0; i < 7; i++) blip(260 + i * 70, 520 + i * 90, .14, .05, i * .09); },
+    tick(dt) { if (!on()) return; next -= dt; if (next < 0) { next = 1.5 + Math.random() * 3.5; const f = 300 + Math.random() * 400; blip(f, f * 2.1, .09, .035); if (Math.random() < .5) blip(f * 1.2, f * 2.6, .08, .025, .13); } }
+  };
+})();
+
+// ---- starting -----------------------------------------------------------------------------------------------------------------------
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; S.lost = true; });
+canvas.addEventListener("webglcontextrestored", () => { S.lost = false; R = createRenderer(canvas); S.cssW = 1; size(); wake(); });
+function boot() {
+  if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; return; }
+  S.skin = createSkin({seed: params.get("seed") || "reef"}); S.shown = S.skin.size;
+  new ResizeObserver(size).observe(canvas); size();
+  if (S.paused) { setPaused(true); setHint("Rub its stripes off.", "Press Play to see it swim."); }
+  draw(); wake();
+  window.livingSkin = {S, R, draw, feed, another};
+}
+boot();
+</script>
+</body>
+</html>
