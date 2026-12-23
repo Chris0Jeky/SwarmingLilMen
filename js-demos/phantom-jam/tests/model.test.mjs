@@ -187,15 +187,25 @@ test("every number the page states about a cleared jam is what the road measured
     assert.ok(Math.abs(event.mean - now) < 1e-9, `after: ${event.mean} against ${now}`); assert.ok(Math.abs(event.before.mean - before) < 1e-9, `before: ${event.before.mean} against ${before}`);
     assert.equal(event.cap, cap / 3.6); assert.ok(Math.abs(event.flow - 20 * now / ROUND * 60) < 1e-9 && Math.abs(event.before.flow - 20 * before / ROUND * 60) < 1e-9);
     const text = describe(event).join(" "), flow = Math.round(20 * now / ROUND * 60), flowBefore = Math.round(20 * before / ROUND * 60);
-    if (flow < flowBefore) assert.equal(text, `No jam, but fewer cars get through: ${flow} a minute, before ${flowBefore}. You drive ${cap}. Try a little faster.`);
-    else assert.equal(text, `No jam. You drive ${cap}. Everyone now averages ${kmh(now)}. Before, they averaged ${kmh(before)}. ${flow} cars a minute get through, before ${flowBefore}.`);
+    if (flow < flowBefore - 1) assert.equal(text, `The jam is gone, but fewer cars get through. ${flow} cars a minute, before ${flowBefore}. You drive ${cap} km/h. Try a little faster.`);
+    else {
+      assert.ok(text.startsWith(`The jam is gone. You did that, one car, at ${cap} km/h. ${flow} cars a minute get through, before ${flowBefore}. It took `), text);
+      assert.ok(text.endsWith(flow < flowBefore ? " on the road. Try a little faster." : ` on the road. Everyone now averages ${kmh(now)} km/h. Before, they averaged ${kmh(before)}.`), text);
+    }
   }
 });
 test("the words for a top speed of 24 and of 10, as the page will show them", () => {
   const fast = drive(opening(), 0, 24, "clear").event, slow = drive(opening(), 0, 10, "clear").event;
-  assert.equal(describe(fast)[0], "No jam. You drive 24. Everyone now averages 24. Before, they averaged 23.");
-  assert.match(describe(fast)[1], /^31 cars a minute get through, before 29\.$/);
-  assert.equal(describe(slow)[0], "No jam, but fewer cars get through: 13 a minute, before 29.");
+  assert.equal(describe(fast)[0], "The jam is gone. You did that, one car, at 24 km/h.");
+  assert.match(describe(fast)[1], /^31 cars a minute get through, before 29\. It took \d+ (seconds|minutes? \d+ seconds) on the road\.$/);
+  assert.equal(describe(fast)[2], "Everyone now averages 24 km/h. Before, they averaged 23.");
+  assert.deepEqual([...describe(slow)], ["The jam is gone, but fewer cars get through.", "13 cars a minute, before 29. You drive 10 km/h.", "Try a little faster."]);
+});
+test("a flow one car a minute lower than before still reads as a win, two lower does not", () => {
+  const e = (flow, before) => ({type: "clear", cap: 22 / 3.6, mean: 6, flow, before: {flow: before, mean: 6.3}, took: 80});
+  assert.equal(describe(e(28.2, 29.2))[0], "The jam is gone. You did that, one car, at 22 km/h.");
+  assert.equal(describe(e(28.2, 29.2))[2], "Try a little faster.");
+  assert.equal(describe(e(28.4, 29.6))[0], "The jam is gone, but fewer cars get through.");   // 28 against 30: two apart, not a win
 });
 test("the page says the jam is still there when 150 seconds at a top speed change nothing", () => {
   const s = opening(), got = drive(s, 0, 26, "stuck"); assert.ok(got && got.after > 149 && got.after < 152, `${got && got.after}`);
