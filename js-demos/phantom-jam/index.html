@@ -127,10 +127,10 @@ dialog .pill { margin-top: .4rem }
 <noscript><div class="noscript"><div><h2>Phantom jam</h2><p>A ring road at night. Nobody causes the traffic jam, yet it appears and rolls backwards. You take one car and drive a little slower than you like, and the whole jam disappears. It needs JavaScript to run.</p></div></div></noscript>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
-  <p>Twenty cars share one lane that joins up with itself. Each driver does two sensible things: aims for the speed that suits the gap in front, and matches the car ahead. Both take a moment. So when one car slows a little, the next slows a little more, and the one behind that more again, until cars crawl. Cars leave the jam at its front while others join at its back, so the jam rolls backwards though every car drives forwards.</p>
-  <p>Your car obeys the same rules but never goes above the speed you set. Drive slowly enough and a gap opens in front of you. The jam runs into the gap and melts. Slower still and the jam goes, but fewer cars get through.</p>
+  <p>Twenty cars share one lane that joins up with itself. Each driver does two sensible things: aims for the speed that suits the gap ahead, and reacts to the car in front. Both take a moment. When one car slows a little, the next slows a little more, and so on back along the line until cars crawl. The jam rolls backwards though every car drives forwards.</p>
+  <p>Your car follows the same rules but never goes above the speed you set. Drive a little slower and a gap opens ahead; the jam runs into it and melts. In the curtain, height is how long ago and red is slow.</p>
   <h3>What is simplified</h3>
-  <p>One lane, equal drivers, numbers tuned to look like town traffic and not fitted to it. The road is shown four times faster than life, so clearing takes about half a minute. In the real experiment of Stern and colleagues the calm car was driven by a computer. Nobody has shown that one driver can do this on a motorway.</p>
+  <p>One lane, identical drivers, numbers made to look like town traffic, not fitted to it. The road is shown four times faster than life, so clearing takes about half a minute. In the real experiment of Stern and others the calm car was driven by a computer. Nobody has shown that one driver can do this on a motorway.</p>
   <h3>Sources</h3>
   <p class="src">Bando, Hasebe, Nakayama, Shibata and Sugiyama, "Dynamical model of traffic congestion and numerical simulation", Physical Review E 51, 1035 (1995), doi 10.1103/PhysRevE.51.1035.</p>
   <p class="src">Sugiyama, Fukui, Kikuchi, Hasebe, Nakayama, Nishinari, Tadaki and Yukawa, "Traffic jams without bottlenecks: experimental evidence for the physical mechanism of the formation of a jam", New Journal of Physics 10, 033001 (2008), doi 10.1088/1367-2630/10/3/033001.</p>
@@ -827,6 +827,7 @@ function carAt(px, py, reach) {
 }
 function takeCar(i) {
   if (S.lost || i < 0) return; if (S.mine >= 0) letGo(true);
+  if (S.paused) setPaused(false);
   S.mine = i; S.won = false; S.cursor = -1; S.road.take(i, S.cap / 3.6); S.keys = false; document.body.classList.add("driving"); dialbox.hidden = false; takeBtn.textContent = "Let go"; viewBtn.hidden = false; showCap();
   setHint("Find the speed that clears the jam.", S.paused ? PRESS : "Drag up and down, or use the dial.", 0); say("This car is yours. Find the speed that clears the jam. Up and down change your top speed."); sound.take(); wake();
 }
@@ -858,10 +859,13 @@ canvas.addEventListener("pointerup", e => { if (!press) return; const p = press;
 canvas.addEventListener("pointercancel", lift);
 canvas.addEventListener("pointerleave", () => { if (S.hover >= 0) { S.hover = -1; wake(); } });
 S.hover = -1;
+let lateTimer = 0;
+/** A key held down or tapped quickly speaks once, when it stops. */
+function sayLate(text) { clearTimeout(lateTimer); lateTimer = setTimeout(() => say(text), 900); }
 canvas.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey || S.lost) return; const k = e.key.toLowerCase(), once = !e.repeat, n = S.road.cars.length; let used = true;
-  if (k === "arrowleft" || k === "arrowright") { if (S.mine < 0) { S.keys = true; S.cursor = S.cursor < 0 ? chosen() : (S.cursor + (k === "arrowleft" ? n - 1 : 1)) % n; say(`Car ${S.cursor + 1} of ${n}, driving at ${kmh(S.road.cars[S.cursor].v)} kilometres an hour.`); wake(); } }
-  else if (k === "arrowup" || k === "arrowdown" || k === "+" || k === "-") { const by = (k === "arrowup" || k === "+" ? 1 : -1) * (e.shiftKey ? 4 : 1); if (S.mine < 0) { if (once) { S.keys = true; S.cursor = chosen(); wake(); } } else { setCap(S.cap + by); say(`${S.cap} kilometres an hour.`); } }
+  if (k === "arrowleft" || k === "arrowright") { if (S.mine < 0) { S.keys = true; S.cursor = S.cursor < 0 ? chosen() : (S.cursor + (k === "arrowleft" ? n - 1 : 1)) % n; sayLate(`Car ${S.cursor + 1} of ${n}, driving at ${kmh(S.road.cars[S.cursor].v)} kilometres an hour.`); wake(); } }
+  else if (k === "arrowup" || k === "arrowdown" || k === "+" || k === "-") { const by = (k === "arrowup" || k === "+" ? 1 : -1) * (e.shiftKey ? 4 : 1); if (S.mine < 0) { if (once) { S.keys = true; S.cursor = chosen(); wake(); } } else { setCap(S.cap + by); sayLate(`${S.cap} kilometres an hour.`); } }
   else if (k === "enter" || k === " ") { if (once) { if (S.mine >= 0) letGo(false); else takeCar(chosen()); } }
   else if (k === "escape") { if (S.mine >= 0 && !sheet.open) letGo(false); else used = false; }
   else if (k === "c") { if (once) setPast(!S.pastGoal); } else if (k === "v") { if (once) viewBtn.click(); } else if (k === "p") { if (once) setPaused(!S.paused); } else used = false;

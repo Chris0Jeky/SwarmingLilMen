@@ -9,7 +9,7 @@ const html = readFileSync(process.env.PHANTOM_HTML || new URL("../index.html", i
 const model = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
 assert.ok(model.length > 2000, "the model markers are missing");
 const box = {}; vm.runInNewContext(model + "\nthis.createRoad = createRoad; this.createWatch = createWatch; this.describe = describe; this.ROUND = ROUND; this.TICK = TICK; this.HOLD = HOLD; this.SHOWN = SHOWN; this.CAR = CAR;", box);
-const {createRoad, createWatch, describe, ROUND, HOLD, SHOWN} = box;
+const {createRoad, createWatch, describe, ROUND, TICK, HOLD, SHOWN} = box;
 const run = (road, seconds, each) => { for (let n = 0; n < seconds * 20; n++) { road.step(); each?.(); } return road; };
 const spread = road => { const v = road.cars.map(c => c.v); return Math.max(...v) - Math.min(...v); };
 const through = road => { let sum = 0, n = 0; run(road, 120, () => { sum += road.cars.length * road.mean() / ROUND * 60; n++; }); return sum / n; };
@@ -171,6 +171,14 @@ test("the watch calls a jam gone only when every car is within 1.5 m/s of every 
   assert.ok(event); const last = log.length - 1, held = HOLD * 20;
   for (let k = last - held + 1; k <= last; k++) assert.ok(log[k][0] < 1.5 && log[k][1] === 0, `tick ${k}: spread ${log[k][0].toFixed(2)}, ${log[k][1]} lights`);
   assert.ok(log[last - held][0] >= 1.5 || log[last - held][1] > 0, "it was already calm before the twelve seconds");
+});
+test("the watch needs the spread of speeds below 1.5 m/s even when no brake light is lit", () => {
+  const run = spread => {
+    const road = {cars: {length: 20}, mine: {cap: 7}, time: 0, knot: () => 0, mean: () => 6, spread: () => spread}, watch = createWatch(road);
+    for (let n = 0; n < 60 * 20; n++) { road.time += TICK; watch.tick(); }
+    return watch.events.filter(e => e.type === "clear").length;
+  };
+  assert.equal(run(1.4), 1); assert.equal(run(1.6), 0); assert.equal(run(4), 0);
 });
 test("every number the page states about a cleared jam is what the road measured", () => {
   for (const [i, cap] of [[0, 24], [6, 22], [2, 18], [11, 10]]) {
