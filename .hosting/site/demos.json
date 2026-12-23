@@ -110,11 +110,11 @@
           "sim": "fireflies"
         },
         {
-          "path": "js-demos/avalanche-lab/index.html",
-          "name": "Avalanche lab",
-          "source": "Abelian sandpile",
-          "what": "Grains pile up on a grid. A cell over its threshold topples onto its neighbours, setting off avalanches of every size.",
-          "try": "Click to drop a grain, shift-click to drop 64, right-click to make a sink.",
+          "path": "js-demos/rose-window/index.html",
+          "name": "Rose window",
+          "source": "Abelian sandpile, Bak and others, 1987",
+          "what": "A dark chapel and a round window. Light passes from pane to pane by one rule, and a rose appears that nobody drew.",
+          "try": "Hold the glass to pour light in. Then break it, and watch the same light, in shuffled order, make the same window.",
           "sim": "sandpile"
         },
         {
@@ -132,6 +132,14 @@
           "what": "The same idea as a workbench: flashing oscillators nudge each other's phase until they flash together, or fail to.",
           "try": "Pick a scenario preset, change the coupling topology, double-click to disturb a region.",
           "sim": "fireflies"
+        },
+        {
+          "path": "js-demos/avalanche-lab/index.html",
+          "name": "Avalanche lab",
+          "source": "Abelian sandpile",
+          "what": "The same rule as a workbench: grains pile up on a grid, and a full cell topples onto its neighbours.",
+          "try": "Click to drop a grain, shift-click to drop 64, right-click to make a sink.",
+          "sim": "sandpile"
         }
       ],
       "look": "deep",
