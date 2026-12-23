@@ -663,9 +663,10 @@ const audio = (() => {
       if (!ac) return; master.gain.setTargetAtTime(p ? 0 : .8, ac.currentTime, .1);
       if (p) setTimeout(() => { if (paused) ac.suspend(); }, 500); else if (on && !document.hidden) ac.resume();
     },
-    lantern(h) { if (!on || paused) return; const f = pitch(h); tone(f, .22, .02, 1.7); tone(f * 2, .04, .02, .9, "triangle"); },
-    best(h) { if (!on || paused) return; tone(pitch(h) * 2, .05, .03, .7); },
-    sunrise(fooled) { if (!on || paused) return; [196, fooled ? 233.1 : 246.9, 293.7, 392].forEach((f, i) => tone(f, .07, 2.2, 5, "sine", i * .25)); }
+    // a phone has no low notes: the octaves carry the pitch there
+    lantern(h) { if (!on || paused) return; const f = pitch(h); tone(f, .20, .02, 1.7); tone(f * 2, .09, .02, 1.2, "triangle"); tone(f * 4, .05, .012, .7); },
+    best(h) { if (!on || paused) return; tone(pitch(h) * 2, .08, .03, .7); tone(pitch(h) * 4, .05, .02, .5); },
+    sunrise(fooled) { if (!on || paused) return; [196, fooled ? 233.1 : 246.9, 293.7, 392].forEach((f, i) => { tone(f, .07, 2.2, 5, "sine", i * .25); tone(f * 2, .035, 2.4, 4.4, "sine", i * .25); }); }
   };
 })();
 
