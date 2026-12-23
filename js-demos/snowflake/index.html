@@ -59,7 +59,7 @@ dialog h3 { margin: 1.1rem 0 .3rem; font: 650 1rem var(--display); color: var(--
 dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 }
 .pill:disabled { opacity: .42; cursor: default }
 dialog .pill { margin-top: .4rem; width: 100% }
-#link { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge); background: #071226; color: var(--ink); font: 400 1rem var(--body) }
+.sheet label { display: block; margin-bottom: .3rem } #link, #name { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge); background: #071226; color: var(--ink); font: 400 1rem var(--body) }
 .noscript { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 28px; text-align: center; background: var(--night) }
 @media (min-width: 900px) {
   .title, .back { left: calc(var(--safe-l) + 28px) } .tools { right: calc(var(--safe-r) + 24px) }
@@ -103,7 +103,7 @@ dialog .pill { margin-top: .4rem; width: 100% }
   <p>A tip reaches further into damp air than the ice beside it, so it grows faster and becomes an arm. No arm knows what the others do. They look alike because they went through the same weather at the same moment. The warm finger shows it: melt one arm and the other five carry on. Only the two beside it widen a little, into the gap.</p>
   <h3>What is simplified</h3>
   <p>Real crystals change from plates to ferns with the temperature and the dampness of the air they fall through. Here a gust makes it easier for ice to take hold on an edge and thins the air a little. The two settings were chosen by eye, not measured in a cloud. The crystal is flat, and growing one here usually takes under a minute. A real one takes perhaps half an hour.</p>
-  <p>A snowflake you send is a list of your gusts, and of what you melted, inside the link. The page that opens it grows it again. Nothing is stored anywhere.</p>
+  <p>A snowflake you send is a list of your gusts, and of what you melted, inside the link, with the name if you gave one. The page that opens it grows it again. Nothing is stored anywhere.</p>
   <h3>Sources</h3>
   <p class="src">Gravner and Griffeath, "Modeling snow crystal growth II: A mesoscopic lattice map with plausible dynamics", Physica D 237, 385 (2008), doi 10.1016/j.physd.2007.09.008.</p>
   <p class="src">Nakaya, "Snow Crystals: Natural and Artificial", Harvard University Press (1954).</p>
@@ -112,9 +112,11 @@ dialog .pill { margin-top: .4rem; width: 100% }
 <dialog id="sendBox" aria-labelledby="sendTitle"><div class="sheet">
   <h2 id="sendTitle">Send this snowflake</h2>
   <p>Whoever opens this link sees it grow the way you grew it.</p>
+  <p><label for="name">Who is it for? A name, if you like.</label><input id="name" type="text" maxlength="24" autocomplete="off" enterkeyhint="done"></p>
   <p><input id="link" type="text" readonly aria-label="Link to this snowflake"></p>
   <button class="pill main" id="share" type="button" autofocus hidden>Send it</button>
   <button class="pill main" id="copy" type="button" autofocus>Copy the link</button>
+  <button class="pill" id="save" type="button">Save a picture</button>
   <button class="pill" id="closeSend" type="button">Close</button>
 </div></dialog>
 <script>
@@ -173,6 +175,18 @@ function readStory(text) {
     if (kind === "w") { const q = m[3] - 256, r = m[4] - 256; if (far(q, r) > 253) return null; events.push({kind, at, q, r}); } else events.push({kind, at});
   }
   return at < 200 ? null : events;
+}
+/** A name as it may stand in a link and on the page: letters, spaces, points, hyphens and apostrophes, 24 at most. Nothing invisible but the two joiners some scripts are written with, no towers of marks, and nothing without a letter. */
+function cleanName(text) {
+  const kept = text.normalize("NFC").replace(/[^\p{L}\p{M}' .\u2019\u200c\u200d-]|(?![\u200c\u200d])\p{Default_Ignorable_Code_Point}/gu, "").replace(/(\p{M}{3})\p{M}+/gu, "$1").replace(/ +/g, " ").trim(), name = [...kept].slice(0, 24).join("").trim();
+  return /\p{L}/u.test(name) ? name : "";
+}
+/** What stands after the # of a link: the story, and after a ~ who it is for. */
+function writeLink(events, name) { const to = cleanName(name); return writeStory(events) + (to ? "~" + encodeURIComponent(to) : ""); }
+function readLink(text) {
+  const cut = text.indexOf("~"), plan = readStory(cut < 0 ? text : text.slice(0, cut)); let to = ""; if (!plan) return null;
+  try { to = cut < 0 ? "" : cleanName(decodeURIComponent(text.slice(cut + 1, cut + 700))); } catch (error) { to = ""; }
+  return {plan, to};
 }
 // MODEL END
 
@@ -271,7 +285,7 @@ void main() {
 // ---- the page ----------------------------------------------------------------------------------------------------------------
 const $ = id => document.getElementById(id), canvas = $("world"), params = new URLSearchParams(location.search), reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), PACE = 112, OPENING = 620, OPENED = 60;
-const S = {cssW: 1, cssH: 1, dpr: 1, quality: 0, paused: false, lost: false, sound: false, gust: false, steps: 0, since: 0, events: [], plan: null, at: 0, rush: OPENING, reach: 4, near: 26, done: false, tell: 0, telling: 0, tellTimer: 0, warm: false, finger: null, warmed: -99, clock: 0, wind: [0, 0], blow: 0, key: {on: false, x: 0, y: 0}, told: "", nudged: false, opened: false, rang: 0, awake: 0, frames: 0, view: null};
+const S = {to: "", cssW: 1, cssH: 1, dpr: 1, quality: 0, paused: false, lost: false, sound: false, gust: false, steps: 0, since: 0, events: [], plan: null, at: 0, rush: OPENING, reach: 4, near: 26, done: false, tell: 0, telling: 0, tellTimer: 0, warm: false, finger: null, warmed: -99, clock: 0, wind: [0, 0], blow: 0, key: {on: false, x: 0, y: 0}, told: "", nudged: false, opened: false, rang: 0, awake: 0, frames: 0, view: null};
 const context = canvas => canvas.getContext("webgl2", {antialias: false, alpha: false, powerPreference: "high-performance"});
 /** Programs that are being made, by their source. Asking how one came out waits until it is ready, so all are started first and asked about later. */
 const making = new Map();
@@ -374,7 +388,7 @@ function frame(now) {
   if (!S.paused) {
     S.clock += dt; const strong = S.gust && !S.done ? 1 : 0; S.blow += (strong - S.blow) * Math.min(1, dt * (strong ? 7 : 3)); if (!reduced) { S.wind[0] -= dt * (.02 + S.blow * .75); S.wind[1] -= dt * (.10 + S.blow * .10); }
     if (!S.done) grow(dt);
-    S.near += (Math.max(S.reach, S.steps < S.rush ? 46 : 24) - S.near) * Math.min(1, dt * 2.2); sound.hear();
+    S.near += (Math.max(S.reach, S.steps < S.rush ? 46 : 24) - S.near) * Math.min(1, dt * (S.plan ? 6 : 2.2)); sound.hear();
   }
   S.tell += ((S.telling ? 1 : 0) - S.tell) * Math.min(1, dt * 2.6); draw();
 }
@@ -403,7 +417,7 @@ function notice() {
 }
 function finish() {
   if (S.done) return; S.done = true; S.gust = false; S.finger = null; if (!S.plan) S.events.push({kind: "e", at: S.steps}); S.telling = 1; setWarm(false); nextBtn.hidden = false; if (document.activeElement === warmBtn) nextBtn.focus(); warmBtn.hidden = true; nextBtn.textContent = S.plan ? "Watch it again" : "Grow another"; gustBtn.disabled = false; gustBtn.textContent = S.plan ? "Grow one back" : "Send this snowflake"; gustBtn.classList.remove("on"); sound.done(); const gusts = S.events.filter(e => e.kind === "g").length;
-  if (S.plan) { setHint("Someone grew this for you.", "Blue grew in their gusts, gold in still air."); say("Someone grew this snowflake for you. Blue ice grew in their gusts, gold ice in still air.", true); }
+  if (S.plan) { setHint(S.to ? `This one is for ${S.to}.` : "Someone grew this for you.", "Blue grew in their gusts, gold in still air."); say(`${S.to ? `This snowflake is for ${S.to}.` : "Someone grew this snowflake for you."} Blue ice grew in their gusts, gold ice in still air.`, true); }
   else { setHint("Six arms, one weather.", gusts ? "Blue grew in your gusts, gold in still air." : "Yours had no gust at all."); say(`Your snowflake is done. It kept ${gusts === 1 ? "one gust" : `${gusts} gusts`}. No arm knew of the others: they had the same weather.`, true); }
   clearTimeout(S.tellTimer); S.tellTimer = setTimeout(() => { S.telling = 0; h2.textContent = "Tap it to see the weather again."; wake(); }, 8000); wake();
 }
@@ -426,9 +440,12 @@ canvas.addEventListener("pointerdown", e => {
 });
 canvas.addEventListener("pointermove", e => { if (S.warm && e.pointerId === holder) point(e.offsetX, e.offsetY); });
 for (const box of [canvas, gustBtn]) { box.addEventListener("contextmenu", e => e.preventDefault()); for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) box.addEventListener(end, e => { if (e.pointerId === holder) letGo(); }); }
-gustBtn.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button > 0 || S.done || S.plan || stuck()) return; try { gustBtn.setPointerCapture(e.pointerId); } catch (error) { console.debug("no capture"); } if (S.warm) setWarm(false); holder = e.pointerId; setGust(true); });
+let early = false;   // a press that began before the crystal was finished is not meant for the button's new words
+gustBtn.addEventListener("keydown", e => { if (!e.repeat) early = !S.done; });
+for (const end of ["keyup", "pointerup", "pointercancel"]) gustBtn.addEventListener(end, () => setTimeout(() => { early = false; }, 400));   // its click comes a moment after
+gustBtn.addEventListener("pointerdown", e => { early = !S.done; if (!e.isPrimary || e.button > 0 || S.done || S.plan || stuck()) return; try { gustBtn.setPointerCapture(e.pointerId); } catch (error) { console.debug("no capture"); } if (S.warm) setWarm(false); holder = e.pointerId; setGust(true); });
 /** A click without a finger or a mouse, from a key or a switch: one press starts the gust, the next ends it. */
-gustBtn.addEventListener("click", e => { if (S.done) { if (S.plan) begin(); else send(); return; } if (e.detail === 0 && !S.plan && !stuck()) { setGust(!S.gust); say(S.gust ? "A gust. Press again to end it." : "Still air."); } });
+gustBtn.addEventListener("click", e => { if (S.done) { if (early) return; if (S.plan) begin(); else send(); return; } if (e.detail === 0 && !S.plan && !stuck()) { setGust(!S.gust); say(S.gust ? "A gust. Press again to end it." : "Still air."); } });
 function setWarm(on) { S.warm = on; warmBtn.setAttribute("aria-pressed", String(on)); if (!on) { S.key.on = false; S.finger = null; cursor.hidden = true; } }
 warmBtn.addEventListener("click", () => { if (S.done || S.plan || S.lost) return; letGo(); setWarm(!S.warm); if (S.warm) { setHint("Rub out one arm.", "The others grow on without it."); say("Warm finger. Rub out one arm. The others grow on without it. With the keyboard, arrow keys move it and Enter melts."); } else setHint("Hold anywhere. Let go.", "", 4000); });
 nextBtn.addEventListener("click", () => begin(S.plan)); $("again").addEventListener("click", () => { if (S.lost) return; begin(); say("A new snowflake."); });
@@ -451,7 +468,22 @@ function setPaused(p) { if (p) letGo(); S.paused = p; pauseBtn.setAttribute("ari
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
 const sheet = $("sheet"), sendBox = $("sendBox"), link = $("link"), copyBtn = $("copy"), shareBtn = $("share"); $("how").addEventListener("click", () => { letGo(); sheet.showModal(); }); $("closeSheet").addEventListener("click", () => sheet.close()); $("closeSend").addEventListener("click", () => sendBox.close());
 for (const box of [sheet, sendBox]) box.addEventListener("click", e => { if (e.target === box) box.close(); });
-function send() { link.value = `${location.href.replace(/#.*/, "")}#${writeStory(S.events)}`; copyBtn.textContent = "Copy the link"; const can = !!navigator.share; shareBtn.hidden = !can; copyBtn.classList.toggle("main", !can); sendBox.showModal(); }
+const nameBox = $("name"), saveBtn = $("save");
+function writeOut() { link.value = `${location.href.replace(/#.*/, "")}#${writeLink(S.events, nameBox.value)}`; copyBtn.textContent = "Copy the link"; saveBtn.textContent = "Save a picture"; }
+nameBox.addEventListener("input", writeOut); nameBox.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) (shareBtn.hidden ? copyBtn : shareBtn).focus(); });
+/** The finished snowflake alone, 1200 by 1200, with the name under it. Drawn on the page's own canvas and put back before anyone sees it. */
+function picture() {
+  const n = 1200, c = document.createElement("canvas"), x = c.getContext("2d"), to = cleanName(nameBox.value), seen = view(); c.width = n; c.height = n;
+  S.dpr = 1; R.resize(n, n, 1); try { R.draw({...seen, x: n / 2, y: to ? 540 : 580, scale: (to ? 450 : 500) / S.near, tell: 0, blow: 0}); x.drawImage(canvas, 0, 0); } finally { sharpen(); draw(); }
+  x.textAlign = "center"; x.shadowColor = "#081428"; x.shadowBlur = 24; x.fillStyle = "#f3f9ff"; if (to) { x.font = '620 76px "National Park", sans-serif'; x.fillText(`For ${to}`, n / 2, 1098, n - 120); }
+  x.font = '500 28px "Sofia Sans", sans-serif'; x.fillStyle = "#c9dcf0"; x.fillText("Grown at chris0jeky.github.io/SwarmingLilMen", n / 2, 1158); return c;
+}
+saveBtn.addEventListener("click", () => {
+  if (S.lost || !R) { saveBtn.textContent = "Not now, the picture is away"; say(saveBtn.textContent); return; } picture().toBlob(blob => {
+    if (!blob) { say("The picture could not be made."); return; } const a = document.createElement("a"), at = URL.createObjectURL(blob); a.href = at; a.download = "snowflake.png"; a.click(); setTimeout(() => URL.revokeObjectURL(at), 20000); saveBtn.textContent = "It is in your downloads"; say(saveBtn.textContent);
+  }, "image/png");
+});
+function send() { writeOut(); const can = !!navigator.share; shareBtn.hidden = !can; copyBtn.classList.toggle("main", !can); sendBox.showModal(); }
 shareBtn.addEventListener("click", async () => { try { await navigator.share({title: "A snowflake for you", url: link.value}); sendBox.close(); } catch (error) { if (error.name !== "AbortError") say("That did not work. Copy the link instead."); } });
 copyBtn.addEventListener("click", async () => { let good = true; try { await navigator.clipboard.writeText(link.value); } catch (error) { link.select(); good = false; } copyBtn.textContent = good ? "Copied" : "Copy it from the box above"; say(copyBtn.textContent); });
 const soundBtn = $("sound");
@@ -479,11 +511,11 @@ const sound = (() => {
 
 // ---- starting ----------------------------------------------------------------------------------------------------------------
 /** A new crystal. With a plan it grows the way someone else grew it. */
-function begin(plan = null) {
-  if (!R) return; letGo(); if (S.done && R && !S.lost) R.keep(); clearTimeout(S.tellTimer); if (!plan && location.hash) history.replaceState(null, "", location.pathname + location.search);
+function begin(plan = null, to = S.to) {
+  if (!R) return; S.to = to; nameBox.value = ""; letGo(); if (S.done && R && !S.lost) R.keep(); clearTimeout(S.tellTimer); if (!plan && location.hash) history.replaceState(null, "", location.pathname + location.search);
   Object.assign(S, {steps: 0, events: [], plan, at: 0, gust: false, since: 0, done: false, telling: 0, tell: 0, reach: 4, near: plan ? 60 : 46, rush: plan ? 0 : S.opened ? OPENED : OPENING, warmed: -99, nudged: false, rang: 0}); S.opened = true; acc = 0; R.seed(); setWarm(false);
   if (document.activeElement === nextBtn) (plan ? canvas : gustBtn).focus(); warmBtn.hidden = false; nextBtn.hidden = true; gustBtn.textContent = "Hold for a gust"; for (const q of [warmBtn, gustBtn]) q.disabled = !!plan;
-  if (plan) { setHint("Someone sent you a snowflake.", S.paused ? PRESS : "Watch it grow."); say("Someone sent you a snowflake. Watch it grow."); } else if (S.told === "both") setHint("Another one.", S.paused ? PRESS : "It will not be the same.", 4000); else { S.told = ""; setHint("Hold anywhere. Let go.", S.paused ? PRESS : "A gust makes ferns. Still air makes plates."); }
+  if (plan) { setHint(S.to ? `A snowflake for ${S.to}.` : "Someone sent you a snowflake.", S.paused ? PRESS : "Watch it grow."); say(`${S.to ? `A snowflake for ${S.to}.` : "Someone sent you a snowflake."} Watch it grow.`); } else if (S.told === "both") setHint("Another one.", S.paused ? PRESS : "It will not be the same.", 4000); else { S.told = ""; setHint("Hold anywhere. Let go.", S.paused ? PRESS : "A gust makes ferns. Still air makes plates."); }
   if (S.paused) { const first = plan ? 900 : S.rush; while (S.steps < first && stepOnce()); S.reach = S.near = plan ? 60 : 40; } wake();
 }
 /** The graphics card forgot everything: grow the crystal again from its story, up to the step it had reached. */
@@ -493,10 +525,10 @@ function onShow(yes) { $("nogl").hidden = yes; canvas.hidden = !yes; for (const 
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); letGo(); S.lost = true; stop(); sound.suspend(); canvas.style.opacity = "0"; setHint("The picture went away.", "It comes back when your device returns it."); say("The picture went away. It comes back when your device returns it."); });
 canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); regrow(); resize(); setHint("Here it is again.", "", 5000); say("The picture is back."); if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to grow a new snowflake.</p></div>"; onShow(false); } });
 function notWhole() { setHint("That link is not whole.", S.paused ? PRESS : S.plan || S.done ? "" : "Grow one of your own. Hold anywhere, let go."); say("That link is not a whole snowflake. Grow one of your own."); }
-const received = () => { const text = location.hash.slice(1); return text ? readStory(text) : null; };
-window.addEventListener("hashchange", () => { const plan = received(); if (plan && R && !S.lost) { if (sendBox.open) sendBox.close(); if (S.paused && !reduced) setPaused(false); begin(plan); } else if (R && !S.lost && location.hash.length > 1) notWhole(); });
-function setUp() { resize(); const plan = received(), broken = !plan && location.hash.length > 1; if (reduced) setPaused(true); begin(plan); if (broken) notWhole(); draw(); new ResizeObserver(resize).observe(canvas); }
-function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); window.snowflake = {S, R: () => R, begin, setGust, createCrystal, readStory, writeStory}; }
+const received = () => location.hash.length > 1 ? readLink(location.hash.slice(1)) : null;
+window.addEventListener("hashchange", () => { const found = received(); if (found && R && !S.lost) { if (sendBox.open) sendBox.close(); if (S.paused && !reduced) setPaused(false); begin(found.plan, found.to); } else if (R && !S.lost && location.hash.length > 1) notWhole(); });
+function setUp() { resize(); const found = received(), broken = !found && location.hash.length > 1; if (reduced) setPaused(true); if (found) begin(found.plan, found.to); else begin(); if (broken) notWhole(); draw(); new ResizeObserver(resize).observe(canvas); }
+function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); window.snowflake = {S, R: () => R, begin, end: finish, setGust, createCrystal, readStory, writeStory}; }
 /** Making the programs takes a second or two in some browsers. Where the browser can say when they are ready, start them all, leave the page alive, and go on then. */
 function whenMade(wanted, go) {
   const gl = params.get("webgl") === "0" ? null : context(canvas), ext = gl && gl.getExtension("KHR_parallel_shader_compile"); if (!ext) { go(); return; }
