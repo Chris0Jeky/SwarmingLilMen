@@ -78,6 +78,11 @@ test("three meals grow the fish, and new stripes open so that each keeps about i
   }
 });
 
+test("the page's own fish shows more stripes after every one of its meals", () => {
+  const s = createSkin(); let last = s.countStripes();
+  for (let meal = 0; meal < 3; meal++) { const now = eat(s).countStripes(); assert.ok(now > last, `meal ${meal + 1}: ${last} then ${now}`); last = now; }
+});
+
 test("growth goes in steps of under two per cent", () => {
   const s = createSkin(); s.feed(); let size = s.size, steps = 0;
   while (s.growing()) { s.step(1); if (s.size !== size) { assert.ok(s.size / size < 1.02); size = s.size; steps++; } }
