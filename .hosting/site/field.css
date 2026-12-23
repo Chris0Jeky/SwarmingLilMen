@@ -145,6 +145,7 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
   .chapter > header { margin-block-end: 2rem;
     & > canvas { position: static; inline-size: calc(100% + 2 * var(--edge)); margin-inline: calc(-1 * var(--edge)); block-size: 20rem; mask: linear-gradient(transparent, #000 18% 80%, transparent) }
   }
+  .entries { column-gap: 0 }   /* eleven gaps are wider than a narrow window with large text */
   .aside { display: none }
   .dawn footer { padding-block-end: 3.5rem }   /* the last link clears the pause button */
   .dusk { min-block-size: 0; padding-block: 1rem 1.2rem;
