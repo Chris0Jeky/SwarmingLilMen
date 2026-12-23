@@ -91,7 +91,7 @@ dialog .pill { margin-top: .4rem }
 <noscript><div class="noscript"><div><h2>Living skin</h2><p>A reef fish in the beam of a dive lamp. Its stripes are made by two chemicals that react and spread. You can rub them off and watch them grow back, or feed the fish and watch new stripes open between the old ones. It needs JavaScript to run.</p></div></div></noscript>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
-  <p>The skin is a grid of small cells, each holding two chemicals. The first makes more of itself and more of the second. The second holds the first back, and spreads fifteen times faster. Each cell only trades with its four neighbours. Nobody drew a stripe.</p>
+  <p>The skin is a grid of small cells, each holding two chemicals. The first makes more of itself and more of the second. The second holds the first back, and spreads fourteen times faster. Each cell only trades with its four neighbours. Nobody drew a stripe.</p>
   <p>Rubbing wipes the cells under your finger. The pattern grows back in about ten seconds, rarely quite as before. A meal makes the grid bigger while the chemicals spread no faster, so stripes keep their width and new ones split in.</p>
   <p>Another skin changes two numbers: how much the first chemical is pushed up or down, and how much more easily it spreads upward than sideways.</p>
   <h3>What is simplified</h3>
@@ -137,16 +137,17 @@ const BOX = {x0: -.56, x1: .44, y0: -.34, y1: .36};
 const CELLS = 100;                 // cells to one unit of a grown fish. A young fish has the same cells, only fewer of them
 const YOUNG = .66, MEAL = 1.15;   // the young fish's size beside the grown one, and what one meal adds (three meals to grown)
 const RATE = 150;                 // model steps a second on screen
-const PACE = {du: .64, ratio: 15, dt: .022};        // the first chemical spreads at du cells squared per time unit, the second `ratio` times faster
+const PACE = {du: .64, ratio: 14, dt: .022};        // the first chemical spreads at du cells squared per time unit, the second `ratio` times faster
+const HATCH = .45;                // every fish starts this small and is grown to its size, so its stripes are as wide as a grown one's
 // Another skin changes these two numbers only: `push` on the first chemical, and `grain`, how much more easily it spreads upward.
-const SKINS = [{name: "Stripes", push: 0, grain: 1.65}, {name: "Spots", push: -.09, grain: 1}, {name: "Maze", push: 0, grain: 1}, {name: "Net", push: .09, grain: 1}];
+const SKINS = [{name: "Stripes", push: 0, grain: 1.65}, {name: "Spots", push: -.1, grain: 1}, {name: "Maze", push: 0, grain: 1}, {name: "Rings", push: .1, grain: 1}];
 const GROW_STEP = 1.018, GROW_EVERY = 55;      // the domain grows under two per cent at a time, then the chemistry catches up
 const SETTLE = 1500;                           // steps after growth before stripes are counted
 const SWEEP = (BOX.x1 - BOX.x0) / 620;         // how fast a new skin travels from the head, per step
 const still = push => push - push ** 3;        // the value the first chemical rests at, the middle of the pattern
 
-function createSkin({seed = "reef", size = YOUNG, kind = 0, warm = 2600} = {}) {
-  const rand = seeded(seed), du = PACE.du, dv = du * PACE.ratio, dt = PACE.dt;
+function createSkin({seed = "reef", size = YOUNG, kind = 0, warm = 2200} = {}) {
+  let rand = seeded(seed), stamp = 0; const du = PACE.du, dv = du * PACE.ratio, dt = PACE.dt;
   const skin = {w: 0, h: 0, size, kind, from: kind, front: 2, target: size, meals: 0, age: 0, grownAt: 0, strokes: 0};
   let u, v, u2, v2, raw, push, gx, gy, mask, list, nl, nr, nu, nd, count = 0;
   const lattice = (ix, iy, s) => { let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(s, 1442695041); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 - .5; };
@@ -155,7 +156,6 @@ function createSkin({seed = "reef", size = YOUNG, kind = 0, warm = 2600} = {}) {
     const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
     return (lattice(i, j, s) * (1 - fx) + lattice(i + 1, j, s) * fx) * (1 - fy) + (lattice(i, j + 1, s) * (1 - fx) + lattice(i + 1, j + 1, s) * fx) * fy;
   };
-  const stamp = (seed.length * 2654435761) ^ (rand() * 1e9 | 0);
   const cellX = i => BOX.x0 + (i + .5) / skin.w * (BOX.x1 - BOX.x0), cellY = j => BOX.y0 + (j + .5) / skin.h * (BOX.y1 - BOX.y0);
   const inside = (px, py) => { const x = Math.min(.44, Math.max(-.497, px + .045 * Math.min(1, Math.max(0, (.2 - px) * 3)))); return px >= -.54 && py < bodyTop(x) + .014 && py > bodyBot(x) - .014; };
   const dimsFor = s => [Math.round((BOX.x1 - BOX.x0) * CELLS * s), Math.round((BOX.y1 - BOX.y0) * CELLS * s)];
@@ -176,12 +176,15 @@ function createSkin({seed = "reef", size = YOUNG, kind = 0, warm = 2600} = {}) {
   function setCell(k, spec) { push[k] = spec.push; gx[k] = du / Math.sqrt(spec.grain); gy[k] = du * Math.sqrt(spec.grain); }
 
   skin.restart = () => {
-    const [w, h] = dimsFor(size), n = w * h;
+    rand = seeded(seed); stamp = rand() * 1e9 | 0; skin.strokes = 0;
+    const [w, h] = dimsFor(HATCH), n = w * h;
     u = new Float32Array(n); v = new Float32Array(n); raw = new Float32Array(n); push = new Float32Array(n); gx = new Float32Array(n); gy = new Float32Array(n);
     shape(w, h);
     for (let k = 0; k < n; k++) { setCell(k, SKINS[kind]); u[k] = still(SKINS[kind].push) + (rand() - .5) * .1; v[k] = 2 * still(SKINS[kind].push); }
-    skin.size = skin.target = size; skin.kind = skin.from = kind; skin.front = 2; skin.meals = 0; skin.age = 0; skin.grownAt = 0;
+    skin.size = skin.target = HATCH; skin.kind = skin.from = kind; skin.front = 2; skin.meals = 0; skin.age = 0; skin.grownAt = 0;
     skin.step(warm);
+    skin.target = size; while (skin.growing()) skin.step(100);
+    skin.step(SETTLE);
   };
 
   /** One go of the two chemicals in every skin cell. */
@@ -231,7 +234,7 @@ function createSkin({seed = "reef", size = YOUNG, kind = 0, warm = 2600} = {}) {
       const k = j * w + i; if (!mask[k]) continue;
       const d = Math.hypot(cellX(i) - px, cellY(j) - py) / r; if (d >= 1) continue;
       const a = Math.min(1, (1 - d * d) * 1.8), rest = still(push[k]);
-      u[k] += (rest + bumps(i / 4.5, j / 4.5, stamp + skin.strokes) * .7 - u[k]) * a; v[k] += (2 * rest - v[k]) * a;
+      u[k] += (rest + bumps(i / 4.5, j / 4.5, stamp + skin.strokes) * 1.1 - u[k]) * a; v[k] += (2 * rest - v[k]) * a;
       if (a > raw[k]) raw[k] = a;
       touched++;
     }
@@ -254,7 +257,7 @@ function createSkin({seed = "reef", size = YOUNG, kind = 0, warm = 2600} = {}) {
       return out;
     };
     u = resample(u); v = resample(v); raw = resample(raw); push = resample(push); gx = resample(gx); gy = resample(gy);
-    for (let k = 0; k < u.length; k++) u[k] += (rand() - .5) * .02;
+    for (let k = 0; k < u.length; k++) u[k] += (rand() - .5) * .2;
     shape(w, h); skin.grownAt = skin.age;
   }
   /** Fill the cells just outside the skin from their neighbours, so the edge of the body samples and resamples cleanly. */
@@ -914,7 +917,7 @@ canvas.addEventListener("blur", () => { S.keys = null; cursor.hidden = true; });
 
 // ---- food --------------------------------------------------------------------------------------------------------------------------
 const feedBtn = $("feed");
-const NOUNS = ["stripes", "spots", "maze paths", "holes"];
+const NOUNS = ["stripes", "spots", "maze paths", "rings"];
 function tally() {
   const s = S.skin;
   if (s.kind === 0) return s.countStripes();
