@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const code = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
-const {createCrystal, writeStory, readStory, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, MOST, MELTS, STILL, GUST} = new Function(`"use strict"; ${code}; return {createCrystal, writeStory, readStory, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, MOST, MELTS, STILL, GUST};`)();
+const {createCrystal, writeStory, readStory, cleanName, writeLink, readLink, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, MOST, MELTS, STILL, GUST} = new Function(`"use strict"; ${code}; return {createCrystal, writeStory, readStory, cleanName, writeLink, readLink, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, MOST, MELTS, STILL, GUST};`)();
 
 const run = (C, steps, gust) => { for (let i = 0; i < steps; i++) C.step(gust); return C; };
 const cells = C => { const out = []; for (let r = -C.half + 1; r < C.half; r++) for (let q = -C.half + 1; q < C.half; q++) if (C.ice[C.at(q, r)]) out.push([q, r]); return out; };
@@ -66,6 +66,17 @@ test("a warm finger takes one arm, the far three never change and the two beside
 test("a story survives the trip through a link", () => {
   const story = [{kind: "g", at: 300}, {kind: "s", at: 512}, {kind: "w", at: 512, q: 120, r: -30}, {kind: "w", at: 518, q: -200, r: 100}, {kind: "g", at: 900}, {kind: "s", at: 1300}, {kind: "e", at: 4343}];
   const text = writeStory(story); assert.match(text, /^[a-z0-9.-]+$/); assert.deepEqual(readStory(text), story);
+});
+
+test("a name travels with the story, and only as letters", () => {
+  const story = [{kind: "g", at: 300}, {kind: "s", at: 512}, {kind: "e", at: 4343}], bare = writeStory(story);
+  assert.equal(writeLink(story, "  "), bare); assert.deepEqual(readLink(bare), {plan: story, to: ""});
+  for (const name of ["Anna", "Zoë", "Mary-Jane O'Neil", "Søren", "Łucja", "小雪", "नेहा"]) assert.deepEqual(readLink(writeLink(story, name)), {plan: story, to: name});
+  assert.equal(cleanName("<b>Anna</b> http://x.y/?q=1 \u202e0800 123"), "bAnnab httpx.yq");
+  assert.equal([...cleanName("a".repeat(80))].length, 24); assert.equal(cleanName("  a   b  "), "a b");
+  assert.deepEqual(readLink(bare + "~%E0%A4%A"), {plan: story, to: ""}, "a broken name is left out");
+  assert.equal(readLink("hello~Anna"), null); assert.equal(readLink("~Anna"), null);
+  assert.equal(readLink(bare + "~" + encodeURIComponent("<img onerror=x>")).to, "img onerrorx");
 });
 
 test("the longest story the page records still fits in a link", () => {

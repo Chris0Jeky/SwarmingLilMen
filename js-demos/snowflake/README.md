@@ -17,6 +17,9 @@ uses WebGL 2 and no other site.
   little into the gap.
 - **The link** holds the steps at which gusts began and ended, where the warm finger was, and when it was finished. The
   model has no random numbers, so the page grows the same crystal again. Nothing is sent or stored by the page.
+- **A name and a picture:** a name can go with the link, after a `~`. Only letters, spaces, points, hyphens and
+  apostrophes are kept, 24 at most, both when it is written and when it is read. "Save a picture" makes a PNG of 1200 by
+  1200 with the name under the crystal.
 - **The colours at the end:** blue ice froze in a gust, gold ice in still air.
 - **Controls:** hold anywhere, or the button. "Warm finger" melts where you drag. Keyboard: hold Space for a gust, W for
   the warm finger, arrow keys to move it (Shift for longer steps), Enter to melt, P to pause. A press on the button by
