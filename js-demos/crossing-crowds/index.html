@@ -35,6 +35,7 @@ canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4
 .round:hover { background: rgba(40, 24, 40, .92); border-color: var(--lamp) } .round:active { transform: scale(.94) }
 .round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
 .round[aria-pressed="true"] { border-color: var(--lamp); color: #ffd9a6 }
+.title::before { content: ""; position: absolute; inset: -34px -70px -26px -60px; z-index: -1; background: radial-gradient(ellipse at 38% 50%, rgba(5, 6, 16, .78), rgba(5, 6, 16, .52) 48%, rgba(5, 6, 16, 0) 74%); pointer-events: none }
 .hint::before { content: ""; position: absolute; inset: -46px -4px -34px; z-index: -1; background: radial-gradient(ellipse at center, rgba(5, 6, 16, .80), rgba(5, 6, 16, .55) 45%, rgba(5, 6, 16, 0) 72%); pointer-events: none }
 .hint { left: 0; right: 0; bottom: calc(var(--safe-b) + 132px); text-align: center; padding: 0 20px; pointer-events: none }
 .hint p { margin: 0; font: 650 clamp(1.45rem, 6vw, 2.25rem) / 1.12 var(--display); letter-spacing: -.01em; text-shadow: 0 2px 20px #000, 0 0 3px rgba(0, 0, 0, .9); transition: opacity .9s }
@@ -297,7 +298,7 @@ function createCrowd({wide = 22, tall = 22, density = CROWDING, hurry = 1.3, ahe
 
 const FLOOR_MARGIN = 2.4;
 /** How many pixels make a metre in a window w by h: big enough that an umbrella 1.05 m across is about 50 px on a phone. */
-const pixelsAMetre = (w, h) => Math.max(46, Math.min(58, Math.min(w, h) * .12 + 3));
+const pixelsAMetre = (w, h) => Math.max(38, Math.min(58, Math.min(w, h) * .095 + 3));
 /** A floor a little larger than the window, so nobody appears or vanishes in view. */
 const floorFor = (w, h) => { const k = pixelsAMetre(w, h); return {wide: +Math.max(10, w / k + FLOOR_MARGIN).toFixed(2), tall: +Math.max(10, h / k + FLOOR_MARGIN).toFixed(2)}; };
 // MODEL END
@@ -313,7 +314,7 @@ const S = {
   rainT: 0, dry: false, rainAmt: 1, wave: [.6, .8],
   drag: "", keyUser: false, held: null, pointer: [0, 0], stepped: 0,
   formed: true, hold: 0, checkAt: 0, lineAt: -99, lineAngle: 0, lineHalf: 0, lineSeen: 0, told: "", turned: false, handleSeen: false,
-  puddles: new Float32Array(48), nPud: 0, handleAt: 0, glowAt: -99, packed: 0
+  bandK: 0, bandFrame: 0, sun: 0, tipped: false, keyed: false, puddles: new Float32Array(48), nPud: 0, handleAt: 0, glowAt: -99, packed: 0
 };
 const ring = {x: 0, y: 0, r: 100, band: 38};
 
@@ -374,7 +375,7 @@ void main() {
 }`;
 // What changes: light from signs beyond the picture smeared long on the wet ground and broken by rain rings, a signal that tints it.
 const GROUND = `#version 300 es
-precision highp float; in vec2 px; out vec4 o; uniform vec2 res; uniform float S, time, rain; uniform int level; uniform vec3 sig; uniform vec4 lamp[5]; uniform vec3 lampCol[5]; uniform sampler2D base, dial; ${LIB}
+precision highp float; in vec2 px; out vec4 o; uniform vec2 res; uniform float S, time, rain, sun; uniform int level; uniform vec3 sig; uniform vec4 lamp[5]; uniform vec3 lampCol[5]; uniform sampler2D base, dial; ${LIB}
 void main() {
   vec2 m = px / S, uv = px / res; vec4 b = texture(base, vec2(uv.x, 1. - uv.y)); float pud = b.a; vec3 col = b.rgb;
   float ring = 0.; vec2 push = vec2(0.);
@@ -396,11 +397,19 @@ void main() {
     float broken = .45 + .9 * fbm(vec2(dx * 4., from * .7 + float(i) * 5.3 + push.y * .8));
     glow += lampCol[i] * prof * along * broken * L.z * .55;
   }
-  col += glow * wet * (.55 + .45 * rain);
-  col += vec3(.55, .62, .85) * ring * (.10 + .55 * pud) + glow * ring * 2.0;
+  float night = 1. - .9 * sun;
+  col += glow * wet * (.55 + .45 * rain) * night * .6;
+  col += (vec3(.55, .62, .85) * ring * (.10 + .55 * pud) + glow * ring * 2.0) * night;
   vec2 q = vec2(uv.x * res.x / res.y - 1.1, uv.y + .05); float sd = length(q);
-  col += sig * exp(-sd * 1.9) * (.08 + .22 * pud + .3 * smoothstep(.3, .7, luma));
+  col += sig * exp(-sd * 1.9) * (.08 + .22 * pud + .3 * smoothstep(.3, .7, luma)) * night * .6;
   col += vec3(.060, .030, .016) * exp(-length((uv - vec2(.12, .06)) * vec2(1., 1.4)) * 3.) + vec3(.012, .02, .05) * exp(-length(uv - vec2(.9, .95)) * 2.6);
+  { // The rain has stopped: clouds part and a low gold sun comes in from the left. Wet ground lightens and holds the pale sky.
+    float side = 1. - smoothstep(-.15, 1.1, uv.x * .92 + uv.y * .22), sk = fbm(vec2(m.x * .45, m.y * 3.2) + 3.), streak = fbm(vec2(m.x * 1.4 - time * .02, m.y * .5));
+    vec3 lit = col * (1. + 3.4 * sun) + sun * (vec3(.105, .088, .070) + vec3(1., .58, .17) * (.09 + .62 * side * side + .22 * side) * (.6 + .6 * streak));
+    lit += vec3(.50, .64, .86) * sun * (.045 * sk + .60 * pud * (.55 + .45 * sk)) * (.6 + .6 * (1. - side));
+    lit += vec3(1., .58, .20) * sun * exp(-length((uv - vec2(-.06, .30)) * vec2(1.4, .8)) * 2.4) * .42;
+    col = lit;
+  }
   vec4 dl = texture(dial, uv); col = col * (1. - dl.a) + dl.rgb;
   vec2 vv = uv - .5; col *= 1. - dot(vv, vv) * .62;
   col = 1. - exp(-col * 1.55);
@@ -417,7 +426,7 @@ void main() {
   vec2 px = a0.xy + c * q * S; gl_Position = vec4(px.x / res.x * 2. - 1., 1. - px.y / res.y * 2., 0., 1.);
 }`;
 const PERSON_COMMON = `
-in vec2 p; flat in vec4 d0; flat in vec4 d1; flat in vec4 d2; flat in float op; out vec4 o; uniform float S, time; uniform vec2 res, buf; ${LIB}
+in vec2 p; flat in vec4 d0; flat in vec4 d1; flat in vec4 d2; flat in float op; out vec4 o; uniform float S, time, sun; uniform vec2 res, buf; ${LIB}
 vec3 umbrellaColour(float g, float s) {
   float k = floor(fract(s * 5.31) * 4.);
   if (g < .5) return k < 1. ? vec3(1., .80, .34) : k < 2. ? vec3(1., .66, .50) : k < 3. ? vec3(1., .94, .78) : vec3(1., .86, .50);
@@ -437,13 +446,21 @@ void main() {
   vec2 cc = canopyCentre(ang, d1.xy, op); float Ro = .54 * mix(.3, 1., op);
   float a = .60 * (1. - smoothstep(Ro * .5, Ro * 1.3, length(p - cc - vec2(.07, .11)))) * (kind > 2.5 && kind < 3.5 ? 0. : .35 + .65 * op);
   a += .42 * (1. - smoothstep(.08, .34, length(p - vec2(.05, .07))));
-  float g = exp(-pow(length(p - cc - vec2(0., .10)) / (Ro * 1.55), 2.)) * (.10 + .75 * pud) * smoothstep(.05, .6, op) * (kind > 2.5 && kind < 3.5 ? 0. : 1.);
-  vec3 e = c * g * .85;
+  float g = exp(-pow(length(p - cc - vec2(0., .10)) / (Ro * 1.55), 2.)) * (.06 + .45 * pud) * smoothstep(.05, .6, op) * (kind > 2.5 && kind < 3.5 ? 0. : 1.);
+  vec3 e = c * g * .85 * (1. - .85 * sun);
   // The wet ground keeps a long, soft reflection of the umbrella behind it. In a stripe these join up into a row.
   { vec2 w = rot(p, -ang); float along = clamp(-w.x, 0., 1.9), side = w.y, len = 1. - along / 1.9; float wake = exp(-pow(side / (.30 + .06 * along), 2.)) * len * len * smoothstep(-.35, .1, -w.x) * smoothstep(.05, .5, op) * (kind > 2.5 && kind < 3.5 ? 0. : 1.);
-    e += c * wake * (.16 + .55 * pud) * (1. + 2.2 * glowK) * .8; }
+    e += c * wake * (.16 + .55 * pud) * (1. + 2.2 * glowK) * .8 * (1. - .85 * sun); }
   if (kind > 2.5 && kind < 3.5 && jump > .02) { float r = abs(length(p) - (.18 + .55 * jump)); float w = exp(-pow(r / .035, 2.)) * (1. - jump) ; e += vec3(.7, .8, 1.) * w * .8; a *= 1. - w * .2; }
   if (kind > 3.5 && kind < 4.5) { vec2 q = rot(p, -ang); a += .35 * (1. - smoothstep(.04, .24, length((q - vec2(.30, .80)) * vec2(.8, 1.4)))); }
+  { // Long soft shadows, thrown away from the low sun, from people whose umbrellas are closed.
+    float dry = sun * (1. - smoothstep(.2, .65, op));
+    if (dry > .002) {
+      vec2 sdv = normalize(vec2(1., .26)); float L = 1.9, t = dot(p, sdv), sw = dot(p, vec2(-sdv.y, sdv.x)), tt = clamp(t / L, 0., 1.), wd = .34 - .17 * smoothstep(0., .55, tt) + .05 * tt;
+      float sh = exp(-pow(sw / wd, 2.)) * smoothstep(-.10, .22, t) * (1. - smoothstep(.45, 1., t / L));
+      a = max(a, dry * .46 * sh * (1. - .55 * tt));
+    }
+  }
   o = vec4(e, clamp(a, 0., .85));
 }`;
 const PERSON_BODY = `#version 300 es
@@ -455,7 +472,8 @@ vec3 coatColour(float g, float s) {
 }
 void main() {
   float ang = d0.z, phase = d1.z, jump = d1.w, grp = d2.x, kind = d2.y, sd = d2.z;
-  vec2 lean = d1.xy, q = rot(p, -ang); vec4 acc = vec4(0.);
+  float fur = 1. - smoothstep(.20, .65, op), big = 1. + .4 * fur * (kind > 2.5 && kind < 3.5 ? .55 : 1.);
+  vec2 pp = p / big, lean = d1.xy, q = rot(pp, -ang); vec4 acc = vec4(0.);
   bool child = kind > 2.5 && kind < 3.5, dog = kind > 3.5 && kind < 4.5, red = kind > 4.5, clear = kind > .5 && kind < 1.5;
   vec3 base = canopyBase(kind, grp, sd);
   // The dog trots at its person's side, on a lead.
@@ -504,8 +522,8 @@ void main() {
     over(acc, vec3(.9, .7, .05), (1. - smoothstep(.006, .012, abs(b.y))) * ell(b, vec2(0.), vec2(.150, .150)) * .6);
   }
   // A closed umbrella, carried.
-  float furl = child || red && false ? 0. : 1. - smoothstep(.20, .65, op);
-  if (furl > .01) { vec2 a = rot(vec2(.06, .335), ang), e = rot(vec2(.44, .31), ang); float d = seg(p, a, e); over(acc, base * .85, furl * (1. - smoothstep(.034, .044, d))); over(acc, vec3(.08), furl * (1. - smoothstep(.01, .02, length(p - e)))); vec2 ax = normalize(e - a); float side = dot(p - a, vec2(-ax.y, ax.x)); over(acc, vec3(1., .95, .9), furl * .32 * (1. - smoothstep(.034, .044, d)) * (1. - smoothstep(.004, .016, abs(side + .014)))); }
+  float furl = child ? 0. : fur;
+  if (furl > .01) { vec2 a = rot(vec2(.12, .365), ang), e = rot(vec2(-.07, .380), ang); float d = seg(pp, a, e); over(acc, base * .85, furl * (1. - smoothstep(.030, .040, d))); over(acc, vec3(.08), furl * (1. - smoothstep(.01, .02, length(pp - e)))); vec2 ax = normalize(e - a); float side = dot(pp - a, vec2(-ax.y, ax.x)); over(acc, vec3(1., .95, .9), furl * .32 * (1. - smoothstep(.030, .040, d)) * (1. - smoothstep(.004, .016, abs(side + .014)))); }
   // The canopy: eight ribs, a scalloped edge, taut panels each with a light of its own, a wet sheen.
   if (!child && op > .02) {
     vec2 cc = canopyCentre(ang, lean, op), dd = p - cc; float R = .54 * (1. + .035 * sin(phase * 2. + sd * 6.)), Rc = R * mix(.16, 1., op);
@@ -550,6 +568,7 @@ void main() {
       over(acc, vec3(1., .78, .82), exp(-pow(rv / .014, 2.)) * .85); over(acc, vec3(1., .3, .4), exp(-pow(rv / .11, 2.)) * .22);
     }
   }
+  acc.rgb *= mix(vec3(1.), vec3(1.22, 1.05, .82), sun * fur);
   o = acc;
 }`;
 // Rain falls toward the viewer: fine streaks that grow outward from the middle of the picture.
@@ -581,7 +600,7 @@ function createRenderer(target) {
   // People: three vec4 each, in one buffer, drawn as instances.
   const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, 700 * 48, gl.DYNAMIC_DRAW);
   for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(i, 1); }
-  const lamps = new Float32Array([.10, .55, 1.0, 0, .30, .34, .8, 0, .52, .50, .9, 1, .74, .42, .8, 0, .93, .60, .9, 1]), lampCol = new Float32Array([1, .22, .55, .25, 1, .55, 1, .62, .15, 1, .25, .65, .35, 1, .55]);
+  const lamps = new Float32Array([.10, .55, 1.0, 0, .30, .34, .8, 0, .52, .50, .9, 1, .74, .42, .8, 0, .93, .60, .9, 1]), lampCol = new Float32Array([1, .62, .26, .30, .72, 1, 1, .76, .44, .34, .66, 1, 1, .66, .30]);
   const sizeBase = () => { if (bw === target.width && bh === target.height && made === [S.k, S.nPud].join()) return false; bw = target.width; bh = target.height; made = [S.k, S.nPud].join(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bw, bh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); return true; };
   return {
     resize(w, h, dpr) { const a = Math.max(1, Math.round(w * dpr)), b = Math.max(1, Math.round(h * dpr)); if (target.width !== a || target.height !== b) { target.width = a; target.height = b; } },
@@ -595,11 +614,11 @@ function createRenderer(target) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, target.width, target.height); gl.disable(gl.BLEND);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dialTex); if (st.dial) { gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, st.dialFrom); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); }
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.useProgram(ground.p); res(ground); gl.uniform1f(ground.u("S"), S.k); gl.uniform1f(ground.u("time"), st.time); gl.uniform1f(ground.u("rain"), st.rain); gl.uniform1i(ground.u("level"), S.quality); gl.uniform3fv(ground.u("sig"), st.sig); gl.uniform4fv(ground.u("lamp[0]"), lamps); gl.uniform3fv(ground.u("lampCol[0]"), lampCol); gl.uniform1i(ground.u("base"), 0); gl.uniform1i(ground.u("dial"), 1); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.useProgram(ground.p); res(ground); gl.uniform1f(ground.u("S"), S.k); gl.uniform1f(ground.u("time"), st.time); gl.uniform1f(ground.u("rain"), st.rain); gl.uniform1f(ground.u("sun"), st.sun); gl.uniform1i(ground.u("level"), S.quality); gl.uniform3fv(ground.u("sig"), st.sig); gl.uniform4fv(ground.u("lamp[0]"), lamps); gl.uniform3fv(ground.u("lampCol[0]"), lampCol); gl.uniform1i(ground.u("base"), 0); gl.uniform1i(ground.u("dial"), 1); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * 12);
       for (const p of [under, body]) {
-        gl.useProgram(p.p); res(p); gl.uniform1f(p.u("S"), S.k); gl.uniform1f(p.u("reach"), p === under ? 2.1 : 0); if (p === under) gl.uniform1f(p.u("glowK"), st.glowK); gl.uniform1f(p.u("time"), st.time); gl.uniform3fv(p.u("wave"), st.wave); gl.uniform2f(p.u("buf"), target.width, target.height); gl.uniform3fv(p.u("sig"), st.sig); if (p === under) gl.uniform1i(p.u("base"), 0);
+        gl.useProgram(p.p); res(p); gl.uniform1f(p.u("S"), S.k); gl.uniform1f(p.u("reach"), p === under ? 2.1 : 0); if (p === under) gl.uniform1f(p.u("glowK"), st.glowK); gl.uniform1f(p.u("time"), st.time); gl.uniform1f(p.u("sun"), st.sun); gl.uniform3fv(p.u("wave"), st.wave); gl.uniform2f(p.u("buf"), target.width, target.height); gl.uniform3fv(p.u("sig"), st.sig); if (p === under) gl.uniform1i(p.u("base"), 0);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
       }
       if (st.rain > .01) { gl.useProgram(rainy.p); res(rainy); gl.uniform1f(rainy.u("time"), st.time); gl.uniform1f(rainy.u("rain"), st.rain); gl.uniform1f(rainy.u("S"), S.k); gl.uniform1i(rainy.u("level"), S.quality); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
@@ -621,7 +640,7 @@ function layout() {
 function build(mixed) {
   const f = floorFor(S.cssW, S.cssH);
   S.crowd = createCrowd({...f, angle: S.crowd ? S.crowd.angle : OPENING, seed: S.seed + S.rounds, striped: !mixed}); S.built = [S.cssW, S.cssH];
-  people(S.crowd); layout(); S.formed = !mixed; S.hold = 0; S.checkAt = 0; S.warm = mixed ? 0 : 240; S.warmUntil = performance.now() + 1500; S.stepped = 0; S.held = null; S.drag = "";
+  people(S.crowd); layout(); S.formed = !mixed; S.lineSeen = 0; S.hold = 0; S.checkAt = 0; S.warm = mixed ? 0 : 240; S.warmUntil = performance.now() + 1500; S.stepped = 0; S.held = null; S.drag = "";
 }
 
 // ---- the loop --------------------------------------------------------------------------------------------------------------
@@ -680,7 +699,7 @@ function draw() {
   const c = S.crowd; if (!c || !R || S.lost) return;
   const n = pack(); wavev[0] = S.wave[0]; wavev[1] = S.wave[1]; wavev[2] = S.rainT;
   { const gl = S.glowAt >= 0 && !reduced ? S.clock - S.glowAt : 99; stage.glowK = gl >= 0 && gl < 3.4 ? Math.min(1, gl / .45) * (1 - clamp((gl - 2.2) / 1.2, 0, 1)) : 0; }
-  stage.time = S.clock; stage.rain = S.rainAmt; stage.sig = signal(S.clock + 4); stage.again = false;
+  stage.time = S.clock; stage.rain = S.rainAmt; stage.sun = S.sun; stage.sig = signal(S.clock + 4); stage.again = false;
   stage.dialFrom = dialCv; stage.dial = paintDial(false); R.draw(instance, n, stage); overlay();
 }
 
@@ -720,7 +739,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { sto
 /** The rain's end: the umbrellas close one after another over seven seconds, and open again the same way. */
 function weather(dt) {
   S.rainT = ease(S.rainT, S.dry ? 1 : 0, dt / 7);
-  S.rainAmt = ease(S.rainAmt, S.dry ? 0 : 1, dt / (S.dry ? 3 : 1.8));
+  S.rainAmt = ease(S.rainAmt, S.dry ? 0 : 1, dt / (S.dry ? 3 : 1.8)); S.sun = ease(S.sun, S.dry ? 1 : 0, dt / (S.dry ? 3.6 : 2.2));
 }
 
 // ---- words -------------------------------------------------------------------------------------------------------------------
@@ -730,7 +749,7 @@ function say(text, aside = false) { const now = performance.now(); clearTimeout(
 const PRESS = "Press Play to let them walk.";
 function setHint(a, b = "", keep = 0) { h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
 /** Lays the line of light along the stripes as they are now, and lights the rows. */
-function showStripes(after) { const c = S.crowd, r = c.stripes(); S.lineAt = S.clock + after; S.glowAt = S.clock + after; S.lineAngle = r.angle; S.lineHalf = c.halfway(); }
+function showStripes(after) { const c = S.crowd, r = c.stripes(); if (r.order <= .2) return; S.lineSeen = 1; S.lineAt = S.clock + after; S.glowAt = S.clock + after; S.lineAngle = r.angle; S.lineHalf = c.halfway(); }
 /** The page looks for stripes only along the line the rule gives, and tells when it finds them. The angle it says is the one it measured. */
 function notice(dt) {
   const c = S.crowd; if (S.clock < S.checkAt || c.visitor && false) return; S.checkAt = S.clock + .5;
@@ -742,9 +761,9 @@ function notice(dt) {
   } else S.hold = 0;
   if (S.hold >= 2) {
     S.formed = true; const r = c.stripes(), half = c.halfway(), a = Math.round(deg(between(r.angle, half)));
-    S.lineAt = S.clock; S.glowAt = S.clock; S.lineAngle = r.angle; S.lineHalf = half; S.lineSeen = 0;
+    S.lineAt = S.clock; S.glowAt = S.clock; S.lineAngle = r.angle; S.lineHalf = half; S.lineSeen = 1;
     const words = `Stripes again, at ${a} degrees to the halfway line.`;
-    setHint(words, "", 9000); say(words, true); sound.chirp();
+    setHint(words, S.tipped ? "" : S.keyed ? "Press Enter to step in." : "Hold anywhere to step in.", 9000); S.tipped = true; say(words, true); sound.chirp();
   }
 }
 
@@ -801,7 +820,7 @@ canvas.addEventListener("keydown", e => {
     if (S.keyUser && c.visitor) { const v = c.visitor, s = .6; c.stand(v.tx + (k === "ArrowRight" ? s : k === "ArrowLeft" ? -s : 0), v.ty + (k === "ArrowDown" ? s : k === "ArrowUp" ? -s : 0)); wake(); }
     else if (k === "ArrowLeft" || k === "ArrowRight") {
       if (stuck()) { e.preventDefault(); return; }
-      const before = c.angle; turnTo(c.angle + (k === "ArrowRight" ? 1 : -1) * rad(10)); if (c.angle === before && !e.repeat) { setHint("That is as narrow as it goes.", "Narrower stripes are too faint to see.", 4000); say("That is as narrow as the dial goes."); } else { const a = Math.round(Math.abs(deg(c.angle))); setHint(`${a} degrees apart.`, "", 3000); if (!e.repeat) say(`${a} degrees apart.`); }
+      S.keyed = true; const before = c.angle; turnTo(c.angle + (k === "ArrowRight" ? 1 : -1) * rad(10)); if (c.angle === before && !e.repeat) { setHint("That is as narrow as it goes.", "Narrower stripes are too faint to see.", 4000); say("That is as narrow as the dial goes."); } else { const a = Math.round(Math.abs(deg(c.angle))); setHint(`${a} degrees apart.`, "", 3000); if (!e.repeat) say(`${a} degrees apart.`); }
     } else used = false;
   } else used = false;
   if (used) e.preventDefault();
@@ -815,7 +834,7 @@ function toggleKeyUser() {
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
 function setPaused(p) { S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); acc = 0; if (h2.textContent === PRESS) h2.textContent = ""; } sound.pause(p); wake(); }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
-$("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; S.keyUser = false; S.dry = false; S.rainT = 0; S.rainAmt = 1; S.crowd.angle = OPENING; build(true); syncButtons(); setHint("Everyone mixed up.", "Watch them find stripes.", 8000); say("Started again. The two crowds are mixed up, and stripes will form."); sound.restart(); wake(); });
+$("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; S.keyUser = false; S.dry = false; S.rainT = 0; S.rainAmt = 1; S.sun = 0; S.crowd.angle = OPENING; build(true); syncButtons(); setHint("Everyone mixed up.", "Watch them find stripes.", 8000); say("Started again. The two crowds are mixed up, and stripes will form."); sound.restart(); wake(); });
 const rainBtn = $("rain");
 rainBtn.addEventListener("click", () => {
   if (S.lost) return; S.dry = !S.dry; S.wave = S.dry ? [.6, .8] : [-.6, -.8]; rainBtn.textContent = S.dry ? "Bring the rain" : "Let it stop"; rainBtn.setAttribute("aria-pressed", String(S.dry));
@@ -827,6 +846,7 @@ const soundBtn = $("sound");
 soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
 
 // ---- what lies on the ground: the ring and the two ways (under the people), the stripes the page found (over them) -----------------
+const BINS = 640, binA = new Float32Array(BINS), binT = new Float32Array(BINS); let bandWarm = null, bandCool = null, bandSpan = 0;
 const dialCv = document.createElement("canvas"), dialPen = dialCv.getContext("2d"); let dialKey = "";
 /** The dial is painted on a small canvas and given to the ground, so that it lies under the umbrellas. */
 function paintDial(force) {
@@ -847,18 +867,26 @@ function paintDial(force) {
 function overlay() {
   const d = over.width / S.cssW, c = S.crowd; pen.setTransform(d, 0, 0, d, 0, 0); pen.clearRect(0, 0, S.cssW, S.cssH);
   if (!c) return; const x = ring.x, y = ring.y, r = ring.r, a0 = c.way[0], a1 = c.way[1], on = S.drag === "turn", pulse = S.handleSeen || S.paused ? 0 : .5 + .5 * Math.sin(S.clock * 3.2);
-  const age = S.clock - S.lineAt;
-  // For three seconds after stripes are found, each person lights a soft band of ground along them: the rows stand out.
-  const gl = S.glowAt >= 0 && !reduced ? S.clock - S.glowAt : 99;
-  if (gl >= 0 && gl < 3.4 && S.packed) {
-    const env = Math.min(1, gl / .45) * (1 - clamp((gl - 2.2) / 1.2, 0, 1)), ca = Math.cos(S.lineAngle), sa = Math.sin(S.lineAngle), len = S.k * 2.6;
-    pen.globalCompositeOperation = "lighter"; pen.lineCap = "round";
-    for (let g = 0; g < 2; g++) for (const [wd, al] of [[1.9, .35], [1.3, .35], [.75, .45]]) {
-      pen.lineWidth = S.k * wd; pen.strokeStyle = g ? `rgba(60, 150, 230, ${.085 * al * env * 3})` : `rgba(255, 190, 90, ${.10 * al * env * 3})`; pen.beginPath();
-      for (let i = 0; i < S.packed; i++) { const o = i * 12; if (instance[o + 8] !== g || instance[o + 9] > 4) continue; pen.moveTo(instance[o] - ca * len, instance[o + 1] - sa * len); pen.lineTo(instance[o] + ca * len, instance[o + 1] + sa * len); }
-      pen.stroke();
+  // The measured stripes light the ground: warm bands where the warm crowd walks, cool ones where the cool crowd does. Bright for three seconds, then a steady glow.
+  const gl = S.glowAt >= 0 && !reduced ? S.clock - S.glowAt : 99, reward = gl >= 0 && gl < 3.4 ? Math.min(1, gl / .45) * (1 - clamp((gl - 2.2) / 1.2, 0, 1)) : 0;
+  S.bandK += ((S.formed && S.lineSeen === 1 && S.warm <= 0 && S.packed ? .85 : 0) - S.bandK) * (S.formed ? .08 : .25);
+  const env = Math.max(reward, S.bandK);
+  if (env > .01 && S.packed) {
+    const ca = Math.cos(S.lineAngle), sa = Math.sin(S.lineAngle), L = Math.hypot(S.cssW, S.cssH), bw = S.k * .3, nb = Math.min(BINS, Math.ceil(2 * L / bw));
+    if (!(S.bandFrame++ % 3) || !bandWarm) {
+      const reach = Math.round(S.k * .8 / bw); binA.fill(0, 0, nb); binT.fill(0, 0, nb);
+      for (let i = 0; i < S.packed; i++) {
+        const o = i * 12; if (instance[o + 9] > 4) continue;
+        const u = (instance[o] - x) * -sa + (instance[o + 1] - y) * ca, bi = Math.floor((u + L) / bw), sg = instance[o + 8] === 0 ? 1 : -1;
+        for (let j = -reach; j <= reach; j++) { const q = bi + j; if (q < 0 || q >= nb) continue; const w = 1 - Math.abs(j) / (reach + 1); binA[q] += sg * w; binT[q] += w; }
+      }
+      bandWarm = pen.createLinearGradient(0, -L, 0, -L + nb * bw); bandCool = pen.createLinearGradient(0, -L, 0, -L + nb * bw);
+      for (let q = 0; q < nb; q++) { const sc = binA[q] / (binT[q] + .6), m = Math.min(.46, Math.max(0, Math.abs(sc) - .10) * .9), at = (q + .5) / nb; bandWarm.addColorStop(at, `rgba(255, 196, 96, ${sc > 0 ? m : 0})`); bandCool.addColorStop(at, `rgba(70, 170, 255, ${sc < 0 ? m : 0})`); }
+      bandSpan = nb * bw;
     }
-    pen.globalCompositeOperation = "source-over";
+    pen.save(); pen.translate(x, y); pen.rotate(S.lineAngle); pen.globalAlpha = Math.min(1, env) * (1 - .55 * S.sun);
+    pen.fillStyle = bandWarm; pen.fillRect(-L, -L, 2 * L, bandSpan); pen.fillStyle = bandCool; pen.fillRect(-L, -L, 2 * L, bandSpan);
+    pen.restore();
   }
   // The handle on the cool arrow: one big round thing at the edge of the ring.
   const hx = x + Math.cos(a1) * r, hy = y + Math.sin(a1) * r, hr = on ? 32 : 27 + pulse * 5; pen.shadowColor = "rgba(80, 220, 240, .9)"; pen.shadowBlur = 22;
@@ -868,15 +896,6 @@ function overlay() {
   // How far apart they walk.
   const da = wrapAngle(a1 - a0), mid = a0 + da / 2, lab = Math.round(Math.abs(deg(da))) + "°"; pen.font = "650 16px 'Sofia Sans', system-ui, sans-serif"; pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillStyle = "rgba(255, 244, 234, .95)"; pen.shadowColor = "rgba(0, 0, 0, .95)"; pen.shadowBlur = 8;
 const near = Math.abs(da) < 1.2, lr = near ? r + 30 : r * .72; pen.fillText(lab, x + Math.cos(mid) * lr, y + Math.sin(mid) * lr); pen.shadowBlur = 0;
-  // The stripes the page found: a thin line of light along them, and the line halfway between.
-  if (age >= 0 && age < 9) {
-    const k = Math.min(1, age / .5) * (1 - clamp((age - 7.5) / 1.5, 0, 1)), L = Math.hypot(S.cssW, S.cssH), cx = Math.cos(S.lineAngle), cy = Math.sin(S.lineAngle), hx2 = Math.cos(S.lineHalf), hy2 = Math.sin(S.lineHalf);
-    pen.globalCompositeOperation = "lighter"; pen.lineCap = "round";
-    const g = pen.createLinearGradient(x - cx * L, y - cy * L, x + cx * L, y + cy * L); g.addColorStop(0, "rgba(255,240,210,0)"); g.addColorStop(.3, `rgba(255,240,210,${.5 * k})`); g.addColorStop(.7, `rgba(255,240,210,${.5 * k})`); g.addColorStop(1, "rgba(255,240,210,0)");
-    pen.strokeStyle = g; pen.lineWidth = 2; pen.shadowColor = "rgba(255, 220, 160, .9)"; pen.shadowBlur = 16; pen.beginPath(); pen.moveTo(x - cx * L, y - cy * L); pen.lineTo(x + cx * L, y + cy * L); pen.stroke();
-    pen.shadowBlur = 0; pen.setLineDash([6, 9]); pen.lineWidth = 1.5; pen.strokeStyle = `rgba(255,255,255,${.30 * k})`; pen.beginPath(); pen.moveTo(x - hx2 * r * 1.3, y - hy2 * r * 1.3); pen.lineTo(x + hx2 * r * 1.3, y + hy2 * r * 1.3); pen.stroke(); pen.setLineDash([]);
-    pen.globalCompositeOperation = "source-over";
-  }
   if (c.visitor && c.stepped > 0 && S.drag === "stand") {
     const v = c.visitor, vx = (v.x - S.left) * S.k, vy = (v.y - S.north) * S.k, w = String(c.stepped); pen.font = "700 19px 'National Park', system-ui, sans-serif"; pen.fillStyle = "#fff4ea"; pen.shadowColor = "rgba(0,0,0,.95)"; pen.shadowBlur = 8; pen.fillText(w, vx, vy - S.k * .95); pen.shadowBlur = 0;
   }
@@ -924,7 +943,7 @@ canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = 
 canvas.addEventListener("webglcontextrestored", () => { dialKey = ""; drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); resize(); setHint("The rain is back.", "", 5000); say("The picture is back."); if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the crossing again.</p></div>"; onShow(false); } });
 function setUp() {
   const r = canvas.getBoundingClientRect(); S.cssW = Math.max(2, r.width); S.cssH = Math.max(2, r.height); sharpen(); build(false); syncButtons();
-  if (reduced) { setPaused(true); for (let n = 0; n < 240; n++) advance(); S.warm = 0; S.formed = true; frac = 1; setHint("Nobody told them to make stripes.", "Turn one crowd."); }
+  if (reduced) { setPaused(true); for (let n = 0; n < 240; n++) advance(); S.warm = 0; S.formed = true; frac = 1; { const r = S.crowd.stripes(); if (r.order > .2) { S.lineSeen = 1; S.lineAngle = r.angle; S.lineHalf = S.crowd.halfway(); S.glowAt = -99; } } setHint("Nobody told them to make stripes.", "Turn one crowd."); }
   draw(); wake(); new ResizeObserver(resize).observe(canvas);
 }
 function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); window.crossing = {S, advance, draw, notice, where: k => { const c = S.crowd; for (let i = 0; i < c.count; i++) if (kindOf[i] === k) return [Math.round((c.x[i] - S.left) * S.k), Math.round((c.y[i] - S.north) * S.k)]; return null; }}; }
