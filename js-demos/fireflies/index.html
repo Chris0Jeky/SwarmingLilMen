@@ -334,8 +334,12 @@ function adapt(ms) {
   if (holdUp > 0) holdUp--; else if (ema < floor * 1.2 + 1.5 && S.quality > 0) { if (++fast > 600) { S.quality--; fast = 0; holdUp = 1200; sharpen(); } } else fast = 0;
 }
 function sharpen() { S.dpr = dprFor(); if (R) R.resize(S.cssW, S.cssH, S.dpr); }
+let due = 0;
 function frame(now) {
-  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .25); last = now; S.frames++; if (!S.paused) adapt(ms);
+  raf = requestAnimationFrame(frame);
+  if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
+  const ms = now - last, dt = clamp(ms * .001, 0, .25); last = now; S.frames++; if (!S.paused) adapt(ms);
   if (travel) moveView(dt); if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !travel) return;
   if (!S.paused) { acc += dt; let n = 0; while (acc >= STEP && n < 16) { S.bank.step(); acc -= STEP; n++; S.clock += STEP; watchOne(); sound.hear(); } if (acc >= STEP) acc = 0; notice(n * STEP); }
   draw();
@@ -452,7 +456,9 @@ canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = 
 canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); if (!S.bank) setUp(); else { resize(); setHint("The night is back.", "", 5000); say("The picture is back."); } if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the fireflies again.</p></div>"; onShow(false); } });
 function setUp() { resize(); if (reduced) setPaused(true); begin(); draw(); new ResizeObserver(resize).observe(canvas); }
 function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); }
-boot();
+/** Let the words appear before the heavy work starts. */
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+soon(boot);
 </script>
 </body>
 </html>

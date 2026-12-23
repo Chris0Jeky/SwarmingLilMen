@@ -306,8 +306,10 @@ function drawPast() {
 }
 function draw() { if (rw) drawRing(); if (pw) drawPast(); }
 
+let due = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
   const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
   if (!running || !seen || document.hidden) return;
   for (owed += dt * rate; owed >= TICK; owed -= TICK) advance();

@@ -828,7 +828,7 @@ const S = {
   meal: null, flakes: [], bubbles: [], counting: null, known: null, rubbed: 0, healAt: -1e9, hintStep: 0, dirty: true, lost: false, sound: false, fed: false
 };
 function renderer() { try { return createRenderer(canvas); } catch (error) { console.warn(error); return null; } }
-let R = params.get("webgl") === "0" ? null : renderer();
+let R = null;
 const rand = seeded("looks");
 const specks = Array.from({length: 190}, () => ({x: rand(), y: rand(), z: .3 + rand() * .7, phase: rand() * 6.28}));
 // two small schools far behind: each fish keeps a place in its school
@@ -1133,6 +1133,7 @@ function frame(now) {
   raf = 0;
   if (document.hidden || S.lost) return;
   // a 120 Hz screen asks twice as often as we draw
+  if (sheet.open) { last = now; raf = requestAnimationFrame(frame); return; }     // nothing to see behind the sheet
   if (now < due - 3) { raf = requestAnimationFrame(frame); return; }
   if (!S.paused || S.finger || S.hatch) raf = requestAnimationFrame(frame);
   due = Math.max(due + 1000 / 60, now + 8);
@@ -1222,6 +1223,7 @@ canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); cancelAni
 canvas.addEventListener("webglcontextrestored", () => { S.lost = false; R = renderer(); if (!R) { noDrawing(); return; } S.cssW = 1; size(); sound.resume(); wake(); });
 function noDrawing() { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
 function boot() {
+  R = params.get("webgl") === "0" ? null : renderer();
   if (!R) { noDrawing(); return; }
   send(createSkin({seed: params.get("seed") || "dive", lazy: true}));
   new ResizeObserver(size).observe(canvas); size();
@@ -1229,7 +1231,9 @@ function boot() {
   draw(); wake();
   window.livingSkin = {S, R, draw, feed, another};
 }
-boot();
+/** Let the words appear before the heavy work starts. */
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+soon(boot);
 </script>
 </body>
 </html>

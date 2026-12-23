@@ -1069,8 +1069,13 @@ $("pause").addEventListener("click", () => {
 $("snd").addEventListener("click", () => { const on = audio.toggle(); $("snd").setAttribute("aria-pressed", String(!!on)); });
 
 // ---------- start ----------
+let due = 0, stirred = 0;
+/** While paused nothing is drawn, but for a moment after a touch or a key. */
+for (const what of ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "input"]) window.addEventListener(what, () => { stirred = performance.now(); }, {capture: true, passive: true});
 function frame(now) {
   raf = requestAnimationFrame(frame);
+  if ($("sheet").open || paused && now - stirred > 2500) { lastNow = now; return; }
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
   const dt = Math.min(.1, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
   if (lost) return;                                            // the graphics chip dropped the picture: wait for it
   adapt(dt); update(dt); draw();
@@ -1083,7 +1088,7 @@ function setup() {
   layout(); freshGame(seed);
   new ResizeObserver(() => { layout(); draw(); }).observe(world);
   glc.addEventListener("webglcontextlost", e => { e.preventDefault(); progOK = false; lost = true; say("The picture was lost for a moment. The search is waiting."); });
-  glc.addEventListener("webglcontextrestored", () => { initGL(); uploadMap(); uploadLand(true); lost = false; });
+  glc.addEventListener("webglcontextrestored", () => { initGL(); uploadMap(); uploadLand(true); lost = false; stirred = performance.now(); });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { cancelAnimationFrame(raf); raf = 0; audio.hide(true); }
     else if (!raf) { lastNow = performance.now(); raf = requestAnimationFrame(frame); audio.hide(false); }

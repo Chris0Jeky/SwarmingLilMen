@@ -434,7 +434,7 @@ const S = {
 };
 /** null where the browser has no WebGL 2, or its graphics card refuses the drawing. */
 function renderer() { try { return createRenderer(canvas); } catch (error) { console.warn(error); return null; } }
-let R = params.get("webgl") === "0" ? null : renderer();   // ?webgl=0 shows what a browser without WebGL 2 sees
+let R = null;
 let bytes = null;
 
 function layoutFor(cssW, cssH, dpr) {
@@ -529,6 +529,7 @@ function adapt(ms) {
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
+  if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
   const live = !S.paused && (S.act !== "pour" || S.hold !== null || S.pile.busy > 0 || S.auto.length > 0 || S.hot || S.clock - S.hop < 1.2) || S.ping !== null && now - S.ping.t0 < 1600 || S.fade < 1;
   if (now < due - 2) return; due = Math.max(due + (live ? 1000 / 60 : 1000 / 30), now);      // sixty pictures a second at most on any screen, and thirty when only the candles move
   const ms = now - last; last = now; if (live && S.wasLive) adapt(ms); S.wasLive = live;
@@ -637,13 +638,17 @@ const sound = (() => {
 })();
 
 // ---- starting ---------------------------------------------------------------------------------------------------------------
-if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
-else {
+function boot() {
+  R = params.get("webgl") === "0" ? null : renderer();   // ?webgl=0 shows what a browser without WebGL 2 sees
+  if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; return; }
   if (params.get("open")) S.opening = Number(params.get("open")) || 0;
   open(S.opening); R.setGrid(S.pile.n); if (reduced) { S.fade = 1; setPaused(true); setHint("Hold the glass. Pour light in."); } resize();
   new ResizeObserver(() => { if (Math.abs(canvas.clientWidth - S.cssW) > .5 || Math.abs(canvas.clientHeight - S.cssH) > .5) { resize(); S.awake = 2; } }).observe(canvas); start();
   window.roseWindow = {S};
 }
+/** Let the words appear before the heavy work starts. */
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+soon(boot);
 </script>
 </body>
 </html>

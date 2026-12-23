@@ -17,7 +17,7 @@
 [hidden] { display: none !important }
 html, body { margin: 0; height: 100%; background: var(--umber); color: var(--straw); font: 1.0625rem/1.5 var(--body); overflow: hidden; overscroll-behavior: none }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline-offset: -4px }
+canvas { transition: opacity .6s; position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline-offset: -4px }
 .ui { position: fixed; inset: 0; pointer-events: none; padding: max(.6rem, env(safe-area-inset-top)) max(.9rem, env(safe-area-inset-right)) max(.7rem, env(safe-area-inset-bottom)) max(.9rem, env(safe-area-inset-left)); display: flex; flex-direction: column; justify-content: space-between }
 .ui > * { pointer-events: auto }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; pointer-events: none }
@@ -262,7 +262,9 @@ function createColony(o = {}) {
     strokes.splice(at, 1); rebuildWalls(); colony.lifted = time; return true;
   };
   /** Run for some seconds before anyone looks, with calmer choices, so there is one straight trail to begin with. */
-  colony.warm = seconds => { const {k, vanish} = A; Object.assign(A, CALM); for (let n = 0; n < seconds * 30; n++) colony.step(); A.k = k; A.vanish = vanish; };
+  /** Warm up a second at a time, so a page can spread the work. */
+  colony.warming = function* (seconds) { const {k, vanish} = A; Object.assign(A, CALM); for (let n = 1; n <= seconds * 30; n++) { colony.step(); if (n % 6 === 0) yield n; } A.k = k; A.vanish = vanish; };
+  colony.warm = seconds => { const run = colony.warming(seconds); while (!run.next().done); };
   colony.crumb = (px, py) => {
     if (blocked(px, py) || foods.filter(f => f.amount > 0).length >= 24) return -1;
     for (const f of foods) if (f.amount > 0 && Math.hypot(px - f.x, py - f.y) < foodRadius(f) + 1) return -1;
@@ -872,7 +874,6 @@ function prepare() {
   scentTex = gl.createTexture();
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
-prepare();
 
 // ---- the world on screen
 let colony = null, W = 1, H = 1, ratio = 1, cell = 10, offX = 0, offY = 0, scentBytes = null, scentFor = [0, 0];
@@ -891,15 +892,27 @@ const antsFor = (w, h) => Math.min(MOST_ANTS, Math.round(w * h * (.052 + .06 * M
 
 function hashSeed(n) { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); }
 
+let nursery = 0;
 function freshColony() {
-  const size = worldFor(W, H);
-  const lay = layout(size.w, size.h, "night market " + runCount);
-  wantAnts = antsFor(size.w, size.h);
+  const size = worldFor(W, H), mine = ++nursery;
+  const lay = layout(size.w, size.h, "night market " + runCount), want = antsFor(size.w, size.h);
   // Warm up before the first frame, so a trail is already busy when the page opens. The other fruits are put down afterwards.
-  colony = createColony({seed: "night " + runCount, w: size.w, h: size.h, count: MOST_ANTS, active: wantAnts, layout: lay, refill: true});
-  colony.warm(76);
-  for (const f of lay.later) colony.fruit(f.kind, f.x, f.y, f.amount);
-  for (let n = 0; n < (still.matches ? 40 : 4) * 30; n++) colony.step();
+  // It is done a little at a time: the page answers meanwhile, and the picture fades in when the colony is ready.
+  const young = createColony({seed: "night " + runCount, w: size.w, h: size.h, count: MOST_ANTS, active: want, layout: lay, refill: true});
+  const work = (function* () {
+    yield* young.warming(76);
+    for (const f of lay.later) young.fruit(f.kind, f.x, f.y, f.amount);
+    for (let n = 1; n <= (still.matches ? 40 : 4) * 30; n++) { young.step(); if (n % 6 === 0) yield n; }
+  })();
+  canvas.style.opacity = "0";
+  const some = () => {
+    if (mine !== nursery) return;                                // started again meanwhile
+    let done = false; for (const until = performance.now() + 24; !done && performance.now() < until;) done = work.next().done;
+    if (done) { wantAnts = want; colony = young; moveIn(lay); canvas.style.opacity = ""; } else setTimeout(some);
+  };
+  some();
+}
+function moveIn(lay) {
   rocks = []; fx = []; pen = null; down = null; cursor.on = false; phase = "none"; checkAt = 0; deliveredSeen = colony.delivered; drewOnce = false;
   for (const s of colony.stones) rocks.push({x: s.x, y: s.y, r: s.r, seed: hashSeed(s.x + s.y * 5.3), born: -9, die: 0, rot: hashSeed(s.x * 2.1) * 6.28, stroke: 0, lamp: !!s.lamp});
   makeGrass(lay);
@@ -1195,9 +1208,11 @@ function adapt(dt) {
     calm += dt; if (calm > 3500) { calm = 0; cool = 1500; if (quality < 1) { quality = Math.min(1, quality + .15); fit(true); } else if (detail < 2) detail++; else if (colony.active < wantAnts) colony.setActive(Math.min(wantAnts, Math.round(colony.active * 1.12) + 1)); }
   } else calm = 0;
 }
+let due = 0;
 function frame(t) {
   requestAnimationFrame(frame);
-  if (document.hidden || !colony || !seen || lost) { lastNow = t; return; }
+  if (document.hidden || !colony || !seen || lost || sheet.open) { lastNow = t; return; }
+  if (t < due - 3) return; due = Math.max(due + 1000 / 60, t + 8);      // sixty pictures a second at most on any screen
   const dt = Math.min(100, t - lastNow || 16.7); lastNow = t;
   if (running) {
     adapt(dt);
@@ -1278,13 +1293,16 @@ canvas.addEventListener("webglcontextrestored", () => { prepare(); scentFor = [0
 new ResizeObserver(() => fit(false)).observe(document.documentElement);
 window.addEventListener("resize", () => fit(false));
 
-if (progs) {
+/** Let the words appear before the heavy work starts. */
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+soon(() => {
+  prepare(); if (!progs) return;
   W = window.innerWidth; H = window.innerHeight; ratio = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
   freshColony();
   setRunning(running);
   requestAnimationFrame(frame);
-}
+});
 </script>
 </body>
 </html>

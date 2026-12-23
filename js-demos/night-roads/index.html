@@ -993,7 +993,7 @@ const S = {
 };
 /** null where the browser has no WebGL 2, or its graphics card refuses the drawing. */
 function renderer() { try { return createRenderer(canvas); } catch (error) { console.warn(error); return null; } }
-let R = params.get("webgl") === "0" ? null : renderer();   // ?webgl=0 shows what a browser without WebGL 2 sees
+let R = null;   // ?webgl=0 shows what a browser without WebGL 2 sees
 const rand = seeded("looks");       // for what is only drawn: aircraft, the size of towns
 
 // ---- the processor path: the model itself, stepped here --------------------------------------------------------------------
@@ -1102,8 +1102,11 @@ function adapt(ms) {
 }
 function changeQuality() { S.dpr = dprFor(); R.resize(S.cssW, S.cssH, S.dpr); S.sim.setActive(1 - S.quality * .17); }
 
+let due = 0;
 function frame(now) {
   raf = requestAnimationFrame(frame);
+  if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
   const ms = now - last; last = now; const dt = Math.min(.1, ms / 1000);
   adapt(ms);
   S.frames++; if (S.awake > 0) S.awake--;
@@ -1335,6 +1338,7 @@ const sound = (() => {
 
 // ---- starting --------------------------------------------------------------------------------------------------------------
 function boot() {
+  R = params.get("webgl") === "0" ? null : renderer();
   if (!R) { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; return; }
   new ResizeObserver(resize).observe(canvas);
   const r = canvas.getBoundingClientRect(); S.cssW = r.width; S.cssH = r.height; S.dpr = dprFor(); R.resize(S.cssW, S.cssH, S.dpr);
@@ -1344,7 +1348,9 @@ function boot() {
   draw(); start();
   window.nightRoads = {S, sim: () => S.sim};
 }
-boot();
+/** Let the words appear before the heavy work starts. */
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+soon(boot);
 </script>
 </body>
 </html>

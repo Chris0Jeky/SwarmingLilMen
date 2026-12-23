@@ -17,7 +17,7 @@
 [hidden] { display: none !important }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
 body { position: fixed; inset: 0 }
-canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; background: var(--night) }
+canvas#world { transition: opacity .6s; position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; background: var(--night) }
 a, button { -webkit-tap-highlight-color: transparent }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
 canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
@@ -449,8 +449,18 @@ function shine(dt) {
   const F = S.flock, i = S.ride, up = Math.min(1, dt * 5), down = Math.exp(-dt * 3), g = glow.of, full = S.paused ? Number(F.rules.match) : F.force.match; for (let j = 0; j < F.n; j++) if (g[j] > 0) g[j] = g[j] < .004 ? 0 : g[j] * down;
   if (i >= 0 && S.rideGoal) for (let q = 0; q < F.seen[i]; q++) { const j = F.watch[i * WATCHED + q]; g[j] += Math.max(0, full - g[j]) * up; }
 }
+let due = 0;
 function frame(now) {
-  raf = requestAnimationFrame(frame); const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
+  raf = requestAnimationFrame(frame);
+  if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
+  if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
+  if (S.past < 420) {                                                         // the flock has flown for a while before anyone sees it, worked out a little at a time
+    for (const until = performance.now() + 20; S.past < 420 && performance.now() < until; S.past++) S.flock.step();
+    last = now; if (S.past < 420) return;
+    const F = S.flock; S.was = {spread: F.spread, gap: F.gap}; cam.sx = F.cx; cam.sy = F.cy; cam.sz = F.cz;
+    moveCamera(9); draw(); canvas.style.opacity = "";
+  }
+  const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
   if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !drag && S.rideMix === S.rideGoal) return;
   if (!S.paused) {
     acc += dt; let n = 0; while (acc >= STEP && n < 6) { S.flock.step(); acc -= STEP; n++; } if (acc >= STEP) acc = 0;
@@ -541,8 +551,8 @@ function setPaused(p) {
 }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
 function begin() {
-  const F = S.flock = createFlock({count: most(), seed: S.seed}); glow.of = new Float32Array(F.count); for (let i = 0; i < 420; i++) F.step();
-  S.was = {spread: F.spread, gap: F.gap}; S.told = ""; S.hintStep = 0; S.ride = -1; S.rideGoal = S.rideMix = 0; S.yaw = S.pitch = 0; cam.rp = null; cam.sx = F.cx; cam.sy = F.cy; cam.sz = F.cz; acc = 0;
+  const F = S.flock = createFlock({count: most(), seed: S.seed}); glow.of = new Float32Array(F.count); S.past = 0; canvas.style.opacity = "0";
+  S.was = {spread: 0, gap: 0}; S.told = ""; S.hintStep = 0; S.ride = -1; S.rideGoal = S.rideMix = 0; S.yaw = S.pitch = 0; cam.rp = null; acc = 0;
   for (const k of RULES) $(k).setAttribute("aria-pressed", "true"); rideBtn.textContent = "Ride a bird"; setHint("Take a rule away."); wake();
 }
 $("again").addEventListener("click", () => { if (S.lost) return; begin(); say("Started again. All three rules are on."); });
@@ -578,9 +588,11 @@ canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R;
 function noPicture() { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
 function boot() {
   drawable(); if (!R) { noPicture(); return; }
-  resize(); if (reduced) setPaused(true); begin(); moveCamera(9); draw(); new ResizeObserver(resize).observe(canvas); start();
+  resize(); if (reduced) setPaused(true); begin(); new ResizeObserver(resize).observe(canvas); start();
 }
-boot();
+/** Let the words appear before the heavy work starts. */
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+soon(boot);
 </script>
 </body>
 </html>

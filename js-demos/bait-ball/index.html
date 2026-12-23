@@ -303,7 +303,9 @@ const LEVEL = .9, NOISE = .35, FEAR = 5, FLEE = 3.2, CATCHING = .5, CALM = .16, 
 // MODEL END
 
 // ---- The picture -------------------------------------------------------------------------------
-(() => {
+/** Let the words appear before the heavy work starts. */
+const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(once)); setTimeout(once, 400); };
+soon(() => {
 const $ = id => document.getElementById(id), {sin, cos, PI, hypot, min, max, abs, exp} = Math;
 const canvas = $("sea"), gl = canvas.getContext("webgl2", {antialias: false, alpha: false, depth: false, powerPreference: "high-performance"});
 if (!gl) { $("sorry").hidden = false; return; }
@@ -587,7 +589,7 @@ const cam = {x: 0, y: -2, z: 20, tx: 0, ty: 0, tz: 0, far: 20, fov: .8, shake: 0
 const me = {x: 9, y: 1, z: 3, f: [-1, 0, 0], speed: 0, beat: 0, bend: 0, roll: 0};
 const point = {x: .5, y: .45, on: false, down: false, keys: new Set(), last: -9, kx: .72, ky: .45, byKey: false, auto: false, steers: false};
 const big = {phase: "none", t: 0, nose: [0, -60, 0], f: [0, 1, 0], speed: 0, gape: 0, before: 0, told: false};
-let birds = [], playing = false, paused = still.matches, now = 0, rest = 0, sun2 = [.5, 1.1], round = 0, slow = 1, calmFor = 0, settled = false, nudge = 0, hush = 0, tookBefore = 0, lastTook = 0;
+let ready = false, birds = [], playing = false, paused = still.matches, now = 0, rest = 0, sun2 = [.5, 1.1], round = 0, slow = 1, calmFor = 0, settled = false, nudge = 0, hush = 0, tookBefore = 0, lastTook = 0;
 // One fish the visitor can ride with.
 let ride = -1, rideMix = 0, riding = false, friendsAt = 0; const rideAt = [0, 0, 0], rideTo = [1, 0, 0], friends = [];
 
@@ -847,21 +849,34 @@ function pacing(ms) {
   if (share > .14) { smooth = 0; falls++; watchFrom = now + .6; if (detail > 0) { detail--; resize(); recount(COUNTS[detail]); } else if (shoal.count > 600 && !due) recount(Math.round(shoal.count * .75)); }
   else if (share < .02 && ++smooth > 16 && falls < 2 && detail < (coarse ? 1 : 2)) { smooth = 0; watchFrom = now + 1; detail++; resize(); recount(COUNTS[detail]); }
 }
+let slot = 0;
 function frame(t) {
-  asked = false; if (document.hidden) return; const ms = last ? min(100, t - last) : 16; last = paused ? 0 : t; const dt = min(.05, ms / 1000);
+  asked = false; if (document.hidden || !ready) return;
+  if (t < slot - 3) { wake(); return; } slot = max(slot + 1000 / 60, t + 8);      // sixty pictures a second at most on any screen
+  const ms = last ? min(100, t - last) : 16; last = paused ? 0 : t; const dt = min(.05, ms / 1000);
   if (!paused) { world(dt); pacing(ms); hum(); }
   aim(dt * 60); draw(paused ? 0 : dt * slow); if (!paused) wake();
 }
 function wake() { if (!asked && !document.hidden) { asked = true; requestAnimationFrame(frame); } }
 document.addEventListener("visibilitychange", () => { last = 0; level(); wake(); });
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; say("The picture was lost.", "Reload the page if it does not come back.", 60); pause(true); }); canvas.addEventListener("webglcontextrestored", () => location.reload());
-new ResizeObserver(() => { resize(); aim(paused ? 60 : 1); draw(0); }).observe(canvas);
+new ResizeObserver(() => { resize(); if (ready) { aim(paused ? 60 : 1); draw(0); } }).observe(canvas);
 still.addEventListener("change", () => { if (still.matches) { wasPaused = true; pause(true); } });
 
 // The shoal has been swimming for a while before anyone arrives.
-$("keys").hidden = false; resize(); for (let i = 0; i < 420; i++) shoal.step(); aim(60); me.x = shoal.cx + shoal.spread * 1.25 + 3; me.z = shoal.cz + 2; me.f = [0, 0, -1];
-for (let i = 0; i < 90; i++) { swim(STEP); shoal.step(); } aim(60); aim(60); pause(paused);
-})();
+// It is done a little at a time, so the page answers meanwhile; the picture then fades in.
+let past = 0;
+function before() {
+  for (const until = performance.now() + 24; past < 510 && performance.now() < until; past++) {
+    if (past === 420) { aim(60); me.x = shoal.cx + shoal.spread * 1.25 + 3; me.z = shoal.cz + 2; me.f = [0, 0, -1]; }
+    if (past >= 420) swim(STEP);
+    shoal.step();
+  }
+  if (past < 510) { setTimeout(before); return; }
+  ready = true; aim(60); aim(60); draw(0); canvas.style.opacity = ""; pause(paused);
+}
+$("keys").hidden = false; canvas.style.opacity = "0"; resize(); before();
+});
 </script>
 </body>
 </html>
