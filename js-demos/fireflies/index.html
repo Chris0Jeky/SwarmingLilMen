@@ -428,8 +428,8 @@ const sound = (() => {
   let ctx = null, on = false, master, wing; const heard = new Float32Array(16), rang = new Float32Array(16), NOTES = [220, 277.18, 329.63, 415.3, 440, 554.37, 659.26, 830.6];
   function build() {
     ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -12; limit.ratio.value = 12; master.connect(limit); limit.connect(ctx.destination); const len = ctx.sampleRate * 3, noise = ctx.createBuffer(1, len, ctx.sampleRate), d = noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const path = (type, f, q, g) => { const b = ctx.createBiquadFilter(), a = ctx.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = g; src.connect(b); b.connect(a); a.connect(master); return a; }; path("lowpass", 180, .4, .10); wing = path("bandpass", 4700, 9, .035);
-    const lfo = ctx.createOscillator(), deep = ctx.createGain(); lfo.type = "sine"; lfo.frequency.value = 13; deep.gain.value = .022; lfo.connect(deep); deep.connect(wing.gain); lfo.start(); src.start();
+    const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true; const path = (type, f, q, g) => { const b = ctx.createBiquadFilter(), a = ctx.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.value = g; src.connect(b); b.connect(a); a.connect(master); return a; }; path("lowpass", 180, .4, .10); wing = path("bandpass", 4700, 9, .06);
+    const lfo = ctx.createOscillator(), deep = ctx.createGain(); lfo.type = "sine"; lfo.frequency.value = 13; deep.gain.value = .038; lfo.connect(deep); deep.connect(wing.gain); lfo.start(); src.start();
   }
   // a silent page lets the sound hardware sleep
   const hush = () => setTimeout(() => { if (ctx && (!on || S.paused)) ctx.suspend(); }, 900);
@@ -437,8 +437,8 @@ const sound = (() => {
   return {
     enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost || S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .7, ctx.currentTime, .3); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); hush(); } },
     suspend() { if (ctx) ctx.suspend(); }, resume() { if (live1()) ctx.resume(); }, pause(p) { if (!ctx || !on) return; master.gain.setTargetAtTime(p ? 0 : .7, ctx.currentTime, .2); if (p) hush(); else if (!S.lost) ctx.resume(); },
-    hear() { if (!live1()) return; const B = S.bank, n = B.trees.length; for (let q = 0; q < n; q++) heard[q] *= .86; for (const i of B.lit) heard[B.tree[i]]++; for (let q = 0; q < n; q++) { const part = heard[q] * n * (1 / B.n); if (part > .16 && S.clock - rang[q] > .6) { rang[q] = S.clock; const f = NOTES[q % 8]; tone(f, f * .998, Math.min(.16, part * .22), .012, 1.1); tone(f * 2.01, f * 2, Math.min(.05, part * .07), .008, .5); } } },
-    clear() { rang.fill(-9); heard.fill(0); }, lamp() { if (live1()) tone(620, 300, .06, .006, .12, "triangle"); }, sink() { if (live1()) tone(90, 46, .4, .08, 1.1); }, all() { if (live1()) { tone(110, 110, .22, .5, 4); tone(164.8, 164.8, .12, .7, 4); } }
+    hear() { if (!live1()) return; const B = S.bank, n = B.trees.length; for (let q = 0; q < n; q++) heard[q] *= .86; for (const i of B.lit) heard[B.tree[i]]++; for (let q = 0; q < n; q++) { const part = heard[q] * n * (1 / B.n); if (part > .16 && S.clock - rang[q] > .6) { rang[q] = S.clock; const f = NOTES[q % 8]; tone(f, f * .998, Math.min(.2, part * .28), .012, 1.1); tone(f * 2.01, f * 2, Math.min(.11, part * .15), .008, .6); } } },
+    clear() { rang.fill(-9); heard.fill(0); }, lamp() { if (live1()) tone(620, 300, .06, .006, .12, "triangle"); }, sink() { if (live1()) tone(90, 46, .4, .08, 1.1); }, all() { if (live1()) { tone(110, 110, .22, .5, 4); tone(164.8, 164.8, .12, .7, 4); tone(440, 440, .07, .6, 3.6); tone(659.3, 659.3, .04, .8, 3.2); } }
   };
 })();
 

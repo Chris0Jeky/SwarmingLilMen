@@ -1,5 +1,22 @@
 # PR verification: Avalanche Lab
 
+## Phone performance follow-up (23 December 2026)
+
+The sandpile rules are unchanged. The lattice is drawn only after something changes, at most 60 times a
+second, and only while it is on screen; a paused page stops once the toppling glow has faded. The model
+and the charts go on while the lattice is off screen, because on a phone the charts lie below it. In a
+hidden tab everything waits.
+
+- `node tests/static_check.cjs`: passed. `python tests/browser_smoke.py`: 35 passed checks.
+- A substitute frame clock at 120 and 144 Hz drew 60 pictures a second, and none while paused and
+  untouched.
+- HTML SHA-256: `09feb2152ee76a9fa3583102d453216bbbf2d888bd8858d7e1c17ffe1c89ea37`.
+
+Checked on Windows with Python Playwright 1.62.0 (the folder pins 1.57.0, which was not installed) and
+Chromium 151.0.7922.34. Hosted CI, other browsers and a real phone were not run.
+The HTML SHA-256 is of the committed bytes (LF line endings). `source-provenance.json` stays as the
+import record.
+
 ## Issue #77 follow-up (22 October 2026)
 
 Both defects reproduced with new browser assertions before changing the implementation:

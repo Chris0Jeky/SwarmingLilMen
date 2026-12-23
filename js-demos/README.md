@@ -22,8 +22,9 @@ itself into a ball, and something below notices. Works with a finger, a mouse or
 **[Launch demo](./bait-ball/index.html)** · [About the model](./bait-ball/README.md)
 
 ### [Crossing crowds](./crossing-crowds/)
-Two crowds walk through each other and form lanes by themselves: a corridor, a crossroads, a
-doorway and a pillar you can drag. Each person steers by the time left before a bump.
+Two crowds of umbrellas cross a rainy street seen from above and sort themselves into stripes.
+Turn one crowd with a finger and the stripes turn with it. Press and hold to stand in the crowd
+in red, or let the rain stop.
 
 **[Launch demo](./crossing-crowds/index.html)** · [About the model](./crossing-crowds/README.md)
 
