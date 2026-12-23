@@ -135,8 +135,11 @@ dotnet run --project SwarmSim.Cli -c Release -- --engine reaction-diffusion --co
 # Launch the interactive renderer
 dotnet run --project SwarmSim.Render
 
-# Display CLI options
+# Display options, interactive controls and presets without opening the simulation window
 dotnet run --project SwarmSim.Render -- --help
+
+# Show only the registered presets
+dotnet run --project SwarmSim.Render -- --list-presets
 
 # Run a headless canonical experiment and write manifest/metrics/log artifacts
 dotnet run --project SwarmSim.Cli -c Release -- --scenario balanced --seed 7 --ticks 600 --agents 400 --out runs/
@@ -280,8 +283,8 @@ channels record operational costs and disable exact replay. Definitions and anal
 [the metrics contract](docs/METRICS.md).
 
 Renderer startup applies `--preset` before `--config`, so omitted file fields retain the selected
-preset's values. Both renderer modes use `SimConfig` files; native canonical files belong to the
-headless CLI. The existing five-entry F-key menu and default renderer profile are preserved.
+preset's values. Both renderer modes use `SimConfig` files (use `MaxSpeed`, not `TargetSpeed`).
+Native canonical files with `TargetSpeed` belong to the headless CLI. The existing five-entry F-key menu and default renderer profile are preserved.
 See [renderer configuration](docs/RENDERER_CONFIGURATION.md) and
 [canonical telemetry](docs/CANONICAL_RENDER_TELEMETRY.md) for the tested contracts and manual-check scope.
 
@@ -323,6 +326,11 @@ Swarm Optimization, Crossing crowds and Phantom jam remain browser-only. See the
 
 Hundreds of fireflies in the trees along a dark river, each on its own beat. Show them one with a lamp and they keep
 it. The clocks nudge each other after Winfree (1967).
+
+### [Rose window](js-demos/rose-window/)
+
+A dark chapel with a round window. Pour light in and the Abelian sandpile rule (Bak, Tang and Wiesenfeld, 1987) draws a
+rose. Break it, and the same grains in shuffled order make the same window again.
 
 ### [Firefly Synchrony](js-demos/firefly-synchrony/)
 
@@ -432,6 +440,7 @@ SwarmingLilMen/
 │   ├── fireflies/         # Fireflies that find one beat (browser-only)
 │   ├── firefly-synchrony/  # Phase-coupled oscillators
 │   ├── turing-morphogenesis/ # Independent Gray–Scott demo; periodic native subset available
+│   ├── rose-window/       # The sandpile rule as stained glass (browser-only)
 │   ├── avalanche-lab/     # Integer sandpiles (browser-only)
 │   ├── ecogenesis/        # Synthetic ecology (browser-only)
 │   ├── crossing-crowds/   # Two crowds forming lanes (browser-only)

@@ -745,7 +745,8 @@ LOOKS = {"sea", "air", "earth", "town", "deep"}  # the section palettes in field
 DRAWINGS = {"flock", "order", "ants", "search", "fireflies", "sandpile", "reaction", "lanes", "jam", "shoal", "roads"}  # the ones field.js starts
 REPO_URL = "https://github.com/Chris0Jeky/SwarmingLilMen"
 REPO_MARKER = "#source-repository"  # inert while scanned; see check_index
-NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
+NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
+                "Thirteen", "Fourteen", "Fifteen", "Sixteen"]
 CARD = """        <a class="entry" href="{href}">
           <div class="view"><canvas data-sim="{sim}" aria-hidden="true"></canvas></div>
           <div class="name"><h3>{name}</h3><span class="source">{source}</span></div>

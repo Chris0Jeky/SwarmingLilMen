@@ -39,6 +39,12 @@ beat up, then hold most of it. Follow one to see its clock, and the flashes that
 
 **[Launch demo](./fireflies/index.html)** · [About the model](./fireflies/README.md)
 
+### [Rose window](./rose-window/)
+A dark chapel with a round window. Hold the glass and light runs from pane to pane until a rose appears that nobody
+drew. Break it, and the same light poured back in shuffled order makes the same window.
+
+**[Launch demo](./rose-window/index.html)** · [About the model](./rose-window/README.md)
+
 ### [Firefly Synchrony](./firefly-synchrony/)
 Phase-coupled oscillators: global, spatial and ring coupling.
 
@@ -119,7 +125,7 @@ These JavaScript demos complement the main C# engine by providing:
 - Each demo is a single HTML file (HTML + CSS + JS). The newer ones also use the two typefaces in `type/`
 - No build process or dependencies required
 - Vanilla JavaScript (no frameworks)
-- HTML5 Canvas for rendering; Bait ball, Starlings, Marching locusts, Fireflies, Under the fog, Night market and Night roads use WebGL 2
+- HTML5 Canvas for rendering; Bait ball, Starlings, Marching locusts, Fireflies, Rose window, Under the fog, Night market and Night roads use WebGL 2
 - Optimized for readability over performance
 
 ## Running Demos
