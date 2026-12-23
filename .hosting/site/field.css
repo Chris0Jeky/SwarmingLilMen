@@ -142,7 +142,7 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
 
 @media (max-width: 52rem) {
   .chapter { padding-block-start: 5rem }
-  .chapter > header { margin-block-end: 2rem;
+  .chapter > header { margin-block-end: 2rem; grid-template-columns: minmax(0, 1fr); overflow-wrap: break-word;
     & > canvas { position: static; inline-size: calc(100% + 2 * var(--edge)); margin-inline: calc(-1 * var(--edge)); block-size: 20rem; mask: linear-gradient(transparent, #000 18% 80%, transparent) }
   }
   .entries { column-gap: 0 }   /* eleven gaps are wider than a narrow window with large text */
