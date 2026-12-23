@@ -1124,8 +1124,8 @@ function whenMade(wanted, go) {
   const held = ["webglcontextlost", "webglcontextrestored", "visibilitychange", "input", "pointercancel", "lostpointercapture"], words = $("line").textContent, since = performance.now(); let away = false;
   const hold = e => { e.stopImmediatePropagation(); if (e.type === "webglcontextlost") { e.preventDefault(); away = true; making.clear(); } else if (e.type === "webglcontextrestored") away = false; };   // a picture lost and given back meanwhile is made in go
   const look = () => {
-    const past = performance.now() - since;
-    if (past < 10000 && (away || [...making.values()].some(m => !gl.getProgramParameter(m.p, ext.COMPLETION_STATUS_KHR)))) { if (past > 500) $("line").textContent = "One moment."; setTimeout(() => look(), 25); return; }
+    const past = performance.now() - since, gone = away || gl.isContextLost();
+    if (gone || past < 10000 && [...making.values()].some(m => !gl.getProgramParameter(m.p, ext.COMPLETION_STATUS_KHR))) { if (gone || past > 500) $("line").textContent = gone ? "The picture went away." : "One moment."; setTimeout(() => look(), 25); return; }
     for (const k of held) window.removeEventListener(k, hold, true);
     $("line").textContent = words; go();
   };
