@@ -1134,10 +1134,12 @@ class ScannerBypassTests(unittest.TestCase):
             self.assertEqual((int.from_bytes(data[26:28], "little"), int.from_bytes(data[28:30], "little")), (760, 658))
             self.assertIn(f"<title>{title}", (REPO / "js-demos" / name / "index.html").read_text(encoding="utf-8"))
         self.assertIn('href="#worlds"', page)
+        self.assertIn('id="worlds"', page)
         page, errors = build_site.render_index([("js-demos/bait-ball/index.html", "Bait ball")])  # no other world is published: no empty wall
         self.assertEqual(errors, [])
         self.assertNotIn('class="wall', page)
         self.assertNotIn("<!--WALL-->", page)
+        self.assertNotIn('href="#worlds"', page)
 
     def test_every_card_drawing_ships_and_is_started(self):
         script = (build_site.SITE / "field.js").read_text(encoding="utf-8")

@@ -816,7 +816,8 @@ def render_index(links):
     word = NUMBER_WORDS[count] if count < len(NUMBER_WORDS) else str(count)
     page = template.replace("<!--DEMO-SECTIONS-->", "\n".join(groups)).replace("<!--DEMO-COUNT-->", word) \
         .replace("<!--DOORS-->", "\n".join(doors)) \
-        .replace("<!--WALL-->", WALL.format(tiles="\n".join(tiles)) if tiles else "")
+        .replace("<!--WALL-->", WALL.format(tiles="\n".join(tiles)) if tiles else "") \
+        .replace('href="#worlds"', 'href="#worlds"' if tiles else 'href="#demos"')
     return page, errors
 
 
