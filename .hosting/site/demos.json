@@ -5,6 +5,16 @@
     {"path": "js-demos/rose-window/index.html", "name": "Rose window", "line": "Pour light in. Then break the glass.", "picture": "doors/rose-window.webp"},
     {"path": "js-demos/night-roads/index.html", "name": "Night roads", "line": "Light a town. A road will find it.", "picture": "doors/night-roads.webp"}
   ],
+  "wall": [
+    {"path": "js-demos/phantom-jam/index.html", "name": "Phantom jam", "line": "Take one car. End the jam.", "picture": "doors/phantom-jam.webp"},
+    {"path": "js-demos/fireflies/index.html", "name": "Fireflies", "line": "Tap a tree until they all agree.", "picture": "doors/fireflies.webp"},
+    {"path": "js-demos/crossing-crowds/index.html", "name": "Crossing crowds", "line": "Turn a crowd. Stripes form.", "picture": "doors/crossing-crowds.webp"},
+    {"path": "js-demos/living-skin/index.html", "name": "Living skin", "line": "Rub the stripes off a fish.", "picture": "doors/living-skin.webp"},
+    {"path": "js-demos/boids-basic/index.html", "name": "Starlings", "line": "Take a rule away. Ride a bird.", "picture": "doors/boids-basic.webp"},
+    {"path": "js-demos/ant-colony-optimization/index.html", "name": "Night market", "line": "Draw a wall across the trail.", "picture": "doors/ant-colony-optimization.webp"},
+    {"path": "js-demos/self-propelled-particles/index.html", "name": "Marching locusts", "line": "Add more until they march.", "picture": "doors/self-propelled-particles.webp"},
+    {"path": "js-demos/particle-swarm-optimization/index.html", "name": "Under the fog", "line": "Find the lowest valley.", "picture": "doors/particle-swarm-optimization.webp"}
+  ],
   "sections": [
     {
       "title": "Be the dolphin",

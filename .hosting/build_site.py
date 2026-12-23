@@ -740,6 +740,9 @@ SITE_ASSETS = ("favicon.svg", "field.css", "field.js", "kit/roles.css", "kit/typ
                "kit/sandpile.js", "kit/reaction.js", "kit/drift.js", "kit/slime.js", "kit/life.js", "kit/forms.js",
                "kit/lanes.js", "kit/jam.js", "kit/shoal.js", "kit/roads.js",
                "doors/bait-ball.webp", "doors/rose-window.webp", "doors/night-roads.webp",
+               "doors/phantom-jam.webp", "doors/fireflies.webp", "doors/crossing-crowds.webp", "doors/living-skin.webp",
+               "doors/boids-basic.webp", "doors/ant-colony-optimization.webp", "doors/self-propelled-particles.webp",
+               "doors/particle-swarm-optimization.webp",
                "kit/national-park.woff2", "kit/national-park.OFL.txt",
                "kit/sofia-sans.woff2", "kit/sofia-sans.OFL.txt")
 LOOKS = {"sea", "air", "earth", "town", "deep"}  # the section palettes in field.css that a card group may use; field.js has a backdrop for each
@@ -756,6 +759,13 @@ CARD = """        <a class="entry" href="{href}">
           <span class="open">Open the demo</span>
         </a>"""
 DOOR = """      <a href="{href}"><img src="{picture}" width="760" height="658" alt=""><span><strong>{name}</strong> {line}</span></a>"""
+TILE = DOOR.replace('alt=""', 'alt="" loading="lazy"')  # below the first screen, so its picture waits until it is near
+WALL = """  <section class="wall sea" id="worlds" aria-labelledby="worlds-title">
+    <h2 id="worlds-title">More worlds to play with</h2>
+    <div class="doors tiles">
+{tiles}
+    </div>
+  </section>"""
 GROUP = """    <section class="chapter {look}" aria-labelledby="{gid}">
       <header><h2 id="{gid}">{title}</h2><p>{blurb}</p><canvas data-back="{look}" aria-hidden="true"></canvas></header>
       <div class="entries">
@@ -772,12 +782,12 @@ def render_index(links):
     data = json.loads((SITE / "demos.json").read_text(encoding="utf-8"))
     titles = dict(links)
     esc = html.escape
-    groups, shown, errors, doors = [], set(), [], []
-    for d in data["doors"]:
+    groups, shown, errors, doors, tiles = [], set(), [], [], []
+    for d, place, shape in [(d, doors, DOOR) for d in data["doors"]] + [(d, tiles, TILE) for d in data["wall"]]:
         if d["picture"] not in SITE_ASSETS or not re.fullmatch(r"doors/[a-z-]+\.webp", d["picture"]):
             errors.append(f"demos.json: no picture {d['picture']!r} for the door to {d['path']}")
         elif d["path"] in titles:
-            doors.append(DOOR.format(href=esc(d["path"][len(PREFIX):]), picture=esc(d["picture"]),
+            place.append(shape.format(href=esc(d["path"][len(PREFIX):]), picture=esc(d["picture"]),
                                      name=esc(d["name"]), line=esc(d["line"])))
     for i, section in enumerate(data["sections"]):
         cards = []
@@ -805,7 +815,9 @@ def render_index(links):
     count = len(links)
     word = NUMBER_WORDS[count] if count < len(NUMBER_WORDS) else str(count)
     page = template.replace("<!--DEMO-SECTIONS-->", "\n".join(groups)).replace("<!--DEMO-COUNT-->", word) \
-        .replace("<!--DOORS-->", "\n".join(doors))
+        .replace("<!--DOORS-->", "\n".join(doors)) \
+        .replace("<!--WALL-->", WALL.format(tiles="\n".join(tiles)) if tiles else "") \
+        .replace('href="#worlds"', 'href="#worlds"' if tiles else 'href="#demos"')
     return page, errors
 
 

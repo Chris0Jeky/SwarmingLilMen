@@ -19,6 +19,9 @@ import {shoal} from "./kit/shoal.js";
 import {snow} from "./kit/shoal.js";
 import {roads} from "./kit/roads.js";
 
+// A few browsers have no OffscreenCanvas. The drawings use it only as a canvas nobody sees.
+globalThis.OffscreenCanvas ??= function (width, height) { return Object.assign(document.createElement("canvas"), {width, height}); };
+
 const $ = id => document.getElementById(id);
 const small = matchMedia("(max-width: 52rem)").matches;
 const every = matchMedia("(pointer: coarse)").matches ? 1 / 15 : 0;   // the hills drift slowly; only a mouse makes them lean
