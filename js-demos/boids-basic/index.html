@@ -354,7 +354,7 @@ const context = canvas => canvas.getContext("webgl2", {antialias: true, alpha: f
 const making = new Map();
 function startProgram(gl, a, b) {
   const p = gl.createProgram(), shaders = [];
-  for (const [type, text] of [[gl.VERTEX_SHADER, a], [gl.FRAGMENT_SHADER, b]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(p, s); shaders.push(s); }
+  for (const [stage, code] of [[gl.VERTEX_SHADER, a], [gl.FRAGMENT_SHADER, b]]) { const s = gl.createShader(stage); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(p, s); shaders.push(s); }
   gl.linkProgram(p); making.set(a + b, {p, shaders});
 }
 function takeProgram(gl, a, b) { if (!making.has(a + b)) startProgram(gl, a, b); const m = making.get(a + b); making.delete(a + b); return m; }
