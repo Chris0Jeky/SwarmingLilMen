@@ -545,16 +545,20 @@ void main() {
 `;
 const U = {};
 let gl = null, progOK = false, lost = false, landTex = null, mapTex = null;
-function compile(type, src) {
-  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-  return s;
+const context = () => glc.getContext("webgl2", {antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance"});
+/** Programs that are being made, by their source. Asking how one came out waits until it is ready, so all are started first and asked about later. */
+const making = new Map();
+function startProgram(gl, a, b) {
+  const p = gl.createProgram(), shaders = [];
+  for (const [stage, code] of [[gl.VERTEX_SHADER, a], [gl.FRAGMENT_SHADER, b]]) { const s = gl.createShader(stage); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(p, s); shaders.push(s); }
+  gl.linkProgram(p); making.set(a + b, {p, shaders});
 }
+function takeProgram(gl, a, b) { if (!making.has(a + b)) startProgram(gl, a, b); const m = making.get(a + b); making.delete(a + b); return m; }
 function initGL() {
-  gl = glc.getContext("webgl2", {antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance"});
+  gl = context();
   if (!gl) return false;
-  const p = gl.createProgram();
-  gl.attachShader(p, compile(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p);
+  const {p, shaders} = takeProgram(gl, VERT, FRAG);
+  for (const s of shaders) if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   gl.useProgram(p);
   for (const k of ["uH", "uM", "uRes", "uOff", "uDim", "uTexN", "uMapN", "uLiftAt", "uS", "uCell", "uMapCell", "uT", "uDay", "uLift", "uLake", "uDpr", "uQ"]) U[k] = gl.getUniformLocation(p, k);
@@ -1114,7 +1118,31 @@ function fail() {
   for (const id of ["go", "dig", "rise", "new", "again", "pause", "snd", "ink"]) $(id).hidden = true;
 }
 $("sheet-fool").textContent = `settles more than ${FOOL_M} metres too high in about 1 country in ${FOOLED_ONE_IN}.`;
-setup();
+/** Making the programs takes a second or two in some browsers. Where the browser can say when they are ready, start them all, leave the page alive, and go on then. */
+function whenMade(wanted, go) {
+  const gl = context(), ext = gl && gl.getExtension("KHR_parallel_shader_compile"); if (!ext) { go(); return; }
+  const held = ["webglcontextlost", "webglcontextrestored", "visibilitychange", "input", "pointercancel", "lostpointercapture"], words = $("line").textContent, since = performance.now(); let away = false;
+  const hold = e => { e.stopImmediatePropagation(); if (e.type === "webglcontextlost") { e.preventDefault(); away = true; making.clear(); } else if (e.type === "webglcontextrestored") away = false; };   // a picture lost and given back meanwhile is made in go
+  const look = () => {
+    const past = performance.now() - since, gone = away || gl.isContextLost();
+    if (gone || past < 10000 && [...making.values()].some(m => !gl.getProgramParameter(m.p, ext.COMPLETION_STATUS_KHR))) { if (gone || past > 500) $("line").textContent = gone ? "The picture went away." : "One moment."; setTimeout(() => look(), 25); return; }
+    for (const k of held) window.removeEventListener(k, hold, true);
+    $("line").textContent = words; go();
+  };
+  for (const k of held) window.addEventListener(k, hold, true);
+  for (const [a, b] of wanted(gl)) startProgram(gl, a, b);
+  look();
+}
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => whenMade(() => [[VERT, FRAG]], () => { try { setup(); done(); } catch (error) { done(); throw error; } }));
 
 </script>
 </body>

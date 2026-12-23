@@ -671,6 +671,7 @@ void main() {
   vCol = vec4(mix(vec3(1., .88, .66), vec3(1., .93, .55), us), a * mix(.9, .75, us));
   gl_PointSize = a > .01 ? uPx * mix(2.3, 1.9, us) : 0.;
 }`;
+const VS_POINTS_TEX = VS_POINTS.replace("#version 300 es", "#version 300 es\n#define FROMTEX");
 const FS_POINTS = `#version 300 es
 precision highp float; precision highp sampler2D;
 in vec4 vCol; out vec4 o;
@@ -684,14 +685,18 @@ precision highp float; precision highp sampler2D;
 uniform vec4 uPlane; out vec4 o;
 void main() { float d = length(gl_PointCoord - .5) * 2.; o = vec4(mix(vec3(1., .2, .15), vec3(1.), uPlane.z) * (1. - smoothstep(.1, 1., d)) * (.45 + .55 * uPlane.z), 1.); }`;
 
-function compileProgram(gl, vs, fs, defs = "") {
-  const mk = (type, src) => {
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh, defs ? src.replace("#version 300 es", "#version 300 es\n" + defs) : src); gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
-    return sh;
-  };
-  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+const context = canvas => canvas.getContext("webgl2", {antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance"});
+/** Programs that are being made, by their source. Asking how one came out waits until it is ready, so all are started first and asked about later. */
+const making = new Map();
+function startProgram(gl, a, b) {
+  const p = gl.createProgram(), shaders = [];
+  for (const [stage, code] of [[gl.VERTEX_SHADER, a], [gl.FRAGMENT_SHADER, b]]) { const s = gl.createShader(stage); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(p, s); shaders.push(s); }
+  gl.linkProgram(p); making.set(a + b, {p, shaders});
+}
+function takeProgram(gl, a, b) { if (!making.has(a + b)) startProgram(gl, a, b); const m = making.get(a + b); making.delete(a + b); return m; }
+function compileProgram(gl, vs, fs) {
+  const {p, shaders} = takeProgram(gl, vs, fs);
+  for (const sh of shaders) if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i), name = info.name.replace("[0]", ""); u[name] = gl.getUniformLocation(p, info.name); }
@@ -711,12 +716,12 @@ function makeTarget(gl, w, h) {
 }
 /** The picture. `source` says where the trail and the agents live: on the processor (CPU) or on the graphics card. */
 function createRenderer(canvas) {
-  const gl = canvas.getContext("webgl2", {antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance"});
+  const gl = context(canvas);
   if (!gl) return null;
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const prog = {
     curve: compileProgram(gl, VS_FULL, FS_CURVE), blur: compileProgram(gl, VS_FULL, FS_BLUR), main: compileProgram(gl, VS_FULL, FS_MAIN),
-    pointsCpu: compileProgram(gl, VS_POINTS, FS_POINTS), pointsTex: compileProgram(gl, VS_POINTS, FS_POINTS, "#define FROMTEX"), plane: compileProgram(gl, VS_PLANE, FS_PLANE)
+    pointsCpu: compileProgram(gl, VS_POINTS, FS_POINTS), pointsTex: compileProgram(gl, VS_POINTS_TEX, FS_POINTS), plane: compileProgram(gl, VS_PLANE, FS_PLANE)
   };
   const R = {gl, vao, terrainTex: () => terrainTex, fieldTex: () => fieldTex, trailTex: null, agentTex: null, agentsW: 1, gridW: 0, gridH: 0, dpr: 1, w: 1, h: 1, maxHeight: 1};
   let terrainTex = null, fieldTex = null, cpuTrail = null, T0, T1, GA, Q0, GB, ptsBuf = gl.createBuffer(), ptsData = new Float32Array(2);
@@ -1348,6 +1353,21 @@ function boot() {
   draw(); start();
   window.nightRoads = {S, sim: () => S.sim};
 }
+/** Making the programs takes a second or two in some browsers. Where the browser can say when they are ready, start them all, leave the page alive, and go on then. */
+function whenMade(wanted, go) {
+  const gl = params.get("webgl") === "0" ? null : context(canvas), ext = gl && gl.getExtension("KHR_parallel_shader_compile"); if (!ext) { go(); return; }
+  const held = ["webglcontextlost", "webglcontextrestored", "visibilitychange", "input", "pointercancel", "lostpointercapture"], words = $("hint1").textContent, since = performance.now(); let away = false;
+  const hold = e => { e.stopImmediatePropagation(); if (e.type === "webglcontextlost") { e.preventDefault(); away = true; making.clear(); } else if (e.type === "webglcontextrestored") away = false; };   // a picture lost and given back meanwhile is made in go
+  const look = () => {
+    const past = performance.now() - since, gone = away || gl.isContextLost();
+    if (gone || past < 10000 && [...making.values()].some(m => !gl.getProgramParameter(m.p, ext.COMPLETION_STATUS_KHR))) { if (gone || past > 500) $("hint1").textContent = gone ? "The picture went away." : "One moment."; setTimeout(() => look(), 25); return; }
+    for (const k of held) window.removeEventListener(k, hold, true);
+    $("hint1").textContent = words; go();
+  };
+  for (const k of held) window.addEventListener(k, hold, true);
+  for (const [a, b] of wanted(gl)) startProgram(gl, a, b);
+  look();
+}
 /** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
 const soon = go => {
   let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
@@ -1357,7 +1377,10 @@ const soon = go => {
   for (const k of kinds) window.addEventListener(k, hold, true);
   requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
 };
-soon(done => { boot(); done(); });
+soon(done => whenMade(gl => {
+  const all = [[VS_FULL, FS_CURVE], [VS_FULL, FS_BLUR], [VS_FULL, FS_MAIN], [VS_POINTS, FS_POINTS], [VS_POINTS_TEX, FS_POINTS], [VS_PLANE, FS_PLANE]];
+  return params.get("cpu") || !gl.getExtension("EXT_color_buffer_float") ? all : all.concat([[VS_FULL, FS_AGENTS], [VS_DEPOSIT, FS_DEPOSIT], [VS_FULL, FS_DIFFUSE], [VS_FULL, FS_READ]]);
+}, () => { try { boot(); done(); } catch (error) { done(); throw error; } }));
 </script>
 </body>
 </html>
