@@ -86,8 +86,8 @@
           "path": "js-demos/crossing-crowds/index.html",
           "name": "Crossing crowds",
           "source": "Karamouzas, Skinner & Guy, 2014",
-          "what": "Two crowds walk through each other. Each person steers away from the bumps they see coming, and lanes form.",
-          "try": "Press and hold to stand in the way, or send both crowds through one door.",
+          "what": "Two crowds of umbrellas cross a rainy street, one light and one dark. They sort themselves into stripes without being told.",
+          "try": "Turn the dark crowd with a finger and watch the stripes turn with it, or hold still to step into the crowd in red.",
           "sim": "lanes"
         },
         {

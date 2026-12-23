@@ -67,6 +67,14 @@ test("order is 1 for pure stripes and the finder finds their direction", () => {
 });
 
 // The finder and order at ten degree steps, as measured on a 22 by 22 metre floor at 0.45 to a square metre with three seeds.
+test("striped: true starts the crowds in stripes at the rule's angle, and the default starts mixed", () => {
+  for (const angle of [90, 120, 180]) {
+    const on = createCrowd({...DESK, angle: rad(angle), striped: true}), off = createCrowd({...DESK, angle: rad(angle)});
+    assert.ok(on.order(on.expected()) > .3, `${angle}: striped start has order ${on.order(on.expected()).toFixed(2)}`);
+    assert.ok(off.order(off.expected()) < .2, `${angle}: mixed start has order ${off.order(off.expected()).toFixed(2)}`);
+  }
+});
+
 test("crowds at 60 to 180 degrees make stripes at the rule's angle, as the page says", () => {
   const want = {60: [.26, 120], 90: [.37, 135], 120: [.53, 150], 150: [.51, 165], 180: [.72, 0]};   // [order, angle from the first way] measured on 23 December
   for (const turn of [60, 90, 120, 150, 180]) {

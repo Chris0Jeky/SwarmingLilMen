@@ -97,7 +97,7 @@ dialog .pill { margin-top: .4rem }
   <h2 id="sheetTitle">How it works</h2>
   <p>Each person walks the way they want and looks a few seconds ahead. If they would bump into someone, they lean away, harder the sooner the bump. That is the whole rule.</p>
   <p>Behind somebody of your own crowd there is no bump coming. Bumps come from the other crowd. So people drift to where fewer come, and each crowd gathers in stripes. Turn one crowd and the old stripes break up. New ones stand within about 15 seconds.</p>
-  <p>Mullick and others had real crowds cross at different angles. The stripes always stood at right angles to the line halfway between the two ways. They do here too, and the page measures them. Why that holds so exactly is still an open question.</p>
+  <p>Mullick and others had real crowds cross at different angles. The stripes always stood at right angles to the line halfway between the two ways. They do here too. Why that holds so exactly is still an open question.</p>
   <h3>What is simplified</h3>
   <p>Everyone has the same body, and in the model umbrellas touch nothing. They are only drawn. When the rain stops the people are only drawn too, and the walking does not change. The dial stops at 60 degrees, where narrower stripes are too faint to see. Do not use this to plan a building.</p>
   <h3>Sources</h3>
@@ -895,7 +895,8 @@ function overlay() {
   pen.beginPath(); for (const sg of [-1, 1]) { pen.moveTo(hx + sg * ux * 15 + nx * 6 * -1 + nx * 0, hy + sg * uy * 15 - ny * 6); pen.lineTo(hx + sg * ux * 10 + nx * 0, hy + sg * uy * 10); pen.lineTo(hx + sg * ux * 15 + nx * 6, hy + sg * uy * 15 + ny * 6); } pen.stroke();
   // How far apart they walk.
   const da = wrapAngle(a1 - a0), mid = a0 + da / 2, lab = Math.round(Math.abs(deg(da))) + "°"; pen.font = "650 16px 'Sofia Sans', system-ui, sans-serif"; pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillStyle = "rgba(255, 244, 234, .95)"; pen.shadowColor = "rgba(0, 0, 0, .95)"; pen.shadowBlur = 8;
-const near = Math.abs(da) < 1.2, lr = near ? r + 30 : r * .72; pen.fillText(lab, x + Math.cos(mid) * lr, y + Math.sin(mid) * lr); pen.shadowBlur = 0;
+const near = Math.abs(da) < 1.2, lr = near ? r + 30 : r * .72; { const lx = x + Math.cos(mid) * lr, ly = y + Math.sin(mid) * lr, tw = pen.measureText(lab).width + 16; pen.shadowBlur = 0; pen.fillStyle = "rgba(8, 10, 22, .72)"; pen.beginPath(); pen.roundRect(lx - tw / 2, ly - 13, tw, 26, 13); pen.fill(); pen.fillStyle = "rgba(255, 244, 234, .96)"; pen.shadowColor = "rgba(0, 0, 0, .9)"; pen.shadowBlur = 4; pen.fillText(lab, lx, ly + 1); }
+  pen.shadowBlur = 0;
   if (c.visitor && c.stepped > 0 && S.drag === "stand") {
     const v = c.visitor, vx = (v.x - S.left) * S.k, vy = (v.y - S.north) * S.k, w = String(c.stepped); pen.font = "700 19px 'National Park', system-ui, sans-serif"; pen.fillStyle = "#fff4ea"; pen.shadowColor = "rgba(0,0,0,.95)"; pen.shadowBlur = 8; pen.fillText(w, vx, vy - S.k * .95); pen.shadowBlur = 0;
   }
