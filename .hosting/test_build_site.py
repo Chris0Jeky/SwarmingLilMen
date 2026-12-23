@@ -1092,6 +1092,15 @@ class ScannerBypassTests(unittest.TestCase):
             self.assertIn(f'href="{rel[len(build_site.PREFIX):]}"', page)
         self.assertIn(build_site.NUMBER_WORDS[len(demos)] + " interactive simulations", page)
 
+    def test_the_three_doors_open_published_pages(self):
+        page, errors = build_site.render_index([(rel, rel) for rel in build_site.read_allowlist(REPO)])
+        self.assertEqual(errors, [])
+        doors = page.split('<div class="doors">')[1].split("</div>")[0]
+        self.assertEqual(doors.count("<a href="), 3)  # the page says "one of these three"
+        page, errors = build_site.render_index([("js-demos/bait-ball/index.html", "Bait ball")])
+        self.assertEqual(errors, [])
+        self.assertEqual(page.split('<div class="doors">')[1].split("</div>")[0].count("<a href="), 1)
+
     def test_every_card_drawing_ships_and_is_started(self):
         script = (build_site.SITE / "field.js").read_text(encoding="utf-8")
         for section in json.loads((build_site.SITE / "demos.json").read_text(encoding="utf-8"))["sections"]:
