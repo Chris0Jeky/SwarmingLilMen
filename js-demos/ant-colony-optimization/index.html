@@ -66,7 +66,7 @@ dialog button.close { min-height: 44px; padding: 0 1.3rem; border: 0; border-rad
       <div class="heading"><h1>Night market</h1><p>An ant colony, finding its way by scent.</p></div>
     </div>
     <div class="round">
-      <button id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" hidden/><path id="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+      <button id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" hidden/><path id="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
       <button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="bars" d="M9 6v12M15 6v12"/><path id="tri" d="M8 5.5v13l10-6.5z" hidden/></svg></button>
       <button id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19.5 4v4.2h-4.2"/></svg></button>
     </div>
@@ -1252,7 +1252,7 @@ $("sound").addEventListener("click", () => {
   if (on && !sound) sound = makeSound();
   if (on && !sound) { say("Sound is not available in this browser."); return; }
   if (sound) sound.on(on);
-  b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Sound on. Turn sound off" : "Sound off. Turn sound on");
+  b.setAttribute("aria-pressed", String(on));
   $("waves").toggleAttribute("hidden", !on); $("mute").toggleAttribute("hidden", on);   // SVG has no hidden property
 });
 

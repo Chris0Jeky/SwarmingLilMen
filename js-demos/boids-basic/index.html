@@ -81,7 +81,7 @@ dialog .pill { margin-top: .4rem }
 <a class="back" href="../index.html">SwarmingLilMen</a>
 <h1 class="title">Starlings<small id="sub">Three rules, and no leader.</small></h1>
 <div class="tools">
-  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
   <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
 </div>
@@ -548,7 +548,7 @@ function begin() {
 $("again").addEventListener("click", () => { if (S.lost) return; begin(); say("Started again. All three rules are on."); });
 const sheet = $("sheet"); $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 const soundBtn = $("sound");
-soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); soundBtn.setAttribute("aria-label", S.sound ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(S.sound); });
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
 
 // ---- sound: wings, and a low evening chord that thins when the flock falls apart -----------------------------------------------
 const sound = (() => {

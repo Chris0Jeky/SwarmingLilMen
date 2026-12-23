@@ -1066,7 +1066,7 @@ $("pause").addEventListener("click", () => {
   setPaused(!paused);
   if (mode === "resend") hudSculpt();
 });
-$("snd").addEventListener("click", () => { const on = audio.toggle(); $("snd").setAttribute("aria-pressed", String(!!on)); $("snd").setAttribute("aria-label", on ? "Sound on" : "Sound"); });
+$("snd").addEventListener("click", () => { const on = audio.toggle(); $("snd").setAttribute("aria-pressed", String(!!on)); });
 
 // ---------- start ----------
 function frame(now) {

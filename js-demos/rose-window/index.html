@@ -76,7 +76,7 @@ dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 } dialog
 <a class="back" href="../index.html">SwarmingLilMen</a>
 <h1 class="title">Rose window<small id="sub">Nobody drew this one.</small></h1>
 <div class="tools">
-  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound off. Turn on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
   <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
 </div>
@@ -607,7 +607,7 @@ $("brim").addEventListener("click", () => { if (S.act !== "pour" || S.lost) retu
 $("again").addEventListener("click", () => { if (S.fade < 1) return; S.fade = 0; S.said = false; open(++S.opening); $("sub").textContent = "Nobody drew this one."; setHint("Hold the glass. Pour light in."); say("Started again with another window."); });
 const sheet = $("sheet");
 $("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
-$("sound").addEventListener("click", () => { const on = S.sound = !S.sound; $("wave").setAttribute("d", on ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); $("sound").setAttribute("aria-pressed", String(on)); $("sound").setAttribute("aria-label", on ? "Sound on. Turn off" : "Sound off. Turn on"); sound.enable(on); });
+$("sound").addEventListener("click", () => { const on = S.sound = !S.sound; $("wave").setAttribute("d", on ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); $("sound").setAttribute("aria-pressed", String(on)); sound.enable(on); });
 
 // ---- sound: glass that rings as light passes, more and higher the more panes move ----------------------------------------------
 const sound = (() => {
