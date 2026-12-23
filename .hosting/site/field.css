@@ -52,11 +52,12 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
   & .question p { margin-block: 1.1rem 0; font-size: var(--step-1); line-height: 1.4; max-inline-size: 34ch }
   & .question p a { color: inherit; font-weight: 600 }
 }
-/* Three doors straight into the best of it, on the first screen. Pictures of the real pages, not drawings of them. */
+/* Three doors straight into the best of it, on the first screen. Pictures of the real pages, not drawings of them.
+   The words are in the flow, so larger text makes a taller door. */
 .doors { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(.7rem, 1.6vw, 1.6rem); margin-block-end: clamp(1.4rem, 3.4vw, 3.4rem);
-  & a { position: relative; display: block; overflow: clip; block-size: clamp(11rem, 36svh, 24rem); border-radius: 14px; color: #fff; text-decoration: none; background: #171a45; box-shadow: 0 18px 44px -18px rgb(20 16 60 / .75), 0 0 0 1px rgb(255 255 255 / .28) }
+  & a { position: relative; display: grid; align-items: end; overflow: clip; min-block-size: clamp(11rem, 36svh, 24rem); border-radius: 14px; color: #fff; text-decoration: none; background: #171a45; box-shadow: 0 18px 44px -18px rgb(20 16 60 / .75), 0 0 0 1px rgb(255 255 255 / .28) }
   & img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 42%; transition: scale .5s }
-  & span { position: absolute; inset: auto 0 0; padding: 3.4rem 1.1rem .95rem; line-height: 1.3; background: linear-gradient(transparent, rgb(8 8 28 / .72) 46%, rgb(8 8 28 / .9)); text-wrap: balance }
+  & span { position: relative; padding: 3.4rem 1.1rem .95rem; line-height: 1.3; background: linear-gradient(transparent, rgb(8 8 28 / .72) 46%, rgb(8 8 28 / .9)); text-wrap: balance }
   & strong { display: block; font: 660 var(--step-2) / 1.1 var(--display); letter-spacing: -.015em; margin-block-end: .2rem }
   & a:hover img { scale: 1.04 }
   & a:hover { box-shadow: 0 18px 44px -18px rgb(20 16 60 / .75), 0 0 0 3px #fff }
@@ -64,7 +65,7 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
 }
 /* The other worlds, as a wall of pictures. */
 .wall { padding: clamp(2.5rem, 5vw, 5rem) var(--edge) clamp(1rem, 3vw, 3rem); & h2 { font-weight: 620; margin-block-end: clamp(1.1rem, 2vw, 2rem) } }
-.doors.tiles { grid-template-columns: repeat(4, 1fr); margin: 0; & a { block-size: auto; aspect-ratio: 760 / 658; display: grid; align-items: end } & a:focus-visible { outline-color: #fff; box-shadow: none } & strong { font-size: var(--step-1) } & span { position: relative; padding: 3rem .95rem .8rem } }   /* the words are in the flow, so larger text makes a taller tile */
+.doors.tiles { grid-template-columns: repeat(4, 1fr); margin: 0; & a { min-block-size: 0; aspect-ratio: 760 / 658 } & a:focus-visible { outline-color: #fff; box-shadow: none } & strong { font-size: var(--step-1) } & span { padding: 3rem .95rem .8rem } }
 @media (prefers-reduced-motion: reduce) { .doors img { transition: none } .doors a:hover img { scale: none } }
 .brand { margin-inline-end: auto; font: 700 1.25rem var(--display); letter-spacing: -.01em }
 .aside { position: absolute; inset: 4.9rem var(--edge) auto auto; z-index: 1; color: var(--ink); line-height: 1.35 }
@@ -157,9 +158,9 @@ html { scroll-behavior: smooth; font-size: clamp(100%, 48% + .52vw, 150%) }
 }
 @media (max-width: 64rem) { .aside { display: none } }   /* there it would run into the question */
 @media (max-width: 40rem) {
-  .doors { grid-template-columns: 1fr; gap: .75rem; & a { block-size: 8.6rem } & span { padding: 2.2rem 1rem .75rem } & img { object-position: 50% 38% } & a:first-child img { object-position: 50% 9% } }
+  .doors { grid-template-columns: 1fr; gap: .75rem; & a { min-block-size: 8.6rem } & span { padding: 2.2rem 1rem .75rem } & img { object-position: 50% 38% } & a:first-child img { object-position: 50% 9% } }
 }
-@media (max-width: 60rem) { .doors.tiles { grid-template-columns: 1fr 1fr; gap: .75rem; & a, & a:first-child { block-size: auto } & img, & a:first-child img { object-position: 50% 50% } & span { padding: 2.4rem .8rem .65rem; font-size: .95rem; line-height: 1.22 } } }
+@media (max-width: 60rem) { .doors.tiles { grid-template-columns: 1fr 1fr; gap: .75rem; & a, & a:first-child { min-block-size: 0 } & img, & a:first-child img { object-position: 50% 50% } & span { padding: 2.4rem .8rem .65rem; font-size: .95rem; line-height: 1.22 } } }
 @media (max-width: 40rem) { .doors.tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); & a, & a:first-child { aspect-ratio: 5 / 6 } & img, & a:first-child img { object-position: 50% 0 } & span { padding: 1.6rem .75rem .6rem; background: linear-gradient(transparent, rgb(8 8 28 / .7) 38%, rgb(8 8 28 / .9)) } } }
 @media (max-width: 26rem) { .dusk nav { gap: 0 .85rem } .brand { font-size: 1.1rem } }
 @media (forced-colors: active) { .entry .view { outline: 1px solid CanvasText } .doors a { border: 1px solid LinkText } .doors span, .doors.tiles span { background: Canvas; padding-block-start: .6rem } }
