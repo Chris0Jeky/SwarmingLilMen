@@ -516,6 +516,11 @@
     renderRect: { x: 0, y: 0, size: 0 }
   };
 
+  // The loop runs only while there is something to show: see animationFrame.
+  const FRAME_MS = 1000 / 60;
+  let live = false, seen = true, frameId = 0, frameDue = 0;
+  let redraw = true, glowing = false, statsStale = false;
+
   const formatInt = n => Math.round(n).toLocaleString('en-GB');
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const grainsPerEvent = () => 1 << Number(els.grainsPerEvent.value);
@@ -554,7 +559,7 @@
     els.gridSize.value = String(size);
     els.gridSizeValue.textContent = `${size} × ${size}`;
     if (!preserveSettings) resetStats(); else rebaseAccounting();
-    renderWorld(true);
+    renderWorld();
   }
 
   function resetStats() {
@@ -585,7 +590,7 @@
     sim.qHead = 0;
     sim.avalanche = null;
     if (resetStatistics) resetStats(); else rebaseAccounting();
-    renderWorld(true);
+    renderWorld();
   }
 
   function primeLattice(kind = 'critical', resetStatistics = true) {
@@ -605,7 +610,7 @@
       }
     }
     if (resetStatistics) resetStats(); else rebaseAccounting();
-    renderWorld(true);
+    renderWorld();
   }
 
   function applyFaultLine() {
@@ -691,6 +696,7 @@
     sim.totalAdded += amount;
     sim.avalanche.grainsAdded += amount;
     enqueue(idx, 0);
+    invalidate();
   }
 
   function injectDrive(amount = grainsPerEvent(), mode = els.driveMode.value) {
@@ -761,6 +767,7 @@
       processed++;
     }
     if (sim.avalanche && sim.qHead >= sim.queue.length) finishAvalanche();
+    invalidate();
     return processed;
   }
 
@@ -770,7 +777,7 @@
     let steps = 0;
     const started = performance.now();
     while (sim.avalanche && steps < limit) steps += processTopplings(Math.min(250_000, limit - steps));
-    renderWorld(true);
+    renderWorld();
     updateStats(true);
     if (sim.avalanche) toast(`Safety limit reached after ${formatInt(steps)} topplings.`);
     else toast(`Relaxed ${formatInt(steps)} topplings in ${(performance.now() - started).toFixed(1)} ms.`);
@@ -825,7 +832,9 @@
     sim.renderRect = { x: Math.floor((width - size) / 2), y: Math.floor((height - size) / 2), size };
   }
 
-  function renderWorld(force = false) {
+  function renderWorld() {
+    redraw = false;
+    glowing = false;
     resizeCanvas();
     const data = sim.imageData.data;
     const showActivity = els.showActivity.checked;
@@ -840,7 +849,10 @@
       data[p + 1] = Math.round(color[1] + (247 - color[1]) * a * .66);
       data[p + 2] = Math.round(color[2] + (210 - color[2]) * a * .66);
       data[p + 3] = 255;
-      sim.activity[i] *= .91;
+      // Display only. Below .003 the glow no longer changes a pixel, so it ends.
+      const left = sim.activity[i] * .91;
+      sim.activity[i] = left > .003 ? left : 0;
+      if (left > .003) glowing = true;
     }
     sim.offctx.putImageData(sim.imageData, 0, 0);
 
@@ -1014,7 +1026,7 @@
     sim.activity[idx] = 0;
     // A topology edit changes the experiment boundary, so begin a fresh evidence series.
     resetStats();
-    renderWorld(true);
+    renderWorld();
     toast(sim.sinks[idx] ? 'Dissipative sink added.' : 'Sink removed.');
   }
 
@@ -1053,6 +1065,7 @@
     els.budgetValue.textContent = formatInt(toppleBudget());
     els.gridSizeValue.textContent = `${sim.width} × ${sim.height}`;
     els.toggleRun.textContent = sim.paused ? 'Resume' : 'Pause';
+    wake();
   }
 
   function applyPreset() {
@@ -1060,7 +1073,7 @@
     if (fn) fn();
     syncControlLabels();
     updateStats(true);
-    renderWorld(true);
+    renderWorld();
     toast(`Loaded preset: ${els.preset.options[els.preset.selectedIndex].text}`);
   }
 
@@ -1190,7 +1203,7 @@
     for (const key of ['autoDrive','showGrid','showActivity']) if (stagedControls[key] != null) els[key].checked = stagedControls[key];
     els.seed.value = String(sim.seed);
     sim.paused = true;
-    syncControlLabels(); renderWorld(true); updateStats(true);
+    syncControlLabels(); renderWorld(); updateStats(true);
     return stateHash();
   }
 
@@ -1292,14 +1305,43 @@
     }
   }
 
+  function invalidate() {
+    redraw = true;
+    wake();
+  }
+
+  function wake() {
+    if (!live || frameId || !seen || document.hidden) return;
+    frameId = requestAnimationFrame(animationFrame);
+  }
+
+  function rest() {
+    cancelAnimationFrame(frameId);
+    frameId = 0;
+  }
+
+  // Draws only what changed, and ends while paused (or idle) once the glow has faded.
   function animationFrame(now) {
+    frameId = requestAnimationFrame(animationFrame);
+    if (now < frameDue - 2) return;   // at most 60 pictures a second
+    frameDue = Math.max(frameDue + FRAME_MS, now);
+
+    let changed = false;
     if (!sim.paused) {
-      if (sim.avalanche) processTopplings(toppleBudget());
-      else if (els.autoDrive.checked && now >= sim.nextDriveAt) injectDrive(grainsPerEvent(), els.driveMode.value);
+      if (sim.avalanche) { processTopplings(toppleBudget()); changed = true; }
+      else if (els.autoDrive.checked && now >= sim.nextDriveAt) { injectDrive(grainsPerEvent(), els.driveMode.value); changed = true; }
     }
-    renderWorld();
-    updateStats();
-    requestAnimationFrame(animationFrame);
+    if (changed || redraw || glowing) {
+      renderWorld();
+      statsStale = true;
+    }
+    if (statsStale) {
+      const before = sim.lastStatsAt;
+      updateStats();
+      statsStale = sim.lastStatsAt === before;
+    }
+    const driving = !sim.paused && (sim.avalanche || els.autoDrive.checked);
+    if (!driving && !redraw && !glowing && !statsStale) rest();
   }
 
   // Event wiring
@@ -1317,7 +1359,7 @@
     sim.paused = true; syncControlLabels();
     if (!sim.avalanche) injectDrive(1, els.driveMode.value);
     else processTopplings(1);
-    renderWorld(true); updateStats(true);
+    renderWorld(); updateStats(true);
   });
   els.relaxFully.addEventListener('click', relaxFully);
   els.applySeed.addEventListener('click', () => {
@@ -1330,8 +1372,8 @@
   els.importFile.addEventListener('change', () => { if (els.importFile.files[0]) importState(els.importFile.files[0]); els.importFile.value = ''; });
   els.copySummary.addEventListener('click', () => copyText(runSummary()));
   els.saveImage.addEventListener('click', saveImage);
-  els.showGrid.addEventListener('change', () => renderWorld(true));
-  els.showActivity.addEventListener('change', () => renderWorld(true));
+  els.showGrid.addEventListener('change', () => renderWorld());
+  els.showActivity.addEventListener('change', () => renderWorld());
 
   els.world.addEventListener('contextmenu', e => e.preventDefault());
   els.world.addEventListener('pointerdown', e => {
@@ -1343,7 +1385,7 @@
   });
   els.world.addEventListener('pointermove', e => {
     const idx = pointerToCell(e);
-    if (idx >= 0) { sim.selected = idx; updateSelectedCell(); }
+    if (idx >= 0 && idx !== sim.selected) { sim.selected = idx; updateSelectedCell(); invalidate(); }
     if (sim.pointerDown && (e.buttons & 1)) paintCell(idx, e.shiftKey ? 16 : 1);
   });
   const endPointer = () => { sim.pointerDown = false; sim.lastPainted = -1; };
@@ -1359,7 +1401,16 @@
     else if (e.key.toLowerCase() === 'p') primeLattice('critical', true);
     else if (e.key.toLowerCase() === 'c') clearState(true);
   });
-  window.addEventListener('resize', () => { renderWorld(true); drawHistoryChart(); drawDistributionChart(); });
+  window.addEventListener('resize', () => { invalidate(); drawHistoryChart(); drawDistributionChart(); });
+  els.autoDrive.addEventListener('change', wake);
+  new ResizeObserver(invalidate).observe(els.canvasWrap);
+  // Off screen or hidden, the lattice and its drive wait, and carry on from the same state.
+  const stopOrStart = () => {
+    if (seen && !document.hidden) wake();
+    else if (frameId) { rest(); updateStats(true); }
+  };
+  document.addEventListener('visibilitychange', stopOrStart);
+  new IntersectionObserver(entries => { seen = entries[entries.length - 1].isIntersecting; stopOrStart(); }).observe(els.canvasWrap);
 
   // Small browser-console API used by the validation harness and useful for scripted experiments.
   // It exposes commands and copied evidence, not mutable internal arrays.
@@ -1381,7 +1432,7 @@
       else if (prime === 'clear' || prime == null) clearState(true);
       else throw new RangeError("prime must be 'critical', 'subcritical', or 'clear'.");
       els.seed.value = String(sim.seed);
-      syncControlLabels(); renderWorld(true); updateStats(true);
+      syncControlLabels(); renderWorld(); updateStats(true);
       return this.snapshot();
     },
     loadPreset(id) {
@@ -1389,7 +1440,7 @@
       if (!fn) throw new RangeError(`Unknown preset '${id}'.`);
       els.preset.value = id;
       fn();
-      syncControlLabels(); renderWorld(true); updateStats(true);
+      syncControlLabels(); renderWorld(); updateStats(true);
       return this.snapshot();
     },
     drive(amount = 1, mode = els.driveMode.value) {
@@ -1417,14 +1468,14 @@
       sim.heights[idx] = 0;
       sim.queued[idx] = 0;
       sim.activity[idx] = 0;
-      resetStats(); renderWorld(true); updateStats(true);
+      resetStats(); renderWorld(); updateStats(true);
       return this.snapshot();
     },
     process(maxTopplings = 1) {
       const budget = Number(maxTopplings);
       if (!Number.isInteger(budget) || budget <= 0) throw new RangeError('maxTopplings must be a positive integer.');
       const processed = processTopplings(budget);
-      renderWorld(true); updateStats(true);
+      renderWorld(); updateStats(true);
       return { processed, snapshot: this.snapshot() };
     },
     settle(limit = 20_000_000) {
@@ -1432,7 +1483,7 @@
       if (!Number.isInteger(cap) || cap <= 0) throw new RangeError('limit must be a positive integer.');
       let processed = 0;
       while (sim.avalanche && processed < cap) processed += processTopplings(Math.min(250_000, cap - processed));
-      renderWorld(true); updateStats(true);
+      renderWorld(); updateStats(true);
       return { processed, complete: !sim.avalanche, snapshot: this.snapshot() };
     },
     createCheckpoint() { return JSON.parse(JSON.stringify(createCheckpoint())); },
@@ -1493,13 +1544,14 @@
     addAt(Math.floor(sim.height / 2) * sim.width + Math.floor(sim.width * .28), 420);
     processTopplings(28000);
     syncControlLabels();
-    renderWorld(true);
+    renderWorld();
     updateStats(true);
     document.documentElement.dataset.previewReady = 'true';
   } else {
     applyPreset();
     syncControlLabels();
-    requestAnimationFrame(animationFrame);
+    live = true;
+    wake();
   }
 })();
 </script>
