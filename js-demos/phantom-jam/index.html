@@ -325,7 +325,7 @@ const PORTRAIT = () => S.cssH > S.cssW * 1.05;
 /** The picture box the ring should fill, in CSS pixels: on a phone between the words, on a wide screen beside them. */
 function box(tall) {
   const W = S.cssW, H = S.cssH;
-  if (tall) return PORTRAIT() ? {x: 0, y: H * .14, w: W, h: H * .56} : {x: W * .14, y: H * .15, w: W * .78, h: H * .55};
+  if (tall) return PORTRAIT() ? {x: 0, y: H * .14, w: W, h: H * mix(.56, .43, S.driveK)} : {x: W * .14, y: H * .15, w: W * .78, h: H * .55};
   // on a phone the ring gives room to the dial while you drive, so the box slides as you take a car
   return PORTRAIT() ? {x: 0, y: H * .16, w: W, h: Math.max(H * .3, mix(H - 240 - H * .16, H - 365 - H * .16, S.driveK))} : {x: W * .12, y: H * .27, w: W * .78, h: H * .43};
 }
@@ -355,7 +355,7 @@ function placeCamera() {
   // behind your car: the heading is smoothed so the world turns gently
   const q = onRing(S.road.cars[S.mine < 0 ? 0 : S.mine].at), ch = [Math.cos(spot.yaw), Math.sin(spot.yaw)], cx = spot.x, cz = spot.z;
   heading.x += (ch[0] - heading.x) * .06; heading.z += (ch[1] - heading.z) * .06; const hl = Math.hypot(heading.x, heading.z); heading.x /= hl; heading.z /= hl;
-  const pos = [cx - heading.x * 17, 5.6, cz - heading.z * 17], tgt = [cx + heading.x * 15, 1.2, cz + heading.z * 15], e = smooth(0, 1, S.ride);
+  const pos = [cx - heading.x * 19, 6.8, cz - heading.z * 19], tgt = [cx + heading.x * 17, .4, cz + heading.z * 17], e = smooth(0, 1, S.ride);
   aim([mix(high[0], pos[0], e), mix(high[1], pos[1], e), mix(high[2], pos[2], e)], [mix(0, tgt[0], e), mix(0, tgt[1], e), mix(0, tgt[2], e)], mix(fov, 58, e), aspect, mix(sx, 0, e), mix(sy, PORTRAIT() ? .24 : -.06, e));
 }
 
@@ -737,7 +737,7 @@ function build() {
     const f = at(2.2, 0, 0), tail = at(-2.9, 0, 0);
     pool(f[0] + cs * 8.5, f[2] + sn * 8.5, yaw, 8.5, 4.6, 0, 1, .93, .76, .50);
     if (br > .1) pool(tail[0] - cs * 2.0, tail[2] - sn * 2.0, yaw, 7.5, 6.5, 1, 1, .05, .03, br * .85);
-    if (me) { const roof = at(-.1, 2.35, 0); glow(roof[0], roof[1], roof[2], 1.8, 1, .82, .25, .9, 0); for (let k = 1; k < 7; k++) glow(roof[0], roof[1] + k * 1.6, roof[2], .8 + k * .25, 1, .85, .3, .17, 0); pool(x, z, yaw, 13, 13, 1, 1, .8, .25, .45 + .08 * Math.sin(S.clock * 3)); pool(x, z, yaw, 6.5, 6.5, 2, 1, .88, .32, .85); }
+    if (me) { const roof = at(-.1, 2.35, 0); glow(roof[0], roof[1], roof[2], 1.8, 1, .82, .25, .9, 0); for (let k = 1; k < 7; k++) glow(roof[0], roof[1] + k * 1.6, roof[2], .8 + k * .25, 1, .85, .3, .17, 0); const q = 1 - .8 * S.ride; pool(x, z, yaw, 13, 13, 1, 1, .8, .25, q * (.45 + .08 * Math.sin(S.clock * 3))); pool(x, z, yaw, 6.5, 6.5, 2, 1, .88, .32, .85 * q); }
     else if (i === S.hover || i === S.cursor) pool(x, z, yaw, 4, 4, 2, .62, .85, 1, .55);
   }
   return F;
@@ -871,7 +871,7 @@ const soundBtn = $("sound");
 soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
 
 // ---- the past: a sample of every car twice a model second, kept as segments of light on the graphics card ------------------------------------
-const HN = 360, CURT_AGE = 150, HSCALE = .2, HBINS = 256, SAMPLE = .5;
+const HN = 360, CURT_AGE = 150, HSCALE = .28, HBINS = 256, SAMPLE = .5;
 let hk = 0, tickN = 0, ht = -1; const hrow = new Uint8Array(HBINS), order = new Int32Array(24);
 /** One row of the past: how fast the traffic was at each place on the ring, between the cars. */
 function histPush() {
