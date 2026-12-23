@@ -35,10 +35,10 @@ worlds, dynamic lifecycle/event semantics, checkpoint restore or a universal sta
 [kernel contract](docs/SIMULATION_KERNEL.md) and [fingerprint contract](docs/MODEL_STATE_HASHES.md)
 state these limits explicitly.
 
-The twelve browser demos remain separate implementations; five study families now have native
+The sixteen browser demos remain separate implementations; five study families now have native
 counterparts with documented differences. Avalanche, PSO, Ecogenesis, Crossing crowds, Phantom jam,
-Bait ball and Night roads remain browser-only. The publication allowlist holds eleven of them (all but
-Ecogenesis); the public Pages site shows whichever were on it at the last manual dispatch. Combat, metabolism, reproduction and cross-group interactions
+Bait ball, Night roads, Rose window, Living skin, Fireflies and Snowflake remain browser-only. The
+publication allowlist holds fifteen of them (all but Ecogenesis); the public Pages site shows whichever were on it at the last manual dispatch. Combat, metabolism, reproduction and cross-group interactions
 are not made active merely because `SimConfig` contains related settings.
 
 ### Historical scientific qualification — 2026-11-02

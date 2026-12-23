@@ -189,7 +189,7 @@ When adding new demos:
 |--------|-----------|----------|
 | **Purpose** | Research simulation with explicit scale targets | Education & prototyping |
 | **Scale** | Target: 50k-100k agents at 60 interactive FPS remains unmet; see [current core measurements and limits](../PROJECT_STATUS.md#performance-evidence-and-its-limits) | Unmeasured; no dated repository benchmark |
-| **Model coverage** | Six native engines: legacy/canonical boids, Vicsek, ACO, bounded Firefly and periodic Gray–Scott | Twelve independent studies; seven still have no native foundation |
+| **Model coverage** | Six native engines: legacy/canonical boids, Vicsek, ACO, bounded Firefly and periodic Gray–Scott | Sixteen independent studies; eleven have no native foundation |
 | **Shared mechanisms** | Ordered phases, typed double buffers, experiment registry and versioned native state profiles | Each study owns its simulation and UI; shared names do not imply native parity |
 | **Optimization** | SoA/typed state and uniform grids where applicable; SIMD remains planned | Direct, readable browser implementations |
 | **Platform** | .NET 8.0, desktop | Any modern browser |
