@@ -88,7 +88,7 @@ dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 } dialog
   <button class="pill" id="how" type="button">How it works</button>
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
-<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the window cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, or could not draw with it, so the window cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
 <noscript><div class="noscript"><div><h2>Rose window</h2><p>A dark chapel with a round window. You pour light in, and one rule passes it from pane to pane until a rose appears that nobody drew. Break it, pour the same light back in any order, and the same window returns. It needs JavaScript to run.</p></div></div></noscript>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
@@ -432,7 +432,9 @@ const S = {
   broke: 0, grains: null, given: 0, mendT: 0, mendFor: 8, hit: [0, 0], goals: new Float32Array(96), glass: true, hot: false, quality: 0, layout: null, cssW: 1, cssH: 1, pace: 0, slide: false, drops: 0,
   poured: false, said: false, full: false, awake: 0, frames: 0, hop: -9, look: [0, -.5], sound: false, lost: false, wasLive: false, cat: null
 };
-let R = params.get("webgl") === "0" ? null : createRenderer(canvas);   // ?webgl=0 shows what a browser without WebGL 2 sees
+/** null where the browser has no WebGL 2, or its graphics card refuses the drawing. */
+function renderer() { try { return createRenderer(canvas); } catch (error) { console.warn(error); return null; } }
+let R = params.get("webgl") === "0" ? null : renderer();   // ?webgl=0 shows what a browser without WebGL 2 sees
 let bytes = null;
 
 function layoutFor(cssW, cssH, dpr) {

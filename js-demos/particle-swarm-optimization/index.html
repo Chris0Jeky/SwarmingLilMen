@@ -1077,7 +1077,8 @@ function frame(now) {
 }
 function setup() {
   sprite("warm", "255,168,72", 96); sprite("core", "255,244,214", 32); sprite("trail", "255,150,60", 48);
-  if (!initGL()) { fail(); return; }
+  let drawn = false; try { drawn = initGL(); } catch (error) { console.warn(error); }
+  if (!drawn) { fail(); return; }
   const seed = +query.get("seed") || Math.floor(Math.random() * 900000) + 1;
   layout(); freshGame(seed);
   new ResizeObserver(() => { layout(); draw(); }).observe(world);

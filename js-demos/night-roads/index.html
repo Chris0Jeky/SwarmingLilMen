@@ -92,7 +92,7 @@ dialog .pill { margin-top: .4rem }
   <button class="pill" id="how" type="button">How it works</button>
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
-<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, so the night country cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, or could not draw with it, so the night country cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
 <noscript><div class="noscript"><div><h2>Night roads</h2><p>A country seen at night from the air. You tap to light a town, and thousands of blind agents grow roads between the towns by following each other's trail. Then one button shows that it was a slime mould all along. It needs JavaScript to run.</p></div></div></noscript>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
   <h2 id="sheetTitle">How it works</h2>
@@ -544,7 +544,7 @@ void main() {
     float depth = tr.a;
     vec3 sea = mix(vec3(.0022, .0075, .020), vec3(.0003, .0010, .0040), smoothstep(0., .5, depth));
     // the moon's path: thin flecks, stretched toward the moon, twinkling
-    float path = exp(-pow((sp.x - .36 - sp.y * .12) / .12, 2.)) * (.45 + .55 * (1. - sp.y));
+    float path = exp(-(sp.x - .36 - sp.y * .12) * (sp.x - .36 - sp.y * .12) / .0144) * (.45 + .55 * (1. - sp.y));
     vec2 sq = vec2(world.x * 64., world.y * 190.), si = floor(sq);
     vec2 jit = vec2(h21(si + 5.), h21(si + 9.)) * .5 + .25;
     float n = h21(si), tw = fract(n * 23. + t * .22);
@@ -568,7 +568,7 @@ void main() {
     float tl = 0., tc = 0., halo = 0.;
     for (int i = 0; i < 16; i++) {
       if (i >= uNT) break;
-      vec4 tw = uTown[i]; float d = length(g - tw.xy), r = (4. + 1.8 * tw.w) * (.55 + .45 * tw.z), pop = tw.z * (1. + 1.4 * exp(-pow((tw.z - .45) / .22, 2.)));
+      vec4 tw = uTown[i]; float d = length(g - tw.xy), r = (4. + 1.8 * tw.w) * (.55 + .45 * tw.z), pop = tw.z * (1. + 1.4 * exp(-(tw.z - .45) * (tw.z - .45) / .0484));
       tl += pop * exp(-d * d / (3.3 * r * r)); tc += pop * exp(-d * d / (.5 * r * r)); halo += pop * exp(-d / (r * 3.));
     }
     float tdots = step(hh * .96, tl * 1.7 - .04) * lamp;
@@ -603,7 +603,7 @@ void main() {
     agar *= 1. - dot(sp - .5, sp - .5) * .9;
     // the mould: a thin film where a few agents have been, a tube where many have
     float film = smoothstep(.04, .3, gA.r) * .6 + smoothstep(.05, .3, T) * .4, tube = max(smoothstep(.34, .5, gA.r * .7 + T * .1), smoothstep(.3, .5, T)), cord = max(smoothstep(.6, .9, gA.r), smoothstep(1.8, 7., T));
-    float rimline = exp(-pow((gA.r * .7 + T * .1 - .42) / .06, 2.)) * smoothstep(.0, .3, T + gA.r);
+    float rimline = exp(-(gA.r * .7 + T * .1 - .42) * (gA.r * .7 + T * .1 - .42) / .0036) * smoothstep(.0, .3, T + gA.r);
     float dist = 1e3; for (int i = 0; i < 16; i++) { if (i >= uNT) break; dist = min(dist, length(g - uTown[i].xy)); }
     float wave = .5 + .5 * sin(dist * .2 - t * 1.6 + f1 * 3.);
     float grain = .82 + .36 * vn(world * 320. + vec2(t * .35, -t * .2)), flow = .72 + .28 * wave;
@@ -635,7 +635,7 @@ void main() {
   // a ring where a finger or the cursor just was
   if (uPing.z >= 0.) {
     float a = uPing.z, rr = (6. + 60. * (1. - exp(-a * 3.2))) * uDpr, dd = length(frag - vec2(uPing.x, uPing.y));
-    col += vec3(1., .72, .4) * exp(-pow((dd - rr) / (1.6 * uDpr), 2.)) * exp(-a * 2.6) * uPing.w * .85;
+    col += vec3(1., .72, .4) * exp(-(dd - rr) * (dd - rr) / (2.56 * uDpr * uDpr)) * exp(-a * 2.6) * uPing.w * .85;
     col += vec3(1., .8, .5) * exp(-dd * dd / (30. * uDpr * uDpr)) * exp(-a * 5.) * uPing.w * .5;
   }
   col = max(col, 0.) * uFade;
@@ -991,7 +991,9 @@ const S = {
   lit: 0, cuts: 0, hintStep: 0, level: 6, gain: 1 / 6, biggest: 0, prevBiggest: 0, steady: 0, quality: 0, sound: false, key: {on: false, x: 0, y: 0, knife: false, carry: -1},
   map: [1, 1], cssW: 1, cssH: 1, dpr: 1, seed: params.get("seed") || "night", frames: 0
 };
-let R = params.get("webgl") === "0" ? null : createRenderer(canvas);   // ?webgl=0 shows what a browser without WebGL 2 sees
+/** null where the browser has no WebGL 2, or its graphics card refuses the drawing. */
+function renderer() { try { return createRenderer(canvas); } catch (error) { console.warn(error); return null; } }
+let R = params.get("webgl") === "0" ? null : renderer();   // ?webgl=0 shows what a browser without WebGL 2 sees
 const rand = seeded("looks");       // for what is only drawn: aircraft, the size of towns
 
 // ---- the processor path: the model itself, stepped here --------------------------------------------------------------------

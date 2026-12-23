@@ -687,7 +687,7 @@ out vec2 vQ; out vec2 vLd; out vec3 vLit; out vec4 vInfo; out vec2 vSh;
 void main() {
   ${QUAD}
   float kind = aP.w, seed = aQ.x, age = uT - aQ.y, rot = aQ.w;
-  float t = clamp(age / 0.24, 0.0, 1.0), pop = 1.0 + 2.70158 * pow(t - 1.0, 3.0) + 1.70158 * pow(t - 1.0, 2.0);
+  float t = clamp(age / 0.24, 0.0, 1.0), pop = 1.0 + (t - 1.0) * (t - 1.0) * (2.70158 * (t - 1.0) + 1.70158);
   vec2 ctr = aP.xy; float scl = pop, lift = 0.0;
   if (aQ.z > 0.0) { float dt = uT - aQ.z; scl *= 1.0 - clamp(dt / 0.45, 0.0, 1.0); ctr += vec2(cos(seed * 6.283), sin(seed * 6.283)) * dt * 5.0; }
   if (kind > 0.5) { float fall = 1.0 - clamp(age / 0.6, 0.0, 1.0); lift = fall * fall; scl *= 1.0 + lift * 0.7; }

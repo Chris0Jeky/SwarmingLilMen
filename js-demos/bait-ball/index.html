@@ -324,14 +324,16 @@ vec3 water(vec3 d) {
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
 `;
+/** A graphics card that refuses the drawing gets the plain message, not a dead page. */
+function sorry(why) { if (gl.isContextLost()) return; $("sorry").hidden = false; throw new Error(why); }
 function program(vs, fs) {
   const p = gl.createProgram();
   for (const [kind, text] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
     const s = gl.createShader(kind); gl.shaderSource(s, HEAD + text); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) sorry(gl.getShaderInfoLog(s));
     gl.attachShader(p, s);
   }
-  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) sorry(gl.getProgramInfoLog(p));
   const at = new Map(), n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const u = gl.getActiveUniform(p, i); at.set(u.name, gl.getUniformLocation(p, u.name)); }
   return {p, u: name => at.get(name) ?? null};
@@ -397,7 +399,7 @@ void main() {
   vec3 N = normalize(n), v = at - eye; float far = length(v); v /= far; bool inside = gl_FrontFacing && kind > 1.5 && w.x < .3 && w.z != .55; if (dot(N, v) > 0.) N = -N;
   float s = w.x, h = w.y; vec3 skin;     // s: nose to tail, h: belly -1 to back 1
   if (kind < .5) {                       // common dolphin: dark cape, straw flank, grey tail stock, white belly
-    float cape = smoothstep(-.06, .06, h - (.42 - .55 * exp(-pow((s - .42) / .13, 2.))));
+    float cape = smoothstep(-.06, .06, h - (.42 - .55 * exp(-(s - .42) * (s - .42) / .0169)));
     vec3 side = mix(vec3(.62, .47, .27), vec3(.30, .32, .38), smoothstep(.44, .56, s));
     skin = mix(side, vec3(.055, .060, .085), cape); skin = mix(vec3(.80, .78, .76), skin, smoothstep(-.42, -.22, h));
     skin = mix(skin, vec3(.03), (1. - smoothstep(.012, .022, length(vec2(s - .115, (h - .12) * .07)))));
