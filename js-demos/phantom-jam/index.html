@@ -2,166 +2,143 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Phantom jam: a traffic jam out of nothing · SwarmingLilMen</title>
-<meta name="description" content="Cars on a ring road jam with no crash and no bad driver. An interactive traffic simulation in your browser.">
-<meta name="theme-color" content="#11181d">
+<meta name="description" content="A ring road at night. Nobody caused the jam. Take one car, drive a little slower than you like, and watch the whole jam disappear. Then let go.">
+<meta name="theme-color" content="#050d14">
 <style>
+@font-face { font-family: "National Park"; src: url(../type/national-park.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+@font-face { font-family: "Sofia Sans"; src: url(../type/sofia-sans.woff2) format("woff2"); font-weight: 1 1000; font-display: swap }
 :root { color-scheme: dark;
-  --ground: #11181d; --paper: #1a242b; --raised: #23313a; --ink: #f6f5ef; --muted: #c3d0d4; --line: #3a4b55;
-  --east: #ffb45e; --west: #7fdcd2; --focus: #ffe08a;
-  --stop: #ff5d6c; --slowly: #ffc05c; --free: #5fc4d6; --brake: #ff2a3c;
-  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --edge: clamp(1rem, 4vw, 3.5rem) }
+  --display: "National Park", system-ui, sans-serif; --body: "Sofia Sans", system-ui, sans-serif;
+  --night: #050d14; --ink: #fff3e0; --muted: #f0dcc0; --lamp: #ffb35a; --lamp2: #ffd58a; --glass: rgba(6, 12, 20, .76); --edge: rgba(255, 190, 110, .42); --focus: #9fd8ff; --mine: #ffd34d;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px) }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-html { font-size: clamp(100%, 48% + .52vw, 150%) }   /* everything grows together on a large screen */
-body { margin: 0; background: var(--ground); color: var(--ink); font: 1.0625rem/1.55 var(--body) }
-a { color: var(--west) }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
-.top { margin: 0; padding: 1.1rem var(--edge) 0; color: var(--muted) }
-.intro { padding: .8rem var(--edge) 1.4rem; max-inline-size: 64rem }
-h1 { margin: 0; font-size: clamp(2.3rem, 1.4rem + 3vw, 3.9rem); line-height: 1; letter-spacing: -.025em; font-weight: 680 }
-.intro p { margin: .7rem 0 0; font-size: 1.2rem; color: var(--muted); max-inline-size: 72ch }
-.lab { display: grid; gap: 1.25rem; padding: 0 var(--edge); grid-template-columns: minmax(0, 1fr) 21rem }
-.stage { display: grid; grid-template-columns: 1fr 1fr; border-radius: 8px; overflow: clip; background: var(--paper); min-block-size: clamp(22rem, 64svh, 44rem); box-shadow: inset 0 0 0 1px var(--line) }
-.stage figure { position: relative; margin: 0; min-inline-size: 0; display: grid; grid-template-rows: 1fr auto; padding: 1rem }
-.stage canvas { inline-size: 100%; block-size: 100%; min-block-size: 0; contain: size; touch-action: manipulation }
-#ring { cursor: pointer }
-.stage figcaption, .axis { color: var(--muted); font-size: .92rem; margin: 0 }
-.stage figure > figcaption { text-align: center }
-.past { grid-template-rows: auto 1fr auto !important; gap: .6rem; background: var(--ground); box-shadow: inset 0 0 0 1px var(--line) }
-.stage .past > figcaption { text-align: start; color: var(--ink); font-weight: 560 }
-.axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem }
-.hub { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; color: var(--muted); line-height: 1.2 }
-.hub strong { font-size: clamp(2.6rem, 5vw, 5rem); line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 660 }
-.panel { display: grid; align-content: start; gap: 1.1rem; background: var(--paper); border-radius: 8px; padding: 1.1rem 1.15rem 1.25rem; box-shadow: inset 0 0 0 1px var(--line) }
-.panel h2 { margin: 0 0 .1rem; font-size: .8rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 650 }
-fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0 }
-legend { padding: 0; margin-block-end: .5rem; font-size: .8rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 650 }
-.scenes { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem }
-.scenes label { position: relative; display: block; padding: .5rem .7rem; border-radius: 6px; background: var(--raised); cursor: pointer; line-height: 1.25; box-shadow: inset 0 0 0 1px var(--line) }
-.scenes label small { display: block; color: var(--muted); font-size: .8rem }
-.scenes input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer }
-.scenes label:has(input:checked) { box-shadow: inset 0 0 0 2px var(--east); background: color-mix(in oklab, var(--east) 14%, var(--raised)) }
-.scenes label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px }
-.slider { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; align-items: baseline }
-.slider label { font-weight: 560 }
-.slider output { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .95rem }
-.slider input { grid-column: 1 / -1; inline-size: 100%; accent-color: var(--east); margin: .2rem 0 0; block-size: 1.6rem }
-.readout { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 0 }
-.readout div { background: var(--raised); border-radius: 6px; padding: .5rem .7rem .55rem }
-.readout dt { font-size: .82rem; color: var(--muted) }
-.readout dd { margin: 0; font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2 }
-.readout small { font-size: .9rem; font-weight: 500; color: var(--muted) }
-.scenes.three { grid-template-columns: repeat(3, 1fr) }
-.scale { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center; color: var(--muted); font-size: .9rem }
-.scale i { block-size: .6rem; border-radius: 1rem; background: linear-gradient(90deg, var(--stop), var(--slowly), var(--free)) }
-.readout .wide { grid-column: 1 / -1 }
-.buttons { display: flex; flex-wrap: wrap; gap: .5rem }
-button { font: inherit; font-weight: 600; color: var(--ink); background: var(--raised); border: 0; border-radius: 6px; padding: .55rem .95rem; min-block-size: 2.75rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line) }
-button:hover { background: color-mix(in oklab, var(--ink) 10%, var(--raised)) }
-button.main { background: var(--east); color: #1d1300; box-shadow: none }
-button.main:hover { background: color-mix(in oklab, #fff 18%, var(--east)) }
-.key { display: flex; flex-wrap: wrap; gap: .3rem 1rem; color: var(--muted); font-size: .9rem; margin: 0 }
-.key span::before { content: ""; display: inline-block; inline-size: .7em; block-size: .7em; border-radius: 50%; margin-inline-end: .4em; background: var(--c) }
-.notes { display: grid; gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem); grid-template-columns: 1fr; padding: clamp(3rem, 7vw, 5.5rem) var(--edge) 2rem; max-inline-size: 90rem }
-@media (min-width: 52rem) { .notes { grid-template-columns: 1fr 1fr } }
-@media (min-width: 100rem) { .notes { grid-template-columns: repeat(4, 1fr) } }
-.notes h2 { margin: 0 0 .5rem; font-size: 1.35rem; letter-spacing: -.01em }
-.notes p, .notes li { color: var(--muted); max-inline-size: 60ch }
-.notes p { margin: 0 0 .8rem } .notes ul { margin: 0; padding-inline-start: 1.1rem } .notes li { margin-block-end: .45rem }
-.notes strong { color: var(--ink); font-weight: 600 }
-.formula { font: 1.05rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink); background: var(--paper); border-radius: 6px; padding: .5rem .75rem; display: inline-block }
-footer { padding: 1rem var(--edge) 3rem; color: var(--muted); font-size: .95rem }
-.noscript { margin: 1rem; padding: 1rem; border-radius: 6px; background: var(--raised) }
-@media (max-width: 60rem) {
-  .lab { grid-template-columns: 1fr }
-  .stage { grid-template-columns: 1fr; min-block-size: 0 }
-  .stage figure { block-size: min(26rem, 100vw) }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
+body { position: fixed; inset: 0 }
+canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; outline: none; background: var(--night) }
+a, button { -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
+canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
+.veil { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(to bottom, rgba(3, 7, 12, .66), rgba(3, 7, 12, 0) 20%),
+  linear-gradient(to top, rgba(3, 7, 12, .80), rgba(3, 7, 12, 0) 36%) }
+.back, .title, .hint, .tools, .row, .dialbox, .cursor { position: absolute; z-index: 2 }
+.back { z-index: 5 !important; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 16px); color: var(--muted); font: 500 .95rem var(--body); text-decoration: none; padding: 10px 6px 10px 0; min-height: 44px; display: inline-flex; align-items: center; text-shadow: 0 1px 8px #000 }
+.back:hover { color: #fff } .back::before { content: "\2039"; margin-right: .45em; font-size: 1.3em; line-height: 1 }
+.title { top: calc(var(--safe-t) + 52px); left: calc(var(--safe-l) + 16px); margin: 0; pointer-events: none; font: 700 clamp(2rem, 7.5vw, 3.1rem) / 1 var(--display); letter-spacing: -.02em; text-shadow: 0 2px 22px rgba(0, 0, 0, .85), 0 0 36px rgba(255, 150, 60, .28) }
+.title small { display: block; margin-top: .5rem; font: 450 clamp(.95rem, 3.4vw, 1.1rem) / 1.3 var(--body); letter-spacing: 0; color: var(--muted); text-shadow: 0 1px 10px #000 }
+.tools { top: calc(var(--safe-t) + 10px); right: calc(var(--safe-r) + 12px); display: flex; gap: 8px }
+.round { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); display: grid; place-items: center; padding: 0; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s, border-color .2s }
+.round:hover { background: rgba(30, 22, 18, .85); border-color: var(--lamp) } .round:active { transform: scale(.94) }
+.round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.round[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp2) }
+.hint { left: 0; right: 0; bottom: calc(var(--safe-b) + 128px); text-align: center; padding: 0 20px; pointer-events: none; transition: bottom .3s }
+.hint p { margin: 0; font: 650 clamp(1.45rem, 6vw, 2.25rem) / 1.12 var(--display); letter-spacing: -.01em; text-shadow: 0 2px 20px #000, 0 0 3px rgba(0, 0, 0, .9); transition: opacity .9s }
+.hint p + p { margin-top: .4rem; font: 450 clamp(1rem, 3.6vw, 1.2rem) / 1.3 var(--body); color: var(--muted) }
+.hint.quiet p { opacity: 0 }
+.driving .hint { bottom: calc(var(--safe-b) + 228px) } .driving .hint p { font-size: clamp(1.2rem, 4.6vw, 1.7rem) } .driving .hint p + p { font-size: clamp(.95rem, 3.4vw, 1.1rem) }
+.row { left: 0; right: 0; bottom: calc(var(--safe-b) + 14px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 12px }
+.pill { min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); font: 560 1rem var(--body); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .15s, background .2s, border-color .2s, box-shadow .4s }
+.pill:hover { border-color: var(--lamp); background: rgba(30, 22, 18, .85) } .pill:active { transform: scale(.97) }
+.pill.main { background: linear-gradient(#ffe38a, #ffbf3d); color: #251a05; border-color: #ffe9a8; font-weight: 680 }
+.pill.main:hover { background: linear-gradient(#fff0b4, #ffcc55) }
+.pill.on { border-color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp) }
+body:not(.driving) .pill.main { min-height: 58px; padding: 0 30px; font-size: 1.2rem }
+.scrim { position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 1; pointer-events: none; background: linear-gradient(rgba(2, 6, 12, .88), rgba(2, 6, 12, .55) 55%, rgba(2, 6, 12, 0)) }
+.pill.nudge { animation: nudge 2.4s ease-in-out 3 }
+@keyframes nudge { 50% { box-shadow: 0 0 0 7px rgba(255, 211, 77, .3), 0 0 26px rgba(255, 211, 77, .55) } }
+.dialbox { left: 50%; width: min(28rem, calc(100vw - 20px)); transform: translateX(-50%); bottom: calc(var(--safe-b) + 128px); padding: 8px 22px 12px; border-radius: 30px; border: 2px solid rgba(255, 211, 77, .6); background: rgba(6, 12, 20, .84); box-shadow: 0 0 30px rgba(255, 211, 77, .25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px) }
+.dialtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px }
+.dialtop label { font: 560 .95rem var(--body); color: var(--muted) }
+.dialtop output { font: 700 3rem / 1 var(--display); color: var(--mine); font-variant-numeric: tabular-nums } .dialtop output small { font: 500 .95rem var(--body); color: var(--muted); margin-left: .3em }
+.dialnote { margin: -4px 0 0; font: 520 .9rem / 1.25 var(--body); color: var(--ink); text-align: center; min-height: 2.5em }
+.dialnote b { display: block; font: 700 1.2rem / 1.2 var(--display); margin-bottom: 2px } .dialbox.won { animation: won 3.4s ease-out } .dialbox.won .dialnote b { color: var(--mine) }
+@keyframes won { 0%, 60% { box-shadow: 0 0 0 4px rgba(255, 211, 77, .55), 0 0 60px rgba(255, 211, 77, .7) } 100% { box-shadow: 0 0 30px rgba(255, 211, 77, .25) } }
+.driving .hint { display: none }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 64px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y }
+input[type=range]::-webkit-slider-runnable-track { height: 18px; border-radius: 9px; background: linear-gradient(90deg, #7ec8ff, #ffd34d 55%, #ff8f5a); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25) }
+input[type=range]::-moz-range-track { height: 18px; border-radius: 9px; background: linear-gradient(90deg, #7ec8ff, #ffd34d 55%, #ff8f5a) }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 56px; height: 56px; margin-top: -19px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff6c8, #ffd34d 60%, #d99a14); border: 2px solid #fff3c4; box-shadow: 0 2px 14px rgba(0, 0, 0, .6), 0 0 22px rgba(255, 211, 77, .55) }
+input[type=range]::-moz-range-thumb { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff6c8, #ffd34d 60%, #d99a14); border: 2px solid #fff3c4; box-shadow: 0 2px 14px rgba(0, 0, 0, .6) }
+input[type=range]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 24px }
+.cursor { left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid var(--focus); box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 22px rgba(159, 216, 255, .55); pointer-events: none }
+.cursor::before, .cursor::after { content: ""; position: absolute; background: var(--focus); left: 50%; top: 50%; transform: translate(-50%, -50%) }
+.cursor::before { width: 2px; height: 14px } .cursor::after { width: 14px; height: 2px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.gone { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; padding: 28px; text-align: center; background: radial-gradient(ellipse at 50% 40%, #0f2a36, #050d14 70%) }
+.gone h2 { margin: 0 0 .6rem; font: 700 clamp(1.8rem, 6vw, 2.6rem) / 1.1 var(--display) } .gone p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+dialog { width: min(36rem, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--edge); border-radius: 18px; background: #0b1520; color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, .7) }
+dialog::backdrop { background: rgba(2, 4, 10, .72) }
+dialog .sheet { padding: 22px 22px 18px; overflow: auto; max-height: calc(100dvh - 42px) }
+dialog h2 { margin: 0 0 .6rem; font: 700 1.6rem / 1.1 var(--display) }
+dialog p { margin: 0 0 .8rem; font-size: 1.02rem; line-height: 1.5 }
+dialog h3 { margin: 1.1rem 0 .3rem; font: 650 1rem var(--display); color: var(--lamp2) }
+dialog .src { font-size: .92rem; color: var(--muted); line-height: 1.45 }
+dialog .pill { margin-top: .4rem }
+.noscript { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; padding: 28px; text-align: center; background: #050d14 }
+.noscript h2 { margin: 0 0 .6rem; font: 700 2rem / 1.1 var(--display) } .noscript p { margin: 0 auto; max-width: 30rem; color: var(--muted) }
+@media (min-width: 900px) {
+  .title { left: calc(var(--safe-l) + 28px) } .back { left: calc(var(--safe-l) + 28px) } .tools { right: calc(var(--safe-r) + 24px) } .row { gap: 12px }
+  .hint { left: 0; right: auto; width: 40%; text-align: left; padding: 0 0 0 28px; bottom: calc(var(--safe-b) + 150px) } .driving .hint { bottom: calc(var(--safe-b) + 268px) }
+  .row { justify-content: flex-start; padding-left: 28px; right: auto; width: 44rem; bottom: calc(var(--safe-b) + 24px) }
+  .dialbox { left: 28px; transform: none; bottom: calc(var(--safe-b) + 90px); width: 24rem } .dialnote { display: none } .driving .hint { display: block }
 }
-/* The whole stage fits the window under the heading, and stays in view beside a longer panel. */
-@media (min-width: 60.01rem) { .stage { position: sticky; inset-block-start: 1rem; align-self: start; min-block-size: 0; block-size: clamp(24rem, 100svh - 14.5rem, 54rem) } }
-@media (forced-colors: active) { .stage, .panel { outline: 1px solid CanvasText } }
-/* Without scripts only the words are left; controls that do nothing would be worse than none. */
-@media (scripting: none) { .stage, .panel > :not(noscript) { display: none } .lab { display: block } .noscript { margin: 0 } }
+@media (max-width: 899px) { body:not(.driving) .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 14px } body:not(.driving) .row .pill { width: 100% } body:not(.driving) .row .pill.main { grid-column: 1 / -1 } body:not(.driving) .hint { bottom: calc(var(--safe-b) + 152px) }
+ .driving .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 14px } .driving .row .pill { width: 100% } }
+@media (max-width: 420px) { .pill { padding: 0 12px; font-size: .92rem } .row { gap: 6px } }
+@media (max-width: 360px) { .pill { padding: 0 9px; font-size: .88rem } }
+@media (max-height: 520px) {
+  .title { font-size: 1.7rem } .title small { font-size: .95rem; margin-top: .25rem } .hint { bottom: calc(var(--safe-b) + 84px) }
+  .hint, body:not(.driving) .hint { left: 0; right: auto; width: 46%; text-align: left; padding: 0 0 0 28px; bottom: calc(var(--safe-b) + 90px) } .back, .title { left: calc(var(--safe-l) + 28px) } .hint p { font-size: 1.5rem }
+  .row, .driving .row, body:not(.driving) .row { display: flex; flex-wrap: nowrap; justify-content: flex-start; padding-left: 28px; bottom: calc(var(--safe-b) + 12px) } .row .pill, body:not(.driving) .row .pill, .driving .row .pill { width: auto }
+  .driving .hint { display: none } .dialbox { left: calc(var(--safe-l) + 28px); transform: none; width: 21rem; bottom: calc(var(--safe-b) + 70px); padding: 6px 18px 10px; border-radius: 22px }
+  .dialtop output { font-size: 2rem } input[type=range] { height: 56px } .dialnote { display: block; min-height: 0; text-align: left; font-size: .84rem; margin: 0 } .dialnote b { font-size: 1.02rem }
+}
+@media (prefers-reduced-motion: reduce) { .pill.nudge { animation: none } .hint p { transition: none } }
+@media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
 </style>
 </head>
 <body>
-<p class="top">SwarmingLilMen field guide</p>
-<header class="intro">
-  <h1>Phantom jam</h1>
-  <p>No crash, no roadworks, no bad driver. With enough cars on the ring, a jam appears anyway and rolls backwards through the traffic.</p>
-</header>
-
-<main class="lab">
-  <div class="stage">
-    <figure><canvas id="ring" role="img" aria-label="A ring road seen from above, with cars coloured by speed"></canvas>
-      <div class="hub" aria-hidden="true"><strong id="hub-speed">–</strong><span>km/h on average</span></div>
-      <figcaption>Tap a car to make it brake.</figcaption></figure>
-    <figure class="past"><figcaption id="past-name">Where every car has been, over the last 4 minutes</figcaption>
-      <canvas id="past" role="img" aria-labelledby="past-name"></canvas>
-      <p class="axis"><span>once round the ring →</span><span>now at the bottom</span></p></figure>
-  </div>
-
-  <div class="panel">
-    <noscript><p class="noscript">This simulation needs JavaScript. The notes below still explain what it shows.</p></noscript>
-    <div class="buttons">
-      <button class="main" id="play" type="button">Pause</button>
-      <button id="brake" type="button">Brake one car</button>
-      <button id="again" type="button">Restart</button>
-    </div>
-    <div class="slider"><label for="cars">Cars on the ring</label><output id="cars-out" for="cars"></output>
-      <input id="cars" type="range" min="10" max="26" step="1" value="20"></div>
-    <div class="slider"><label for="watch">How closely drivers match the car ahead</label><output id="watch-out" for="watch"></output>
-      <input id="watch" type="range" min="5" max="25" step="1" value="9"></div>
-    <fieldset>
-      <legend>Shown at</legend>
-      <div class="scenes three">
-        <label><input type="radio" name="rate" value="1">1×<small>real time</small></label>
-        <label><input type="radio" name="rate" value="4" checked>4×<small>faster</small></label>
-        <label><input type="radio" name="rate" value="12">12×<small>a lot faster</small></label>
-      </div>
-    </fieldset>
-    <section aria-labelledby="now">
-      <h2 id="now">Right now</h2>
-      <dl class="readout">
-        <div><dt>Slowest car</dt><dd><span id="slow">–</span> <small>km/h</small></dd></div>
-        <div><dt>Fastest car</dt><dd><span id="fast">–</span> <small>km/h</small></dd></div>
-        <div class="wide"><dt>Traffic flow, averaged over the last minute</dt><dd><span id="past-count">–</span> <small>cars a minute</small></dd></div>
-        <div class="wide"><dt>Time on the road</dt><dd id="clock">–</dd></div>
-      </dl>
-    </section>
-    <div class="scale"><span>standing</span><i aria-hidden="true"></i><span>35 km/h</span></div>
-  </div>
-</main>
-
-<section class="notes" aria-label="About this simulation">
-  <div>
-    <h2>One car too many</h2>
-    <p>With 17 cars the traffic settles and flows. Add the 18th, press Restart, and run it at 12×. Within a quarter of an hour on the road, a jam grows out of nothing.</p>
-    <p>Then look at the <strong>traffic flow</strong>: how many cars pass a point each minute, averaged round the ring. It falls from about 37 to about 31. One more car on the road, and fewer get through.</p>
-  </div>
-  <div>
-    <h2>Why it happens</h2>
-    <p>Every driver does two sensible things: aims for the speed that suits the gap in front, and matches the car ahead. Both take a moment. So when one car slows a little, the next slows a little more, and the one behind that more again.</p>
-    <p>Cars leave the jam at its front while others join at its back. That is why it moves <strong>backwards</strong>, though every car drives forwards. In the picture of the past, the cars are the thin lines, and the jam is the bright band leaning the other way.</p>
-  </div>
-  <div>
-    <h2>Things to try</h2>
-    <ul>
-      <li>Set 14 cars and brake one. The ripple fades. Now set 17 and brake one: that jam stays.</li>
-      <li>Set 18 cars, raise <strong>how closely drivers match the car ahead</strong> to 15, and press Restart. The jam never forms.</li>
-      <li>Watch one car at 1×. It slows to a crawl, drives off into open road, and soon meets the jam again.</li>
-    </ul>
-  </div>
-  <div>
-    <h2>What this is not</h2>
-    <p>In 2008 Yuki Sugiyama and colleagues asked 22 people to drive round a 230 m circle at a steady speed, and a jam formed (New Journal of Physics). This page shows the same effect on a 260 m ring. It is not a copy of their data.</p>
-    <p>The drivers follow the optimal-velocity model of Bando and colleagues (1995), with a term for matching the car ahead. The numbers are tuned to look like town traffic, not fitted to it. Nothing you do here is sent anywhere.</p>
-  </div>
-</section>
-<footer>Part of SwarmingLilMen, a project about swarms and crowds that move with no leader.</footer>
-
+<canvas id="world" tabindex="0" role="application" aria-label="A ring road at night, seen from the air, with twenty cars and a jam. Left and right arrows choose a car. Enter takes the car, and Enter again lets it go. Up and down change your top speed. C shows the last minutes. V changes the view. P pauses."></canvas>
+<div class="veil"></div>
+<a class="back" href="../index.html">SwarmingLilMen</a>
+<div class="scrim"></div>
+<h1 class="title">Phantom jam<small id="sub">No accident, no lights. So why the jam?</small></h1>
+<div class="tools">
+  <button class="round" id="sound" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wave" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="round" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M8.5 6v12M15.5 6v12"/></svg></button>
+  <button class="round" id="again" type="button" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M4.5 4.5v4.2h4.2"/></svg></button>
+</div>
+<div class="hint" id="hint" aria-hidden="true"><p id="hint1">No accident, no lights. So why the jam?</p><p id="hint2">Take a car and find out.</p></div>
+<div class="dialbox" id="dialbox" hidden>
+  <div class="dialtop"><label for="dial">Your top speed</label><output id="dialOut" for="dial" aria-live="off">30<small>km/h</small></output></div>
+  <input id="dial" type="range" min="8" max="36" step="1" value="30" aria-valuetext="30 kilometres an hour">
+  <p class="dialnote" id="dialnote"><b id="dn1"></b><span id="dn2"></span></p>
+</div>
+<div class="cursor" id="cursor" hidden></div>
+<div class="row">
+  <button class="pill main" id="take" type="button">Take a car</button>
+  <button class="pill" id="past" type="button">Last minutes</button>
+  <button class="pill" id="view" type="button" hidden>Ride along</button>
+  <button class="pill" id="how" type="button">How it works</button>
+</div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, or could not draw with it, so the ring road cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
+<noscript><div class="noscript"><div><h2>Phantom jam</h2><p>A ring road at night. Nobody causes the traffic jam, yet it appears and rolls backwards. You take one car and drive a little slower than you like, and the whole jam disappears. It needs JavaScript to run.</p></div></div></noscript>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
+  <h2 id="sheetTitle" tabindex="-1">How it works</h2>
+  <p>Twenty cars share one lane that joins up with itself. Each driver does two sensible things: aims for the speed that suits the gap ahead, and reacts to the car in front. Both take a moment. When one car slows a little, the next slows a little more, and so on back along the line until cars crawl. The jam rolls backwards though every car drives forwards.</p>
+  <p>Your car follows the same rules but never goes above the speed you set. Drive a little slower and a gap opens ahead; the jam runs into it and melts. In the curtain, height is how long ago and red is slow.</p>
+  <h3>What is simplified</h3>
+  <p>The page opens on a road that has been busy for fifteen minutes. It began with the cars almost evenly spread, and the jam grew by itself. One lane, identical drivers, numbers made to look like town traffic, not fitted to it. The road is shown four times faster than life, so clearing takes about half a minute. In the real experiment of Stern and others the calm car was driven by a computer. Nobody has shown that one driver can do this on a motorway.</p>
+  <h3>Sources</h3>
+  <p class="src">Bando, Hasebe, Nakayama, Shibata and Sugiyama, "Dynamical model of traffic congestion and numerical simulation", Physical Review E 51, 1035 (1995), doi 10.1103/PhysRevE.51.1035.</p>
+  <p class="src">Sugiyama, Fukui, Kikuchi, Hasebe, Nakayama, Nishinari, Tadaki and Yukawa, "Traffic jams without bottlenecks: experimental evidence for the physical mechanism of the formation of a jam", New Journal of Physics 10, 033001 (2008), doi 10.1088/1367-2630/10/3/033001.</p>
+  <p class="src">Stern and others, "Dissipation of stop-and-go waves via control of autonomous vehicles: Field experiments", Transportation Research Part C 89, 205 (2018), doi 10.1016/j.trc.2018.02.005.</p>
+  <button class="pill main" id="closeSheet" type="button">Close</button>
+</div></dialog>
 <script>
 "use strict";
 // MODEL START: the road, with no drawing in it, so tests can run it on its own.
@@ -171,8 +148,8 @@ function seeded(text) {
   let a = h >>> 0;
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-// Metres and seconds. A car is 4.5 m long and stops 1.5 m short of the one in front.
-const TICK = 1 / 20, ROUND = 260, CAR = 4.5, REST = 1.5, TOP = 9.75, KEEN = .5;
+// Metres and seconds. SHOWN: how many times faster than life the page runs the road. A car is 4.5 m long and stops 1.5 m short of the one in front.
+const TICK = 1 / 20, SHOWN = 4, ROUND = 260, CAR = 4.5, REST = 1.5, TOP = 9.75, KEEN = .5;
 /** The speed a driver would like with `gap` metres to spare in front. */
 const wish = gap => TOP * (Math.tanh(gap / 2.5 - 2) + Math.tanh(2)) / (1 + Math.tanh(2));
 
@@ -180,26 +157,38 @@ const wish = gap => TOP * (Math.tanh(gap / 2.5 - 2) + Math.tanh(2)) / (1 + Math.
 function createRoad({count = 20, watch = 9, seed = "ring road"} = {}) {
   let ids = 0;
   const road = {
-    cars: [], watch, time: 0,
+    cars: [], watch, time: 0, mine: null,
     /** Metres of free road in front of a car, beyond the space it likes to keep when standing. */
     gap(i) { const c = road.cars, n = c.length; return ((c[(i + 1) % n].at - c[i].at) % ROUND + ROUND) % ROUND - CAR - REST; },
     restart(n) {
       const r = seeded(seed); ids = 0; road.time = 0;
       // Evenly spread, all at the speed that suits the gap, but for a tenth of a place of disorder.
-      road.cars = Array.from({length: n}, (_, i) => ({id: ids++, at: (i + r() * .1) * ROUND / n, v: wish(ROUND / n - CAR - REST), a: 0, brake: 0}));
+      road.cars = Array.from({length: n}, (_, i) => ({id: ids++, at: (i + r() * .1) * ROUND / n, v: wish(ROUND / n - CAR - REST), a: 0, brake: 0, cap: Infinity}));
+      road.mine = null;
     },
     /** Add cars where there is most room, or take out the ones with least. */
     setCount(n) {
       while (road.cars.length !== n) {
-        let best = 0; const more = road.cars.length < n;
-        for (let i = 1; i < road.cars.length; i++) if (more ? road.gap(i) > road.gap(best) : road.gap(i) < road.gap(best)) best = i;
+        let best = -1; const more = road.cars.length < n;
+        // The car you drive is never the one taken out.
+        for (let i = 0; i < road.cars.length; i++) if ((more || road.cars[i] !== road.mine) && (best < 0 || (more ? road.gap(i) > road.gap(best) : road.gap(i) < road.gap(best)))) best = i;
         if (!more) { road.cars.splice(best, 1); continue; }
         const c = road.cars[best], lead = road.cars[(best + 1) % road.cars.length], room = road.gap(best) + CAR + REST;
-        road.cars.splice(best + 1, 0, {id: ids++, at: (c.at + room / 2) % ROUND, v: Math.min(c.v, lead.v, wish(Math.max(0, room / 2 - CAR - REST))), a: 0, brake: 0});
+        road.cars.splice(best + 1, 0, {id: ids++, at: (c.at + room / 2) % ROUND, v: Math.min(c.v, lead.v, wish(Math.max(0, room / 2 - CAR - REST))), a: 0, brake: 0, cap: Infinity});
       }
     },
     /** One driver brakes for three seconds. */
     tap(i) { road.cars[i].brake = 3; },
+    /** Car i becomes yours, with a top speed in m/s. Only one car is yours at a time. */
+    take(i, cap) { road.release(); road.mine = road.cars[i]; road.mine.cap = cap; },
+    setCap(cap) { if (road.mine) road.mine.cap = cap; },
+    release() { if (road.mine) road.mine.cap = Infinity; road.mine = null; },
+    /** Driver i has a foot on the brake: slowing down, or crawling close behind the car in front. */
+    braking(i) { const c = road.cars[i]; return c.a < -.45 || (c.v < 2.5 && road.gap(i) < 3); },
+    /** How many brake lights are lit. */
+    knot() { let k = 0; for (let i = 0; i < road.cars.length; i++) if (road.braking(i)) k++; return k; },
+    /** The gap between the slowest and the fastest car, in m/s. */
+    spread() { let lo = Infinity, hi = 0; for (const c of road.cars) { if (c.v < lo) lo = c.v; if (c.v > hi) hi = c.v; } return hi - lo; },
     step() {
       const c = road.cars, n = c.length;
       for (let i = 0; i < n; i++) {
@@ -210,7 +199,10 @@ function createRoad({count = 20, watch = 9, seed = "ring road"} = {}) {
         if (need > 2) me.a = Math.min(me.a, -need * 1.2);
         if (me.brake > 0) { me.brake -= TICK; me.a = Math.min(me.a, -3); }
       }
-      for (const me of c) { me.v = Math.max(0, me.v + me.a * TICK); me.at = (me.at + me.v * TICK) % ROUND; }
+      for (const me of c) {
+        // The car you drive never goes above your top speed: it eases off at 1.5 m/s² if it is over, and every other rule still applies.
+        if (me.v + me.a * TICK > me.cap) me.a = Math.min(me.a, Math.max(-1.5, (me.cap - me.v) / TICK));
+        me.v = Math.max(0, me.v + me.a * TICK); me.at = (me.at + me.v * TICK) % ROUND; }
       road.time += TICK;
     },
     mean() { let sum = 0; for (const c of road.cars) sum += c.v; return sum / road.cars.length; }
@@ -218,138 +210,767 @@ function createRoad({count = 20, watch = 9, seed = "ring road"} = {}) {
   road.restart(count);
   return road;
 }
+/** Cars passing any point on the ring each minute, when they drive at `mean` m/s. */
+const flowOf = (n, mean) => n * mean / ROUND * 60;
+const kmh = v => Math.round(v * 3.6);
+
+/**
+ * Watches the road and notices, from its numbers alone, what the page tells the visitor:
+ * the jam has gone (every car within CALM m/s of every other and no brake light lit, for HOLD seconds), it has come back, or nothing changes. A new top speed on a road that is still calm is "calm", not another end of the jam.
+ * Call tick() after every step of the road.
+ */
+const CALM = 1.5, HOLD = 12, NOW = 5, SPAN = 60, KNOT = 3, BACK = 6, STUCK = 150;
+function createWatch(road) {
+  const len = SPAN / TICK, means = new Float64Array(len), jams = new Uint8Array(len);
+  // owed: a verdict on the present top speed is still to come. cleared: the jam has gone and not yet come back.
+  let seen = 0, mine = null, cap = Infinity, since = 0, owed = false, cleared = false, stuck = false, knotFor = 0;
+  const lastMean = secs => { let sum = 0; const m = Math.min(seen, Math.round(secs / TICK)); for (let k = 0; k < m; k++) sum += means[(seen - 1 - k) % len]; return sum / m; };
+  /** Before you took a car: the average over the last minute in which the road was jammed, or over the last minute if it never was. */
+  function snapshot() {
+    let sum = 0, n = 0; for (let k = 0; k < Math.min(seen, len); k++) if (jams[k]) { sum += means[k]; n++; }
+    const m = n ? sum / n : lastMean(SPAN); return {mean: m, flow: flowOf(road.cars.length, m)};
+  }
+  const w = {
+    calmFor: 0, before: null, best: null, events: [], jammed: false,
+    tick() {
+      const k = seen % len, knot = road.knot(); means[k] = road.mean(); jams[k] = knot >= KNOT ? 1 : 0; seen++;
+      w.jammed = knot >= KNOT; w.calmFor = road.spread() < CALM && knot === 0 ? w.calmFor + TICK : 0; knotFor = w.jammed ? knotFor + TICK : 0;
+      const c = road.mine ? road.mine.cap : Infinity;
+      if (road.mine !== mine) { mine = road.mine; cap = c; since = road.time; stuck = false; w.calmFor = 0; owed = !!mine; if (mine && !cleared) w.before = snapshot(); }
+      else if (c !== cap) { cap = c; since = road.time; stuck = false; owed = true; w.calmFor = 0; }   // a new top speed is judged on its own
+      if (owed && w.calmFor >= HOLD) {
+        const again = cleared; owed = false; cleared = true; const m = lastMean(NOW), flow = flowOf(road.cars.length, m), isBest = !w.best || flow > w.best.flow + .05;
+        if (isBest) w.best = {flow, cap};
+        w.events.push({type: again ? "calm" : "clear", cap, mean: m, flow, before: w.before, best: isBest, took: road.time - HOLD - since});
+      } else if (cleared && knotFor >= BACK) {
+        cleared = false; since = road.time; owed = !!mine; w.events.push({type: "back", cap, released: !mine});
+      } else if (owed && !stuck && road.time - since >= STUCK) { stuck = true; w.events.push({type: "stuck", cap}); }
+    }
+  };
+  return w;
+}
+/** What the page says about an event, with the numbers the watch measured. Speeds are m/s inside and km/h in the words. */
+/** A jam that is gone is a win unless the road now carries two or more cars a minute fewer than before (a difference of one is rounding). */
+const gone = e => Math.round(e.flow) >= Math.round(e.before.flow) - 1;
+function took(s) { const t = Math.round(s); return t < 90 ? `${t} second${t === 1 ? "" : "s"}` : `${Math.floor(t / 60)} minute${t < 120 ? "" : "s"} ${t % 60} seconds`; }
+/** The words for an event: a headline, then what the road measured, then what to try or what changed. */
+function describe(e) {
+  const num = Math.round;
+  if (e.type === "clear") {
+    const flow = num(e.flow), before = num(e.before.flow);
+    if (!gone(e)) return ["The jam is gone, but fewer cars get through.", `${flow} cars a minute, before ${before}. You drive ${kmh(e.cap)} km/h.`, "Try a little faster."];
+    return [`The jam is gone. You did that, one car, at ${kmh(e.cap)} km/h.`, `${flow} cars a minute get through, before ${before}. It took ${took(e.took)} on the road.`,
+      flow < before ? "Try a little faster." : `Everyone now averages ${kmh(e.mean)} km/h. Before, they averaged ${kmh(e.before.mean)}.`];
+  }
+  if (e.type === "calm") return [`Still no jam at ${kmh(e.cap)} km/h.`, `${num(e.flow)} cars a minute get through. In the jam it was ${num(e.before.flow)}.`, e.best ? "Your best so far." : "Try a little faster."];
+  if (e.type === "back") return e.released ? ["The jam is back.", "Nobody caused this one either."] : ["The jam is back.", "A change of speed can start one. Hold steady, or go a little slower."];
+  return [`The jam is still there at ${kmh(e.cap)}.`, "Try a little slower."];
+}
 // MODEL END
 
-const $ = id => document.getElementById(id);
-const ring = $("ring"), past = $("past"), g = ring.getContext("2d"), gp = past.getContext("2d");
-const still = matchMedia("(prefers-reduced-motion: reduce)");
-const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
-const colour = {};
-for (const k of ["ground", "paper", "raised", "ink", "muted", "line", "stop", "slowly", "free", "brake"]) colour[k] = hex(css("--" + k));
-const TONES = 12;
-const tone = v => { const k = Math.min(1, v / TOP); return k < .5 ? mix(colour.stop, colour.slowly, k * 2) : mix(colour.slowly, colour.free, k * 2 - 1); };
-const tones = Array.from({length: TONES}, (_, t) => tone((t + .5) / TONES * TOP));
+// ---- the page --------------------------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id), canvas = $("world"), params = new URLSearchParams(location.search);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mix = (a, b, k) => a + (b - a) * k, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), ease = (x, goal, q) => x + clamp(goal - x, -q, q);
+const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+const S = {
+  driveK: 0, cele: 0, won: false, road: null, watch: null, paused: reduced, lost: false, cssW: 1, cssH: 1, dpr: 1, quality: 0, awake: 0, frames: 0, sound: false, clock: 0, drift: 0,
+  mine: -1, rideCar: 0, cap: 30, cursor: -1, keys: false, past: 0, pastGoal: 0, ride: 0, rideGoal: 0, rate: SHOWN, brake: new Float32Array(32), lit: new Float32Array(32), history: null, hist: 0,
+  told: "", sayAt: 0, sub: "", best: null, headed: [0, 0]
+};
+const LAMPS = 26, N_TAB = 1024, LAMP_OFF = 8.5;
 
-const KEEP = 240;   // seconds of the past on show, one picture of the road for each
-const road = createRoad({count: +$("cars").value, watch: +$("watch").value});
-let running = !still.matches, seen = true, rate = 4, owed = 0, last = 0, trail = [], through = [], told = 0;
-let rw = 0, rh = 0, pw = 0, ph = 0, R = 1, u = 1;
-
-function keep() {
-  trail.push({t: road.time, cars: new Map(road.cars.map(c => [c.id, [c.at, c.v]]))});
-  while (trail.length > KEEP + 2) trail.shift();
-  // Distance driven by all cars, over the length of the ring: the cars passing a point, averaged over every point.
-  through.push(road.cars.length * road.mean() / ROUND * 60);
-  while (through.length > 61) through.shift();   // a minute, both ends counted
-}
-function advance() { road.step(); if (Math.floor(road.time + 1e-6) !== Math.floor(road.time - TICK + 1e-6)) keep(); }
-function restart(opening) {
-  road.restart(+$("cars").value); trail = []; through = []; keep();
-  // With motion off, open on a road that has been busy for four minutes.
-  if (opening && !running) for (let n = 0; n < KEEP * 20; n++) advance();
-  draw(); tell();
-}
-function tell() {
-  let lo = Infinity, hi = 0;
-  for (const c of road.cars) { lo = Math.min(lo, c.v); hi = Math.max(hi, c.v); }
-  $("slow").textContent = Math.round(lo * 3.6); $("fast").textContent = Math.round(hi * 3.6);
-  $("hub-speed").textContent = Math.round(road.mean() * 3.6);
-  $("past-count").textContent = through.length < 61 ? "–" : Math.round(through.reduce((a, b) => a + b, 0) / through.length);   // once there is a minute to average
-  const s = Math.floor(road.time + 1e-6); $("clock").textContent = `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
-}
-
-// The ring starts at the bottom and runs anticlockwise.
-const angle = at => Math.PI / 2 - at / ROUND * 2 * Math.PI;
-function drawRing() {
-  const d = Math.min(2, devicePixelRatio || 1), cx = rw / 2, cy = rh / 2;
-  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, rw, rh);
-  const circle = (r, wide, style) => { g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI); g.lineWidth = wide; g.strokeStyle = style; g.stroke(); };
-  circle(R, 7.6 * u, rgba(colour.line)); circle(R, 6.8 * u, rgba(colour.ground));
-  // A band outside the road shows how fast each stretch is moving.
-  road.cars.forEach((c, i) => {
-    const lead = road.cars[(i + 1) % road.cars.length], from = angle(c.at), to = from - ((lead.at - c.at + ROUND) % ROUND) / ROUND * 2 * Math.PI;
-    g.beginPath(); g.arc(cx, cy, R + 5.6 * u, from, to, true); g.lineWidth = 1.5 * u; g.strokeStyle = rgba(tone((c.v + lead.v) / 2), .85); g.stroke();
-  });
-  for (const c of road.cars) {
-    const mid = angle(c.at - CAR / 2);
-    g.save(); g.translate(cx + R * Math.cos(mid), cy + R * Math.sin(mid)); g.rotate(mid - Math.PI / 2);
-    const l = CAR * u, wide = 2.1 * u;
-    // Light on the road ahead, then the car, its glass and its brake lights.
-    g.beginPath(); g.moveTo(l / 2, -wide * .4); g.lineTo(l / 2 + 4 * u, -wide * .9); g.lineTo(l / 2 + 4 * u, wide * .9); g.lineTo(l / 2, wide * .4); g.closePath(); g.fillStyle = rgba(colour.ink, .1); g.fill();
-    g.beginPath(); g.roundRect(-l / 2, -wide / 2, l, wide, wide * .34); g.fillStyle = rgba(tone(c.v)); g.fill();
-    g.beginPath(); g.roundRect(-l * .2, -wide * .36, l * .42, wide * .72, wide * .2); g.fillStyle = rgba(colour.ground, .72); g.fill();
-    if (c.a < -.7 || c.v < .3) { g.fillStyle = rgba(colour.brake); g.fillRect(-l / 2 - .5 * u, -wide * .46, .9 * u, wide * .3); g.fillRect(-l / 2 - .5 * u, wide * .16, .9 * u, wide * .3); }
-    g.restore();
+// ---- the ring: an oval of the model's length, so the picture can be a tall ellipse on a phone -----------------------------------------
+const OVAL = (() => {
+  const A0 = 50, B0 = 32; let per = 0; const M = 4096; let px = A0, pz = 0;
+  for (let i = 1; i <= M; i++) { const t = i / M * 6.2831853, x = A0 * Math.cos(t), z = B0 * Math.sin(t); per += Math.hypot(x - px, z - pz); px = x; pz = z; }
+  const k = ROUND / per, A = A0 * k, B = B0 * k, X = new Float32Array(N_TAB + 1), Z = new Float32Array(N_TAB + 1), H = new Float32Array(N_TAB + 1);
+  // walk the curve once and write down where every N_TABth of its length falls
+  let s = 0, j = 0; px = A; pz = 0; X[0] = A; Z[0] = 0;
+  for (let i = 1; i <= M * 4 && j < N_TAB; i++) {
+    const t = i / (M * 4) * 6.2831853, x = A * Math.cos(t), z = B * Math.sin(t), d = Math.hypot(x - px, z - pz);
+    while (j < N_TAB && s + d >= (j + 1) * ROUND / N_TAB) { const f = ((j + 1) * ROUND / N_TAB - s) / d; j++; X[j] = px + (x - px) * f; Z[j] = pz + (z - pz) * f; }
+    s += d; px = x; pz = z;
   }
+  X[N_TAB] = X[0]; Z[N_TAB] = Z[0];
+  for (let i = 0; i < N_TAB; i++) H[i] = Math.atan2(Z[i + 1] - Z[i], X[i + 1] - X[i]); H[N_TAB] = H[0];
+  return {A, B, X, Z, H};
+})();
+const spot = {x: 0, z: 0, yaw: 0};
+/** Where a distance along the ring is: x, z and which way the road runs. */
+function onRing(s) {
+  const f = (((s % ROUND) + ROUND) % ROUND) / ROUND * N_TAB, i = Math.floor(f), k = f - i, j = Math.min(N_TAB, i + 1);
+  spot.x = OVAL.X[i] + (OVAL.X[j] - OVAL.X[i]) * k; spot.z = OVAL.Z[i] + (OVAL.Z[j] - OVAL.Z[i]) * k;
+  let d = OVAL.H[j] - OVAL.H[i]; if (d > Math.PI) d -= 6.2831853; if (d < -Math.PI) d += 6.2831853; spot.yaw = OVAL.H[i] + d * k; return spot;
 }
-function drawPast() {
-  const d = Math.min(2, devicePixelRatio || 1), s = pw / ROUND, rise = ph / KEEP;
-  gp.setTransform(d, 0, 0, d, 0, 0); gp.clearRect(0, 0, pw, ph);
-  gp.beginPath(); for (let m = 1; m < 4; m++) { const y = ph - m * 60 * rise; gp.moveTo(0, y); gp.lineTo(pw, y); } gp.lineWidth = 1; gp.strokeStyle = rgba(colour.line, .7); gp.stroke();
-  const paths = tones.map(() => new Path2D());
-  const now = {t: road.time, cars: new Map(road.cars.map(c => [c.id, [c.at, c.v]]))}, all = [...trail, now];
-  for (let n = 1; n < all.length; n++) {
-    const a = all[n - 1], b = all[n], ya = ph - (road.time - a.t) * rise, yb = ph - (road.time - b.t) * rise;
-    for (const [id, [x2, v]] of b.cars) {
-      const was = a.cars.get(id); if (!was) continue;
-      const path = paths[Math.min(TONES - 1, Math.floor(v / TOP * TONES))], x1 = was[0];
-      // Where the ring joins, a line leaves at one side and comes back at the other.
-      if (x2 < x1 - ROUND / 2) { path.moveTo(x1 * s, ya); path.lineTo((x2 + ROUND) * s, yb); path.moveTo((x1 - ROUND) * s, ya); path.lineTo(x2 * s, yb); }
-      else { path.moveTo(x1 * s, ya); path.lineTo(x2 * s, yb); }
+
+// ---- small matrices ----------------------------------------------------------------------------------------------------------------
+const cam = {pos: [0, 0, 0], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1], tanX: 1, tanY: 1, sx: 0, sy: 0, vp: new Float32Array(16)};
+function aim(pos, tgt, fovDeg, aspect, sx, sy) {
+  let f = [tgt[0] - pos[0], tgt[1] - pos[1], tgt[2] - pos[2]]; const fl = Math.hypot(...f); f = f.map(v => v / fl);
+  let r = [f[1] * 0 - f[2] * 1, f[2] * 0 - f[0] * 0, f[0] * 1 - f[1] * 0]; r = [-f[2], 0, f[0]]; const rl = Math.hypot(...r); r = r.map(v => v / rl);
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  cam.pos = pos; cam.r = r; cam.u = u; cam.f = f; cam.tanY = Math.tan(fovDeg * Math.PI / 360); cam.tanX = cam.tanY * aspect; cam.sx = sx; cam.sy = sy;
+  const n = .5, fa = 900, ty = cam.tanY, tx = cam.tanX, m = cam.vp, V = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -(r[0] * pos[0] + r[1] * pos[1] + r[2] * pos[2]), -(u[0] * pos[0] + u[1] * pos[1] + u[2] * pos[2]), f[0] * pos[0] + f[1] * pos[1] + f[2] * pos[2], 1];
+  // projection with the picture slid by (sx, sy) in clip units, so the ring can sit to one side of the words
+  const P = [1 / tx, 0, 0, 0, 0, 1 / ty, 0, 0, -sx, -sy, -(fa + n) / (fa - n), -1, 0, 0, -2 * fa * n / (fa - n), 0];
+  for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) { let v = 0; for (let k = 0; k < 4; k++) v += P[k * 4 + rr] * V[c * 4 + k]; m[c * 4 + rr] = v; }
+}
+const scr = {x: 0, y: 0, w: 0};
+/** Where a point of the world is on the screen, in CSS pixels. */
+function toScreen(x, y, z) {
+  const m = cam.vp, w = m[3] * x + m[7] * y + m[11] * z + m[15], cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13];
+  scr.w = w; scr.x = (cx / w * .5 + .5) * S.cssW; scr.y = (.5 - cy / w * .5) * S.cssH; return scr;
+}
+
+// ---- the camera: a slow helicopter above the ring, or low behind your car -------------------------------------------------------------
+const PORTRAIT = () => S.cssH > S.cssW * 1.05;
+/** The picture box the ring should fill, in CSS pixels: on a phone between the words, on a wide screen beside them. */
+function box(tall) {
+  const W = S.cssW, H = S.cssH;
+  if (tall) return PORTRAIT() ? {x: 0, y: H * .14, w: W, h: H * mix(.56, .43, S.driveK)} : {x: W * .14, y: H * .15, w: W * .78, h: H * .55};
+  // on a phone the ring gives room to the dial while you drive, so the box slides as you take a car
+  return PORTRAIT() ? {x: 0, y: H * .16, w: W, h: Math.max(H * .3, mix(H - 240 - H * .16, H - 365 - H * .16, S.driveK))} : {x: W * .12, y: H * .27, w: W * .78, h: H * .43};
+}
+const fits = {};
+/** Finds how far back the camera must be for the ring (and a curtain of `lift` metres over it) to fill the box, and how to slide the picture. */
+function fitHigh(lift) {
+  const b = box(lift > 0), W = S.cssW, H = S.cssH, portrait = PORTRAIT(), pitch = lift > 0 ? (portrait ? .50 : .24) : portrait ? .72 : .34, az = portrait ? -1.5708 : 0, fov = portrait ? 44 : 50, aspect = W / H;
+  const pts = []; for (let i = 0; i < 48; i++) { const t = i / 48 * 6.2831853, x = OVAL.A * Math.cos(t) * 1.07, z = OVAL.B * Math.sin(t) * 1.14; pts.push([x, 1.6, z]); if (lift) pts.push([x, lift, z]); }
+  const dirX = Math.sin(az) * Math.cos(pitch), dirY = Math.sin(pitch), dirZ = Math.cos(az) * Math.cos(pitch);
+  let lo = 40, hi = 600, out = null;
+  for (let it = 0; it < 22; it++) {
+    const D = (lo + hi) / 2; aim([dirX * D, dirY * D, dirZ * D], [0, 0, 0], fov, aspect, 0, 0);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { toScreen(p[0], p[1], p[2]); x0 = Math.min(x0, scr.x); x1 = Math.max(x1, scr.x); y0 = Math.min(y0, scr.y); y1 = Math.max(y1, scr.y); }
+    out = {D, x0, x1, y0, y1}; if (x1 - x0 > b.w || y1 - y0 > b.h) lo = D; else hi = D;
+  }
+  const D = hi; aim([dirX * D, dirY * D, dirZ * D], [0, 0, 0], fov, aspect, 0, 0);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { toScreen(p[0], p[1], p[2]); x0 = Math.min(x0, scr.x); x1 = Math.max(x1, scr.x); y0 = Math.min(y0, scr.y); y1 = Math.max(y1, scr.y); }
+  return {D, pitch, az, fov, sx: ((b.x + b.w / 2) - (x0 + x1) / 2) / W * 2, sy: -((b.y + b.h / 2) - (y0 + y1) / 2) / H * 2};
+}
+const heading = {x: 1, z: 0};
+function placeCamera() {
+  const W = S.cssW, H = S.cssH, aspect = W / H, a = fits.flat, c = fits.tall, k = S.past;
+  const D = mix(a.D, c.D, k), pitch = mix(a.pitch, c.pitch, k) + (reduced ? 0 : Math.sin(S.drift * .037) * .025), az = a.az + (reduced ? 0 : Math.sin(S.drift * .05) * .07 + S.drift * 0 );
+  const fov = a.fov, sx = mix(a.sx, c.sx, k), sy = mix(a.sy, c.sy, k);
+  const high = [Math.sin(az) * Math.cos(pitch) * D, Math.sin(pitch) * D, Math.cos(az) * Math.cos(pitch) * D];
+  if (S.ride < .002) { aim(high, [0, 0, 0], fov, aspect, sx, sy); return; }
+  // behind your car: the heading is smoothed so the world turns gently
+  const q = onRing(S.road.cars[S.rideCar].at), ch = [Math.cos(spot.yaw), Math.sin(spot.yaw)], cx = spot.x, cz = spot.z;
+  heading.x += (ch[0] - heading.x) * .06; heading.z += (ch[1] - heading.z) * .06; const hl = Math.hypot(heading.x, heading.z); heading.x /= hl; heading.z /= hl;
+  const pos = [cx - heading.x * 19, 6.8, cz - heading.z * 19], tgt = [cx + heading.x * 17, .4, cz + heading.z * 17], e = smooth(0, 1, S.ride);
+  aim([mix(high[0], pos[0], e), mix(high[1], pos[1], e), mix(high[2], pos[2], e)], [mix(0, tgt[0], e), mix(0, tgt[1], e), mix(0, tgt[2], e)], mix(fov, 58, e), aspect, mix(sx, PORTRAIT() ? 0 : .42, e), mix(sy, PORTRAIT() ? .24 : -.06, e));
+}
+
+// ---- drawing: shaders -------------------------------------------------------------------------------------------------------------
+const HEAD = `#version 300 es
+precision highp float;
+uniform vec3 camPos, camR, camU, camF; uniform vec2 tanH, lens, view; uniform float time; uniform vec4 shape; uniform float wet;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
+/** Cheap sky for reflections and haze: the last light low down in the west and the deep blue green above. */
+vec3 skyCheap(vec3 d) {
+  float h = clamp(d.y, 0., 1.), az = atan(d.x, -d.z);
+  vec3 c = mix(vec3(.030, .085, .105), vec3(.006, .022, .040), smoothstep(0., .20, h)); c = mix(c, vec3(.001, .004, .012), smoothstep(.10, .80, h));
+  float west = .35 + .65 * (.5 + .5 * cos(az - .6));
+  // the last of the day: a thin band, rose above and orange on the edge of the world
+  return c + vec3(.95, .34, .22) * exp(-h * 22.) * west * .62 + vec3(1., .55, .16) * exp(-h * 80.) * west * 1.5;
+}
+vec3 skyFull(vec3 d) {
+  vec3 c = skyCheap(d); float h = clamp(d.y, 0., 1.), az = atan(d.x, -d.z);
+  float streak = fbm(vec2(az * 3.2, h * 13. + 4.)) * smoothstep(.02, .20, h) * (1. - smoothstep(.2, .5, h)); c += vec3(.10, .07, .06) * streak * exp(-h * 6.) * .7 + vec3(.01, .03, .04) * streak * .8;
+  vec2 g = vec2(az * 70., h * 70.), cell = floor(g); float big = hash(cell + 3.1), q = length(fract(g) - .2 - .6 * vec2(hash(cell), hash(cell + 7.7)));
+  c += vec3(.8, .9, 1.) * step(.972, big) * exp(-q * q * 120.) * (.25 + .8 * hash(cell + 11.)) * (.8 + .2 * sin(time * (1. + big * 2.) + big * 90.)) * smoothstep(.10, .35, h);
+  return c;
+}
+vec3 haze(vec3 d) { return vec3(.008, .026, .036) + vec3(.20, .08, .05) * exp(-abs(d.y) * 40.) * (.3 + .7 * (.5 + .5 * cos(atan(d.x, -d.z) - .6))) * .35; }
+/** Sodium lamps stand round the ring at equal steps of the angle: only the two nearest to a point can reach it. */
+vec3 lampLight(vec2 p) {
+  vec2 ab = shape.xy + shape.w; float dt = 6.2831853 / shape.z, t = atan(p.y / ab.y, p.x / ab.x), k = floor(t / dt - .5), sum = 0.;
+  for (int i = 0; i < 2; i++) { float a = (k + float(i) + .5) * dt; vec2 d = p - ab * vec2(cos(a), sin(a)); float q = 1. + dot(d, d) * (1. / 120.); sum += 1. / (q * q); }
+  return sum * vec3(1., .60, .26);
+}
+vec3 lift(vec3 c) { return pow(max(c, vec3(0.)), vec3(.60)); }
+vec3 fogged(vec3 c, vec3 wp) { vec3 v = wp - camPos; float d = length(v); return mix(c, haze(v / d), 1. - exp(-d * .0026)); }
+vec3 rayDir(vec2 ndc) { return normalize(camF + camR * ((ndc.x - lens.x) * tanH.x) + camU * ((ndc.y - lens.y) * tanH.y)); }
+`;
+const FULL = `#version 300 es
+out vec2 uv; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); uv = p * .5 + .5; gl_Position = vec4(p, 1., 1.); }`;
+const CORNER = `vec2 corner() { return vec2(gl_VertexID == 1 || gl_VertexID == 2 || gl_VertexID == 4 ? 1. : -1., gl_VertexID > 1 && gl_VertexID != 3 ? 1. : -1.); }`;
+const SKY = HEAD + `
+in vec2 uv; out vec4 o;
+float ridge(float az, float seed, float amp) { vec2 q = vec2(cos(az), sin(az)); return amp * (.35 + fbm(q * 2.6 + seed) * 1.3) + .012 * noise(q * 22. + seed); }
+void main() {
+  vec3 d = rayDir(uv * 2. - 1.); vec3 c;
+  if (d.y > 0.) {
+    float len = max(length(d.xz), 1e-3), el = d.y / len, az = atan(d.x, -d.z);
+    c = skyFull(d);
+    float far = ridge(az, 3., .085), near = ridge(az, 11., .060);
+    if (el < far) { vec3 hz = haze(d); c = mix(hz * .62, hz * .34, smoothstep(0., far, el)); float rim = exp(-(far - el) * 90.); c += vec3(.30, .15, .08) * rim * .28; }
+    if (el < near) {
+      c = mix(vec3(.011, .026, .040), vec3(.004, .010, .017), smoothstep(0., near, el)); c += vec3(.30, .14, .06) * exp(-(near - el) * 130.) * .16;
+      vec2 g = vec2(az * 46., el * 190.), cell = floor(g), f = fract(g) - .5; float lamp = step(.94, hash(cell + 5.)) * exp(-dot(f, f) * 55.) * smoothstep(.004, .02, el) * step(el, near - .006);
+      c += vec3(1., .72, .42) * lamp * .8;
     }
+    c = mix(c, haze(d), exp(-d.y * 60.) * .35 * step(near, el));
+  } else {
+    float t = -camPos.y / min(d.y, -1e-4); vec3 p = camPos + d * t; vec2 q = p.xz;
+    vec2 ab = shape.xy; float f = length(q / ab), dist = (f - 1.) / max(length(q / (ab * ab)) / max(f, 1e-3), 1e-4);
+    float g1 = fbm(q * .045), g2 = noise(q * .8);
+    vec3 grass = vec3(.006, .021, .027) * (.55 + 1.1 * g1) + vec3(.003, .008, .007) * g2;
+    grass = mix(grass, vec3(.012, .016, .018) * (.6 + g2), smoothstep(8., 5., abs(dist)));            // gravel and mud by the road
+    vec3 lamps = lampLight(q) * vec3(1., .66, .34);
+    vec3 refl = skyCheap(reflect(d, vec3(0., 1., 0.)));
+    float graze = pow(1. - clamp(-d.y, 0., 1.), 4.), puddle = smoothstep(.50, .70, fbm(q * .3 + 5.));
+    c = grass * (.8 + lamps * 5.5 * smoothstep(26., 2., abs(dist))) + refl * (.05 + graze * .4) * (.4 + .9 * puddle) * wet + lamps * puddle * .10 * smoothstep(22., 3., abs(dist));
+    // the lake inside the ring: black glass with the sky and the lights of the town in it
+    vec2 lq = (q - vec2(3., 1.)) / vec2(21.5, 10.5); float lake = 1. - length(lq), lw = smoothstep(0., .06, lake);
+    if (lw > 0.) {
+      vec2 rip = vec2(noise(q * 2.2 + time * .35), noise(q * 2.2 - time * .3 + 7.)) - .5; vec3 dn = normalize(vec3(rip.x * .10, 1., rip.y * .10)); vec3 rr = skyCheap(reflect(d, dn));
+      vec3 w = vec3(.010, .026, .042) + rr * (.16 + graze * .9) + lamps * (.05 + .25 * pow(noise(q * 5. + time * .6), 3.));
+      w += vec3(.6, .4, .2) * smoothstep(.6, 1., noise(q * vec2(4., 14.) + vec2(0., time * .8))) * lw * .02;
+      w += (vec3(.5, .62, .9) * .5 * smoothstep(.86, 1., noise(q * vec2(.45, 2.2) + vec2(0., time * .25))) * exp(-pow((q.x - 3.) / 7., 2.)) + vec3(1., .62, .3) * .35 * smoothstep(.88, 1., noise(q * vec2(.8, 2.8) + vec2(3., time * .3))) * (1. - smoothstep(.0, .5, lake))) * lw;
+      c = mix(c, w, lw);
+    }
+    c = mix(c, haze(d), 1. - exp(-t * .0026));
   }
-  gp.lineCap = "round";
-  for (let t = TONES - 1; t >= 0; t--) { gp.lineWidth = Math.max(1.1, (2.9 - 1.9 * t / TONES) * Math.max(.7, pw / 520)); gp.strokeStyle = rgba(tones[t], t > TONES * .7 ? .6 : 1); gp.stroke(paths[t]); }
-}
-function draw() { if (rw) drawRing(); if (pw) drawPast(); }
+  o = vec4(lift(c), 1.);
+}`;
+const ROAD_V = `#version 300 es
+precision highp float; layout(location = 0) in vec4 at; uniform mat4 vp; out vec2 sl; out vec3 wp;
+void main() { sl = at.zw; wp = vec3(at.x, .0, at.y); gl_Position = vp * vec4(wp, 1.); }`;
+const ROAD_F = HEAD + `
+in vec2 sl; in vec3 wp; out vec4 o;
+void main() {
+  float l = abs(sl.y), cover = smoothstep(9.2, 7.0, l);
+  vec3 v = wp - camPos; float dist = length(v); vec3 d = v / dist;
+  float grain = noise(wp.xz * 5.) * .6 + noise(wp.xz * 21.) * .4, blotch = fbm(wp.xz * .5);
+  vec3 base = vec3(.062, .074, .092) * (.75 + .5 * grain) * (.85 + .3 * blotch);
+  base = mix(vec3(.020, .030, .034) * (.7 + .6 * grain), base, smoothstep(6.0, 5.2, l));
+  float edge = smoothstep(.16, .07, abs(l - 5.0)), dash = smoothstep(.15, .08, abs(sl.y)) * step(fract(sl.x * (1. / 11.)), .30);
+  float worn = .55 + .45 * noise(wp.xz * 9.); base = mix(base, vec3(.62, .62, .58) * worn, max(edge * .85, dash * .75));
+  vec3 lamps = lampLight(wp.xz) * vec3(1., .66, .34);
+  float puddle = smoothstep(.38, .62, fbm(wp.xz * .22 + 2.)), gloss = (.55 + .45 * puddle) * wet;
+  float cosv = clamp(-d.y, 0., 1.), F = .05 + .95 * pow(1. - cosv, 5.);
+  vec3 refl = skyCheap(reflect(d, vec3(0., 1., 0.)));
+  vec3 c = base * (.9 + lamps * 5.) + refl * (F * 1.6 + .10) * gloss + lamps * (.10 + .45 * pow(grain, 3.)) * gloss * (1. - F);
+  c = lift(fogged(c, wp)); o = vec4(c, cover);
+}`;
+const STATIC_V = `#version 300 es
+precision highp float; layout(location = 0) in vec4 m; layout(location = 1) in vec4 a; layout(location = 2) in vec4 b; uniform mat4 vp; out vec3 wp; out float tone; out float part; out vec3 lp;
+void main() {
+  vec3 l = vec3(m.x * b.x, m.y * b.y + (m.w > 1.5 ? b.w : 0.), m.z * b.z); float c = cos(a.z), s = sin(a.z);
+  wp = vec3(a.x + l.x * c - l.z * s, l.y, a.y + l.x * s + l.z * c); tone = a.w; part = m.w; lp = l; gl_Position = vp * vec4(wp, 1.);
+}`;
+const STATIC_F = HEAD + `
+in vec3 wp; in float tone; in float part; in vec3 lp; out vec4 o; uniform int kind;
+void main() {
+  vec3 n = normalize(cross(dFdx(wp), dFdy(wp))); if (dot(n, camPos - wp) < 0.) n = -n;
+  vec3 lamps = lampLight(wp.xz) * vec3(1., .66, .34), sky = vec3(.040, .075, .110) * (.45 + .55 * (n.y * .5 + .5)), moon = vec3(.150, .210, .320) * max(0., dot(n, normalize(vec3(-.35, .7, .45))));
+  vec3 alb, glow = vec3(0.), halo = vec3(0.);
+  if (kind == 0) {
+    float roof = step(.5, part) * step(.3, n.y); float wall = 1. - roof;
+    alb = mix(vec3(.50, .42, .36) * (.7 + .6 * tone), vec3(.30, .34, .46) * (.8 + .8 * tone), roof);
+    if (wall > .5 && abs(n.y) < .3) {
+      float u = dot(wp.xz, vec2(-n.z, n.x)); vec2 g = vec2(u, wp.y) * vec2(.62, .5), cell = floor(g), f = fract(g); float lit = step(.52, hash(cell + tone * 71.)) * step(.5, wp.y) * step(wp.y, lp.y + 8.);
+      float win = smoothstep(.16, .22, f.x) * smoothstep(.84, .78, f.x) * smoothstep(.22, .28, f.y) * smoothstep(.78, .72, f.y); glow = vec3(1., .70, .36) * lit * win * (.9 + .5 * hash(cell + 3.)); vec2 hc = (f - .5) * vec2(1.1, 1.); halo = vec3(1., .56, .26) * lit * exp(-dot(hc, hc) * 5.) * step(.5, wp.y);
+      alb *= 1. - win * .6;
+    }
+  } else if (kind == 1) { alb = mix(vec3(.012, .030, .028), vec3(.035, .075, .050), tone) * (.6 + .6 * n.y); }
+  else { alb = vec3(.07, .08, .09); }
+  vec3 c = alb * (sky + moon + lamps * (.55 + .45 * n.y) * 1.4) + glow * 1.5 + halo * .16 + (kind == 1 ? vec3(.02, .05, .06) * max(0., dot(n, normalize(vec3(.4, .3, -.5)))) : vec3(0.));
+  if (kind == 2 && wp.y > 7.) c = mix(c, vec3(1., .75, .45), step(n.y, -.5));          // the lamp's glass shows its light
+  o = vec4(lift(fogged(c, wp)), 1.);
+}`;
+const CAR_V = `#version 300 es
+precision highp float; layout(location = 0) in vec4 m; layout(location = 1) in vec4 a; layout(location = 2) in vec4 b; layout(location = 3) in vec4 e; uniform mat4 vp; out vec3 wp; out vec3 lp; out float part; flat out vec4 paint; flat out vec4 extra;
+void main() {
+  vec3 l = vec3(m.x * 1.25, m.y * 1.9, m.z * 1.9); if (m.w > 1.5 && m.w < 2.5 && b.w < .5) l = vec3(0.); float c = cos(a.z), s = sin(a.z); lp = m.xyz;
+  wp = vec3(a.x + l.x * c - l.z * s, l.y, a.y + l.x * s + l.z * c); part = m.w; paint = vec4(b.rgb, a.w); extra = vec4(e.xy, b.w, 0.); gl_Position = vp * vec4(wp, 1.);
+}`;
+const CAR_F = HEAD + `
+in vec3 wp; in vec3 lp; in float part; flat in vec4 paint; flat in vec4 extra; out vec4 o;
+void main() {
+  vec3 n = normalize(cross(dFdx(wp), dFdy(wp))); if (dot(n, camPos - wp) < 0.) n = -n;
+  vec3 v = normalize(camPos - wp), lamps = lampLight(wp.xz) * vec3(1., .66, .34), sky = vec3(.08, .13, .19) * (.45 + .55 * (n.y * .5 + .5));
+  float up = n.y, dist = length(camPos - wp), near = 1. - smoothstep(10., 45., dist);
+  vec3 alb = part > 2.5 ? vec3(.012, .012, .014) : part > 1.5 ? vec3(1., .85, .3) : part > .5 ? vec3(.010, .016, .024) : paint.rgb; float F = .04 + .96 * pow(1. - max(dot(n, v), 0.), 4.), shine = part > .5 ? .9 : .45;
+  float low = mix(.45, 1., smoothstep(.2, .95, lp.y));
+  vec3 c = alb * (sky + lamps * (.7 + .3 * up) * 1.1 + extra.x * vec3(.9, .85, .7) * .5) * low;
+  // close to the camera a soft light from above and behind shapes the body so its edges show
+  vec3 key = normalize(vec3(0., 1., 0.) * .8 + v * .8); c += alb * near * (part < .5 ? .30 : .12) * pow(max(dot(n, key), 0.), 1.5) * low * (.6 + .6 * extra.z) + alb * near * .06;
+  if (part < .5) c += paint.rgb * extra.z * .06;
+  vec3 r = reflect(-v, n); c += skyCheap(vec3(r.x, abs(r.y), r.z)) * F * shine * 1.3 + lamps * pow(max(dot(r, vec3(0., 1., 0.)), 0.), 6.) * .25 * shine;
+  // lamps: red behind, white in front, bright when the driver brakes
+  float rear = step(lp.x, -2.1) * step(.38, lp.y) * step(lp.y, .72), front = step(2.1, lp.x) * step(.48, lp.y) * step(lp.y, .80), lamp = step(.36, abs(lp.z));
+  float edge = smoothstep(.36, .5, abs(lp.z));
+  c = mix(c, vec3(.9, .04, .03) * (.45 + 3.2 * paint.a), rear * lamp * (.55 + .4 * edge) * (.5 + .5 * near)); c += vec3(1., .96, .8) * front * lamp * 1.7;
+  c += vec3(1., .82, .25) * extra.z * (.10 + .10 * sin(time * 3.)) * step(.9, up) * step(1.3, lp.y);
+  if (part > 1.5 && part < 2.5) {   // the roof sign: a dark frame round a lit panel
+    float h = abs(n.x) > .5 ? abs(lp.z) / .5 : abs(lp.x) / .45, w = up > .9 ? max(abs(lp.x) / .45, abs(lp.z) / .5) : max(h, abs(lp.y - 1.59) / .13), panel = smoothstep(1., .72, w);
+    c = mix(vec3(.06, .045, .01), vec3(1., .78, .30) * (.8 + .1 * sin(time * 4.)), panel);
+  }
+  o = vec4(lift(fogged(c, wp)), 1.);
+}`;
+const GROUND_V = `#version 300 es
+precision highp float; layout(location = 0) in vec4 a; layout(location = 1) in vec4 b; layout(location = 2) in vec4 c; uniform mat4 vp; out vec2 q; flat out vec4 par; flat out vec4 tint; ${CORNER}
+void main() {
+  vec2 k = corner(); q = k; par = vec4(a.w, b.y, b.z, b.x); tint = c; vec2 l = vec2(k.x * a.w, k.y * b.x); float cs = cos(a.z), sn = sin(a.z);
+  gl_Position = vp * vec4(a.x + l.x * cs - l.y * sn, .035, a.y + l.x * sn + l.y * cs, 1.);
+}`;
+// kinds: 0 the cone of a headlight (from its tip at the left edge), 1 a soft pool, 2 a ring that breathes
+const GROUND_F = `#version 300 es
+precision highp float; in vec2 q; flat in vec4 par; flat in vec4 tint; out vec4 o; uniform float time;
+void main() {
+  float kind = par.y, u = q.x * .5 + .5, g;
+  if (kind < .5) { float w = .22 + .78 * u; g = pow(1. - u, 1.5) * smoothstep(0., .06, u) * exp(-q.y * q.y / (w * w) * 2.4) / (.4 + w); }
+  else if (kind < 1.5) { g = pow(max(1. - dot(q, q), 0.), 2.); }
+  else { float r = length(q), pulse = .5 + .5 * sin(time * 3.); g = exp(-pow((r - .82) * 9., 2.)) * (.6 + .4 * pulse) + pow(max(1. - r, 0.), 2.) * .25; }
+  o = vec4(tint.rgb * tint.a * g, 1.);
+}`;
+const SPRITE_V = `#version 300 es
+precision highp float; layout(location = 0) in vec4 a; layout(location = 1) in vec4 b; layout(location = 2) in vec4 c; uniform mat4 vp; uniform vec3 camR, camU; uniform vec2 view; uniform float tanY;
+out vec2 q; out vec4 tint; flat out vec4 par; ${CORNER}
+vec4 clipOf(vec3 p) { return vp * vec4(p, 1.); }
+void main() {
+  vec2 k = corner(); q = k; tint = b; par = c;
+  if (c.x > .5 && c.x < 1.5) {
+    // a reflection on the wet road: from where the light stands down to its mirror image, as a streak on the screen
+    vec4 g0 = clipOf(vec3(a.x, 0., a.z)), g1 = clipOf(vec3(a.x, -a.y, a.z)); vec2 s0 = g0.xy / g0.w * view * .5, s1 = g1.xy / g1.w * view * .5, dd = s1 - s0; float len = max(length(dd), 1.);
+    vec2 dir = dd / len, perp = vec2(-dir.y, dir.x); float px = a.w * view.y * .5 / (tanY * g0.w), t = k.x * .5 + .5;
+    vec2 p = mix(s0 - dir * px * .6, s1 + dir * px * 1.6, t) + perp * k.y * max(px, 1.5); q = vec2(t, k.y);
+    gl_Position = vec4(p / (view * .5), g0.z / g0.w, 1.); return;
+  }
+  vec4 cc = clipOf(a.xyz); float pxm = view.y * .5 / (tanY * max(cc.w, .1)), size = max(a.w, c.y * 1. / pxm);
+  vec3 p = a.xyz + camR * k.x * size + camU * k.y * size; gl_Position = clipOf(p);
+}`;
+const SPRITE_F = `#version 300 es
+precision highp float; in vec2 q; in vec4 tint; flat in vec4 par; out vec4 o; uniform float time;
+void main() {
+  float g;
+  if (par.x < .5) { float r = dot(q, q); g = exp(-r * 5.5) * (1. - smoothstep(.7, 1., r)); }
+  else if (par.x < 1.5) { float t = q.x, along = exp(-t * 2.4) * smoothstep(0., .08, t), across = exp(-q.y * q.y * 3.2), rip = .72 + .28 * sin(t * 38. + time * 2. + par.z * 9.); g = along * across * rip; }
+  else { float r = dot(q, q), cross = exp(-abs(q.x) * 16.) * exp(-abs(q.y) * 2.4) + exp(-abs(q.y) * 16.) * exp(-abs(q.x) * 2.4); g = exp(-r * 9.) * 1.2 + cross * .55 * (1. - smoothstep(.8, 1., r)); }
+  o = vec4(tint.rgb * tint.a * g, 1.);
+}`;
+// the curtain of the past: a wall of light standing on the ring, as tall as the past is long. Height is how long ago, colour is how fast the traffic was there.
+const CURT_V = `#version 300 es
+precision highp float; layout(location = 0) in vec4 at; uniform mat4 vp; uniform vec3 camPos; uniform vec4 shape; uniform float rise, hscale, maxAge;
+out vec2 tc; out float facing;
+void main() {
+  vec3 wp = vec3(at.x, at.w * maxAge * hscale * rise + .06, at.y); vec2 n = normalize(vec2(at.x / (shape.x * shape.x), at.y / (shape.y * shape.y)));
+  facing = dot(n, normalize(camPos.xz - at.xy)); tc = at.zw; gl_Position = vp * vec4(wp, 1.);
+}`;
+const CURT_F = `#version 300 es
+precision highp float; in vec2 tc; in float facing; out vec4 o; uniform sampler2D hist; uniform float rowNew, lag, maxAge, rows, spacing;
+void main() {
+  float age = tc.y * maxAge, row = rowNew - (age - lag) / spacing; if (row < 0.) discard;
+  float v = texture(hist, vec2(tc.x, (mod(row, rows) + .5) / rows)).r * 10.;
+  float slow = 1. - smoothstep(2.6, 7.8, v);
+  vec3 col = mix(vec3(.07, .24, .66), vec3(1., .62, .14), smoothstep(0., .5, slow)); col = mix(col, vec3(1., .10, .06) + vec3(.0, .22, .10) * smoothstep(.9, 1., slow), smoothstep(.5, .95, slow));
+  float a = mix(.34, .92, slow * slow);
+  a *= mix(.45, 1., smoothstep(-.35, .35, facing)) * (1. - smoothstep(.62, 1., tc.y)) * smoothstep(0., .03, tc.y);
+  o = vec4(col * a, a);
+}`;
 
-let due = 0;
+// ---- drawing: meshes ----------------------------------------------------------------------------------------------------------------
+/** Every mesh is a list of x, y, z and a part number; the shaders work out the surface direction themselves. */
+function makeMeshes() {
+  const out = {};
+  const quad = (v, p, a, b, c, d, part) => { for (const i of [a, b, c, a, c, d]) v.push(p[i][0], p[i][1], p[i][2], part); };
+  const loft = (v, sections, sidePart, capPart, topPart) => {
+    for (let i = 0; i + 1 < sections.length; i++) {
+      const [x0, w0, a0, b0] = sections[i], [x1, w1, a1, b1] = sections[i + 1];
+      const p = [[x0, b0, -w0], [x0, b0, w0], [x1, b1, w1], [x1, b1, -w1], [x0, a0, w0], [x1, a1, w1], [x0, a0, -w0], [x1, a1, -w1]];
+      quad(v, p, 0, 1, 2, 3, Array.isArray(topPart) ? topPart[i] : topPart); quad(v, p, 4, 5, 2, 1, sidePart); quad(v, p, 6, 0, 3, 7, sidePart);
+    }
+    for (const [s, ] of [[sections[0]], [sections[sections.length - 1]]]) { const [x, w, a, b] = s, p = [[x, a, -w], [x, a, w], [x, b, w], [x, b, -w]]; quad(v, p, 0, 1, 2, 3, capPart); }
+  };
+  // A car, nose to +x. Part 0 is paint, 1 is glass. The body, and above it the cabin.
+  const car = [];
+  loft(car, [[-2.30, .80, .38, .70], [-2.12, .92, .30, .92], [-1.20, .97, .28, .98], [.40, .97, .28, .94], [1.50, .94, .28, .84], [2.12, .86, .32, .68], [2.30, .74, .38, .58]], 0, 0, 0);
+  loft(car, [[-1.30, .80, .95, .96], [-.98, .76, .95, 1.40], [-.15, .72, .95, 1.50], [.52, .70, .95, 1.44], [1.10, .78, .95, .98]], 1, 1, [1, 0, 0, 1]);
+  const box = (v, x0, x1, y0, y1, z0, z1, part) => { const p = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]; for (const f of [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]]) quad(v, p, f[0], f[1], f[2], f[3], part); };
+  // A house: walls (part 0), then a roof whose ridge (part 2) the instance lifts by its own height.
+  const house = []; box(house, -.5, .5, 0, 1, -.5, .5, 0);
+  const rp = [[-.58, 1, -.56], [-.58, 1, .56], [0, 1, .56], [0, 1, -.56], [.58, 1, .56], [.58, 1, -.56]];
+  const ridge = (i, j) => rp[i].slice(0, 3);
+  const roof = (a, b, c, d, pa, pb, pc, pd) => { for (const [i, k] of [[a, pa], [b, pb], [c, pc], [a, pa], [c, pc], [d, pd]]) house.push(i[0], i[1], i[2], k); };
+  roof(rp[0], rp[1], rp[2], rp[3], 1, 1, 2, 2); roof(rp[2], rp[4], rp[5], rp[3], 2, 1, 1, 2);
+  for (const z of [-.5, .5]) for (const p of [[-.5, 1, z, 0], [.5, 1, z, 0], [0, 1, z, 2]]) house.push(...p);
+  out.house = new Float32Array(house);
+  const cone = (v, y0, y1, r, n, part) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2831853, b = (i + 1) / n * 6.2831853; v.push(Math.cos(a) * r, y0, Math.sin(a) * r, part, Math.cos(b) * r, y0, Math.sin(b) * r, part, 0, y1, 0, part); } };
+  const tree = []; cone(tree, .08, .62, .5, 9, 0); cone(tree, .36, 1, .36, 9, 0); out.tree = new Float32Array(tree);
+  const sign = []; box(sign, -.45, .45, 1.46, 1.72, -.5, .5, 2);
+  const wheels = []; for (const x of [-1.42, 1.42]) for (const z of [-1, 1]) box(wheels, x - .36, x + .36, 0, .5, z > 0 ? .78 : -1.06, z > 0 ? 1.06 : -.78, 3);
+  out.car = new Float32Array([...car, ...sign, ...wheels]);
+  const post = []; box(post, -.07, .07, 0, 8.4, -.07, .07, 0); box(post, .0, 1.9, 8.2, 8.4, -.07, .07, 0); box(post, 1.3, 2.1, 8.0, 8.2, -.2, .2, 0); out.post = new Float32Array(post);
+  return out;
+}
+const MESH = makeMeshes();
+
+/** Trees, houses and lamp posts, placed once. Instances are x, z, turn, tone, then width, height, depth, roof. */
+function makeScene() {
+  const r = seeded("ring road scene"), A = OVAL.A, B = OVAL.B;
+  const houses = [], trees = [], posts = [], onOval = (t, f) => [A * f * Math.cos(t), B * f * Math.sin(t)];
+  const lake = (x, z) => ((x - 3) / 21.5) ** 2 + ((z - 1) / 10.5) ** 2 < 1;
+  const nearRoad = (x, z) => { const f = Math.hypot(x / A, z / B); return (f - 1) * Math.min(A, B) > -15 && f > .5; };
+  // inside the ring: a small town round the lake
+  for (let tries = 0; tries < 1500 && houses.length < 11; tries++) {
+    const t = r() * 6.2831853, f = .3 + r() * .6, [x, z] = onOval(t, f);
+    if (lake(x, z) || nearRoad(x, z) || houses.some(h => Math.hypot(h[0] - x, h[1] - z) < 8.5)) continue;
+    const w = 3.8 + r() * 1.8, dd = 3.4 + r() * 1.6; houses.push([x, z, Math.atan2(z, x) + Math.PI / 2 + (r() - .5) * .6, r(), w, 2.8 + r() * 1.6, dd, 1.2 + r() * .9]);
+  }
+  for (let tries = 0; tries < 400 && trees.length < 26; tries++) {
+    const t = r() * 6.2831853, f = .3 + r() * .62, [x, z] = onOval(t, f);
+    if (lake(x, z) || nearRoad(x, z) || houses.some(h => Math.hypot(h[0] - x, h[1] - z) < 5) || trees.some(h => Math.hypot(h[0] - x, h[1] - z) < 4.5)) continue;
+    const k = 3 + r() * 2.2; trees.push([x, z, 0, r(), k * .7, k, k * .7, 0]);
+  }
+  // outside: fields with farms and woods, thinning toward the road so the cars stay in view
+  for (let i = 0; i < 190; i++) { const t = r() * 6.2831853, f = 1.55 + r() * r() * 2.4, [x, z] = onOval(t, f), k = 4.5 + r() * 3.5; trees.push([x, z, 0, r(), k * .6, k, k * .6, 0]); }
+  for (let i = 0; i < 22; i++) { const t = r() * 6.2831853, f = 1.9 + r() * 3.6, [x, z] = onOval(t, f); houses.push([x, z, r() * 6.2831853, r(), 5 + r() * 5, 3 + r() * 2, 4 + r() * 4, 1.4 + r()]); }
+  for (let i = 0; i < 30; i++) { const t = r() * 6.2831853, f = 5 + r() * 6, [x, z] = onOval(t, f); houses.push([x, z, r() * 6.2831853, r(), 8 + r() * 8, 4 + r() * 4, 6 + r() * 6, 2]); }
+  for (let i = 0; i < LAMPS; i++) { const t = (i + .5) / LAMPS * 6.2831853, [x, z] = onOval(t, 1), nx = Math.cos(t) / A * (1 / Math.hypot(Math.cos(t) / A, Math.sin(t) / B)) * 1, nz = Math.sin(t) / B * (1 / Math.hypot(Math.cos(t) / A, Math.sin(t) / B)); posts.push([(A + LAMP_OFF) * Math.cos(t), (B + LAMP_OFF) * Math.sin(t), Math.atan2(-nz, -nx), 0, 1, 1, 1, 0]); }
+  // a church tower on the shore of the lake, with a clock
+  houses.push([-27, -1, 0, .3, 3.4, 12.5, 3.4, 5.5]); houses.push([-27, 5.5, 0, .6, 5.2, 4.2, 6, 1.6]);
+  return {houses, trees, posts};
+}
+const SCENE = makeScene();
+const lampTop = i => { const p = SCENE.posts[i], c = Math.cos(p[2]), s = Math.sin(p[2]); return [p[0] + 1.7 * c, 8.1, p[1] + 1.7 * s]; };
+
+// ---- drawing: the renderer ------------------------------------------------------------------------------------------------------------
+const MOST = {cars: 24, sprites: 640, grounds: 220};
+function createRenderer(target) {
+  const gl = target.getContext("webgl2", {antialias: false, alpha: false, powerPreference: "high-performance"}); if (!gl) return null;
+  const shader = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  function program(a, b) {
+    const p = gl.createProgram(), at = new Map(); gl.attachShader(p, shader(gl.VERTEX_SHADER, a)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, b)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || gl.getError());
+    return {p, u(name) { if (!at.has(name)) at.set(name, gl.getUniformLocation(p, name)); return at.get(name); }};
+  }
+  const prog = {back: program(FULL, SKY), road: program(ROAD_V, ROAD_F), solid: program(STATIC_V, STATIC_F), car: program(CAR_V, CAR_F), ground: program(GROUND_V, GROUND_F), sprite: program(SPRITE_V, SPRITE_F), curtain: program(CURT_V, CURT_F)}, empty = gl.createVertexArray();
+  const buffer = (data, usage) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage); return b; };
+  /** A vertex array: optional per-vertex mesh (4 floats) and per-instance parts, each a list of float counts. */
+  function table(mesh, parts, room, usage) {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); let at = 0, n = 0;
+    if (mesh) { buffer(mesh, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0); at = 1; n = mesh.length / 4; }
+    const stride = parts.reduce((s, q) => s + q, 0) * 4, data = buffer(typeof room === "number" ? room * stride : room, usage); let off = 0;
+    parts.forEach((q, i) => { gl.enableVertexAttribArray(at + i); gl.vertexAttribPointer(at + i, q, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(at + i, 1); off += q * 4; });
+    return {vao, data, n, count: 0};
+  }
+  const road = (() => {   // the strip of road: x, z, distance along, sideways
+    const M = 512, L = [-9.8, -6.6, -3.3, 0, 3.3, 6.6, 9.8], v = [], idx = [];
+    for (let i = 0; i <= M; i++) { onRing(i / M * ROUND); const nx = -Math.sin(spot.yaw), nz = Math.cos(spot.yaw); for (const l of L) v.push(spot.x + nx * l, spot.z + nz * l, i / M * ROUND, l); }
+    for (let i = 0; i < M; i++) for (let j = 0; j + 1 < L.length; j++) { const a = i * L.length + j, b = a + L.length; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); buffer(new Float32Array(v), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW); return {vao, n: idx.length};
+  })();
+  const houses = table(MESH.house, [4, 4], new Float32Array(SCENE.houses.flatMap(h => [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7]])), gl.STATIC_DRAW); houses.count = SCENE.houses.length;
+  const trees = table(MESH.tree, [4, 4], new Float32Array(SCENE.trees.flatMap(h => h)), gl.STATIC_DRAW); trees.count = SCENE.trees.length;
+  const posts = table(MESH.post, [4, 4], new Float32Array(SCENE.posts.flatMap(h => h)), gl.STATIC_DRAW); posts.count = SCENE.posts.length;
+  const cars = table(MESH.car, [4, 4, 4], MOST.cars, gl.DYNAMIC_DRAW), sprites = table(null, [4, 4, 4], MOST.sprites, gl.DYNAMIC_DRAW), grounds = table(null, [4, 4, 4], MOST.grounds, gl.DYNAMIC_DRAW);
+  const hist = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, hist); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, HBINS, HN, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(HBINS * HN));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  const wall = (() => {   // the wall of the curtain: a strip standing on the ring, as tall as the past is long
+    const M = 384, v = []; for (let i = 0; i <= M; i++) { onRing(i / M * ROUND); v.push(spot.x, spot.z, i / M, 0, spot.x, spot.z, i / M, 1); }
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); buffer(new Float32Array(v), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0); return {vao, n: (M + 1) * 2};
+  })();
+  const common = p => {
+    gl.useProgram(p.p); const u = n => p.u(n);
+    if (u("camPos")) gl.uniform3fv(u("camPos"), cam.pos); if (u("camR")) gl.uniform3fv(u("camR"), cam.r); if (u("camU")) gl.uniform3fv(u("camU"), cam.u); if (u("camF")) gl.uniform3fv(u("camF"), cam.f);
+    if (u("tanH")) gl.uniform2f(u("tanH"), cam.tanX, cam.tanY); if (u("lens")) gl.uniform2f(u("lens"), cam.sx, cam.sy); if (u("view")) gl.uniform2f(u("view"), target.width, target.height);
+    if (u("tanY")) gl.uniform1f(u("tanY"), cam.tanY); if (u("time")) gl.uniform1f(u("time"), S.clock); if (u("shape")) gl.uniform4f(u("shape"), OVAL.A, OVAL.B, LAMPS, LAMP_OFF); if (u("wet")) gl.uniform1f(u("wet"), 1);
+    if (u("vp")) gl.uniformMatrix4fv(u("vp"), false, cam.vp);
+  };
+  return {
+    resize(w, h, dpr) { const a = Math.max(1, Math.round(w * dpr)), b = Math.max(1, Math.round(h * dpr)); if (target.width !== a || target.height !== b) { target.width = a; target.height = b; } },
+    /** Writes one slot of the curtain: the segments of every car between two samples of the past. */
+    history(row, data) { gl.bindTexture(gl.TEXTURE_2D, hist); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, HBINS, 1, gl.RED, gl.UNSIGNED_BYTE, data); },
+    wipe() { gl.bindTexture(gl.TEXTURE_2D, hist); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, HBINS, HN, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(HBINS * HN)); },
+    draw(F) {
+      if (gl.isContextLost()) return;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, target.width, target.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
+      gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+      common(prog.back); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); common(prog.road); gl.bindVertexArray(road.vao); gl.drawElements(gl.TRIANGLES, road.n, gl.UNSIGNED_INT, 0);
+      gl.disable(gl.BLEND);
+      common(prog.solid); for (const [t, k] of [[houses, 0], [trees, 1], [posts, 2]]) { gl.uniform1i(prog.solid.u("kind"), k); gl.bindVertexArray(t.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, t.n, t.count); }
+      common(prog.car); gl.bindVertexArray(cars.vao); gl.bindBuffer(gl.ARRAY_BUFFER, cars.data); gl.bufferSubData(gl.ARRAY_BUFFER, 0, F.cars, 0, F.nCars * 12); gl.drawArraysInstanced(gl.TRIANGLES, 0, cars.n, F.nCars);
+      gl.enable(gl.BLEND); gl.depthMask(false);
+      if (F.rise > .002) {
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); common(prog.curtain); const p = prog.curtain; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hist); gl.uniform1i(p.u("hist"), 0);
+        gl.uniform1f(p.u("rise"), F.rise); gl.uniform1f(p.u("hscale"), HSCALE); gl.uniform1f(p.u("maxAge"), CURT_AGE); gl.uniform1f(p.u("rowNew"), F.rowNew); gl.uniform1f(p.u("lag"), F.lag); gl.uniform1f(p.u("rows"), HN); gl.uniform1f(p.u("spacing"), SAMPLE);
+        gl.bindVertexArray(wall.vao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, wall.n);
+      }
+      gl.blendFunc(gl.ONE, gl.ONE);
+      if (F.nGrounds) { common(prog.ground); gl.bindVertexArray(grounds.vao); gl.bindBuffer(gl.ARRAY_BUFFER, grounds.data); gl.bufferSubData(gl.ARRAY_BUFFER, 0, F.grounds, 0, F.nGrounds * 12); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, F.nGrounds); }
+      common(prog.sprite); gl.bindVertexArray(sprites.vao); gl.bindBuffer(gl.ARRAY_BUFFER, sprites.data); gl.bufferSubData(gl.ARRAY_BUFFER, 0, F.sprites, 0, F.nSprites * 12); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, F.nSprites);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+  };
+}
+
+// ---- what is drawn each frame --------------------------------------------------------------------------------------------------------
+const PAINT = [[.92, .93, .91], [.16, .40, .74], [.92, .90, .80], [.10, .56, .50], [.68, .72, .78], [.78, .58, .24], [.30, .55, .24], [.52, .62, .94], [.50, .34, .70], [.36, .38, .46]];
+const MINE = [.94, .72, .06];
+const F = {cars: new Float32Array(MOST.cars * 12), sprites: new Float32Array(MOST.sprites * 12), grounds: new Float32Array(MOST.grounds * 12), nCars: 0, nSprites: 0, nGrounds: 0, curtain: null};
+let sk = 0, gk = 0;
+const SHORE = []; for (let i = 0; i < 14; i++) { const t = (i + .3) / 14 * 6.2831853; SHORE.push([3 + 23.5 * Math.cos(t), 1 + 12.4 * Math.sin(t)]); }
+function glow(x, y, z, size, r, g, b, a, kind = 0, p1 = 0, p2 = 0) { if (F.nSprites >= MOST.sprites || a <= .004) return; sk = F.nSprites++ * 12; F.sprites.set([x, y, z, size, r, g, b, a, kind, p1, p2, 0], sk); }
+function pool(x, z, yaw, hl, hw, kind, r, g, b, a) { if (F.nGrounds >= MOST.grounds || a <= .004) return; gk = F.nGrounds++ * 12; F.grounds.set([x, z, yaw, hl, hw, kind, 0, 0, r, g, b, a], gk); }
+/** Fill the lists the renderer draws: cars, the lights that go with them, and the pools of light on the road. */
+function build() {
+  const road = S.road, n = road.cars.length; F.nCars = 0; F.nSprites = 0; F.nGrounds = 0;
+  // the lamps; after the jam goes, a wave of light runs round the ring
+  const front = S.cele * 1.25;
+  for (let i = 0; i < LAMPS; i++) {
+    const p = lampTop(i), d = front - i / LAMPS, bump = S.cele > 0 && d > 0 ? Math.exp(-d * 5) * (1 - smooth(1.1, 2.1, S.cele)) : 0;
+    glow(p[0], p[1], p[2], 2.6 + 3 * bump, 1, .62, .26, .8 + .9 * bump, 2, 3); glow(p[0], p[1], p[2], 1.3 + 1.2 * bump, 1, .66, .3, .75 + .6 * bump, 1, 0, i);
+    if (bump > .05) pool(p[0] - 1.7 * Math.cos(SCENE.posts[i][2]), p[2] - 1.7 * Math.sin(SCENE.posts[i][2]), 0, 11, 11, 1, 1, .66, .3, .5 * bump);
+  }
+  // the village: a warm pool in front of every house, and the lights along the shore of the lake
+  for (const h of SCENE.houses) pool(h[0], h[1], 0, h[4] * .9 + 3, h[4] * .9 + 3, 1, 1, .6, .26, .20);
+  for (let i = 0; i < SHORE.length; i++) { const p = SHORE[i]; glow(p[0], 1.5, p[1], .75, 1, .7, .34, .9, 0); glow(p[0], 1.5, p[1], .55, 1, .7, .34, .55, 1, 0, i + 40); pool(p[0], p[1], 0, 6, 6, 1, 1, .62, .28, .26); }
+  glow(-27, 10.3, -1 + 1.8, 1.2, 1, .8, .45, .9, 0);
+  for (let i = 0; i < n; i++) {
+    const c = road.cars[i]; onRing(c.at); const x = spot.x, z = spot.z, yaw = spot.yaw, cs = Math.cos(yaw), sn = Math.sin(yaw), br = S.brake[i], me = i === S.mine ? 1 : 0, pal = me ? MINE : PAINT[i % PAINT.length];
+    const behind = road.gap((i + n - 1) % n); S.lit[i] = ease(S.lit[i], clamp(1 - behind / 11, 0, 1), .1);
+    if (S.ride > .3 && i !== S.rideCar && (road.cars[S.rideCar].at - c.at + ROUND) % ROUND < 26) continue;      // the camera stands behind your car: never draw what is between, or the car behind
+    F.cars.set([x, z, yaw, br, pal[0], pal[1], pal[2], me, S.lit[i], i === S.hover || i === S.cursor ? 1 : 0, 0, 0], F.nCars++ * 12);
+    const at = (lx, ly, lz) => [x + lx * cs - lz * sn, ly, z + lx * sn + lz * cs];
+    for (const side of [-1, 1]) {
+      const t = at(-2.35, 1.0, side * .78), h = at(2.35, .95, side * .8);
+      glow(t[0], t[1], t[2], .36 + br * .7, 1, .07, .05, .10 + br * 1.2, 0); glow(t[0], .95, t[2], .34, 1, .07, .05, (.04 + br * .95), 1, 0, i);
+      glow(h[0], h[1], h[2], .55, 1, .95, .78, .85, 0); glow(h[0], .95, h[2], .30, 1, .92, .72, .36, 1, 0, i + 5);
+    }
+    if (br > .15) { const t = at(-3.6, 1.2, 0); glow(t[0], t[1], t[2], 5.5, 1, .08, .05, br * .30, 0); }
+    const f = at(2.2, 0, 0), tail = at(-2.9, 0, 0);
+    pool(f[0] + cs * 8.5, f[2] + sn * 8.5, yaw, 8.5, 4.6, 0, 1, .93, .76, .50);
+    if (br > .1) pool(tail[0] - cs * 2.0, tail[2] - sn * 2.0, yaw, 7.5, 6.5, 1, 1, .05, .03, br * .85);
+    if (me) { const roof = at(-.1, 2.35, 0); const q0 = 1 - S.ride; glow(roof[0], roof[1], roof[2], 1.8, 1, .82, .25, .9 * q0, 0); for (let k = 1; k < 7; k++) glow(roof[0], roof[1] + k * 1.6, roof[2], .8 + k * .25, 1, .85, .3, .17 * q0, 0); const q = 1 - .8 * S.ride; pool(x, z, yaw, 13, 13, 1, 1, .8, .25, q * (.45 + .08 * Math.sin(S.clock * 3))); pool(x, z, yaw, 6.5, 6.5, 2, 1, .88, .32, .85 * q); }
+    else if (i === S.hover || i === S.cursor) pool(x, z, yaw, 4, 4, 2, .62, .85, 1, .55);
+  }
+  return F;
+}
+
+// ---- the loop --------------------------------------------------------------------------------------------------------------------------
+let R = null, raf = 0, last = 0, acc = 0, ema = 16.7, floor = 16.7, slow = 0, fast = 0, holdUp = 0, due = 0;
+const sheet = $("sheet"), live = $("live"), dpr0 = () => Math.min(window.devicePixelRatio || 1, 2);
+const dprFor = () => dpr0() * [1, .8, .65, .5][S.quality];
+const drawable = () => { try { R = params.get("webgl") === "0" ? null : createRenderer(canvas); } catch (err) { console.warn(String(err)); R = null; } };
+function adapt(ms) {
+  if (ms > 250) return;                                  // a stall, not a measure
+  ema += (ms - ema) * .08; floor = Math.min(floor + .002, Math.max(6, ms)); const target = Math.max(floor * 1.5, 20);
+  if (ema > target + 2) { if (++slow > 40 && S.quality < 3) { S.quality++; slow = 0; holdUp = 240; sharpen(); } } else slow = 0;
+  if (holdUp > 0) holdUp--; else if (ema < floor * 1.2 + 1.5 && S.quality > 0) { if (++fast > 600) { S.quality--; fast = 0; holdUp = 1200; sharpen(); } } else fast = 0;
+}
+function sharpen() { S.dpr = dprFor(); if (R) R.resize(S.cssW, S.cssH, S.dpr); }
 function frame(now) {
-  requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame);
+  if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
   if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
-  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
-  if (!running || !seen || document.hidden) return;
-  for (owed += dt * rate; owed >= TICK; owed -= TICK) advance();
+  const ms = now - last, dt = clamp(ms * .001, 0, .25); last = now; S.frames++; if (!S.paused) adapt(ms);
+  const moving = S.pastGoal !== S.past || S.rideGoal !== S.ride || S.driveK !== (S.mine >= 0 ? 1 : 0);
+  if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !moving) return;
+  if (S.warming) return;
+  if (!S.paused) {
+    S.rate = mix(SHOWN, 2.5, smooth(0, 1, S.ride)); acc += dt * S.rate; let n = 0;
+    while (acc >= TICK && n < 120) { S.road.step(); S.watch.tick(); histTick(); record(); acc -= TICK; n++; }
+    if (acc >= TICK) acc = 0; S.clock += dt; S.drift += dt; notice(); sound.update(dt);
+  }
+  if (S.cele > 0 && !S.paused) { S.cele += dt / 3.2; if (S.cele > 2.2) S.cele = 0; }
+  const dk = S.mine >= 0 ? 1 : 0; if (S.driveK !== dk) { S.driveK = ease(S.driveK, dk, dt * 2.2); refit(); }
+  S.past = ease(S.past, S.pastGoal, dt * 1.1); S.ride = ease(S.ride, S.rideGoal, dt * .9);
+  for (let i = 0; i < S.road.cars.length; i++) S.brake[i] = ease(S.brake[i], S.road.braking(i) ? 1 : 0, dt * (S.road.braking(i) ? 9 : 2.2));
   draw();
-  if (now - told > 250) { told = now; tell(); }
 }
-function fit() {
-  const d = Math.min(2, devicePixelRatio || 1), a = ring.getBoundingClientRect(), b = past.getBoundingClientRect();
-  rw = a.width; rh = a.height; pw = b.width; ph = b.height;
-  ring.width = Math.round(rw * d); ring.height = Math.round(rh * d); past.width = Math.round(pw * d); past.height = Math.round(ph * d);
-  u = Math.min(rw, rh) / 2 / (ROUND / (2 * Math.PI) + 8); R = ROUND / (2 * Math.PI) * u;
-  draw();
+function draw() {
+  if (!R || S.lost || !S.road) return; placeCamera(); build(); F.rise = S.past; F.rowNew = hk - 1; F.lag = Math.max(0, S.road.time - ht); R.draw(F); placeCursor();
 }
+function play() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
+function stop() { cancelAnimationFrame(raf); raf = 0; }
+function wake() { S.awake = 30; }
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stop(); sound.suspend(); } else if (!S.lost && R) { play(); sound.resume(); } });
 
-function label() {
-  const n = +$("cars").value, w = +$("watch").value;
-  $("cars-out").textContent = n; $("watch-out").textContent = w;
+// ---- words -----------------------------------------------------------------------------------------------------------------------------
+let later = 0, hintTimer = 0;
+/** Answers to the visitor are read out at once. The page's own remarks (`aside`) wait their turn. */
+function say(text, aside = false) { const now = performance.now(); clearTimeout(later); if (aside && now - S.sayAt < 2500) { later = setTimeout(() => say(text), 2500 - now + S.sayAt); return; } S.sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
+const PRESS = "Press Play to let the night go on.", hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"), sub = $("sub"), dn1 = $("dn1"), dn2 = $("dn2");
+function setHint(a, b = "", keep = 0) { dn1.textContent = a; dn2.textContent = b; h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
+let subAt = 0;
+function tally() {
+  const r = S.road, mean = r.mean(), text = `Cars average ${kmh(mean)} km/h, ${Math.round(flowOf(r.cars.length, mean))} a minute` + (S.watch.best ? `. Best: ${Math.round(S.watch.best.flow)} at ${kmh(S.watch.best.cap)}` : "");
+  if (text !== S.sub) { S.sub = text; sub.textContent = text; }
 }
-$("cars").addEventListener("input", () => { label(); road.setCount(+$("cars").value); draw(); tell(); });
-$("watch").addEventListener("input", () => { label(); road.watch = +$("watch").value; });
-for (const input of document.querySelectorAll("[name=rate]")) input.addEventListener("change", () => { rate = +input.value; });
-function setRunning(on) { running = on; $("play").textContent = on ? "Pause" : "Play"; owed = 0; }
-$("play").addEventListener("click", () => setRunning(!running));
-$("again").addEventListener("click", () => restart());
-still.addEventListener("change", () => { if (still.matches) setRunning(false); });
-// While paused, show the road two seconds into the braking, and stay paused.
-const brake = i => { road.tap(i); if (!running) { for (let n = 0; n < 40; n++) advance(); draw(); tell(); } };
-$("brake").addEventListener("click", () => { let i = 0; road.cars.forEach((c, n) => { if (c.v > road.cars[i].v) i = n; }); brake(i); });
-ring.addEventListener("pointerdown", e => {
-  const r = ring.getBoundingClientRect(), x = e.clientX - r.left - rw / 2, y = e.clientY - r.top - rh / 2;
-  let best = -1, near = Math.max(22, 5 * u);
-  road.cars.forEach((c, i) => { const m = angle(c.at - CAR / 2), far = Math.hypot(x - R * Math.cos(m), y - R * Math.sin(m)); if (far < near) { near = far; best = i; } });
-  if (best >= 0) brake(best);
+/** What the page says is what the watch measured on the road. */
+function notice() {
+  if ((subAt -= 1 / 60) <= 0) { subAt = .5; tally(); }
+  for (const e of S.watch.events.splice(0)) {
+    const [a, b, c = ""] = describe(e), win = e.type === "clear" && gone(e), good = win || e.type === "calm", line = c ? b + " " + c : b;
+    S.won = good;
+    if (win && !reduced) { S.cele = .001; dialbox.classList.remove("won"); void dialbox.offsetWidth; dialbox.classList.add("won"); }
+    if (good && S.pastGoal) setHint("Below, calm. Above, the jam you ended.", "Height is how long ago. Red is slow.", 14000); else setHint(a, line, good ? 14000 : 9000);
+    say(a + " " + line, true);
+    if (e.type === "clear") sound.chord(); S.told = e.type;
+  }
+}
+/** Brake lights that come on make a small tick. */
+const wasBraking = new Uint8Array(32);
+function record() { for (let i = 0; i < S.road.cars.length; i++) { const b = S.road.braking(i) ? 1 : 0; if (b && !wasBraking[i]) sound.tick(); wasBraking[i] = b; } }
+
+// ---- taking a car -----------------------------------------------------------------------------------------------------------------------
+const dial = $("dial"), dialOut = $("dialOut"), dialbox = $("dialbox"), takeBtn = $("take"), pastBtn = $("past"), viewBtn = $("view"), cursorEl = $("cursor");
+function showCap() { dialOut.innerHTML = `${S.cap}<small>km/h</small>`; dial.value = String(S.cap); dial.setAttribute("aria-valuetext", `${S.cap} kilometres an hour`); }
+function setCap(v) { const was = S.cap; S.cap = clamp(Math.round(v), 8, 36); if (S.cap !== was) S.won = false; showCap(); if (S.mine >= 0) { S.road.setCap(S.cap / 3.6); wake(); } }
+/** The car nearest a point of the screen, or -1. */
+function carAt(px, py, reach) {
+  let best = -1, far = reach; for (let i = 0; i < S.road.cars.length; i++) { onRing(S.road.cars[i].at); toScreen(spot.x, .9, spot.z); const d = Math.hypot(scr.x - px, scr.y - py); if (d < far) { far = d; best = i; } } return best;
+}
+function takeCar(i) {
+  if (S.warming) { S.wanted = true; return; }
+  if (S.lost || i < 0) return; if (S.mine >= 0) letGo(true);
+  if (S.paused) setPaused(false);
+  S.mine = S.rideCar = i; S.won = false; S.cursor = -1; S.road.take(i, S.cap / 3.6); S.keys = false; document.body.classList.add("driving"); dialbox.hidden = false; takeBtn.textContent = "Let go"; viewBtn.hidden = false; showCap();
+  setHint("Find the speed that clears the jam.", S.paused ? PRESS : "Drag up and down, or use the dial.", 0); say("This car is yours. Find the speed that clears the jam. Up and down change your top speed."); sound.take(); wake();
+}
+function letGo(quiet) {
+  if (S.mine < 0) return; if (document.activeElement === dial) takeBtn.focus(); S.road.release(); S.mine = -1; document.body.classList.remove("driving"); dialbox.hidden = true; takeBtn.textContent = "Take a car"; viewBtn.hidden = true; setRide(false);
+  if (!quiet) { setHint("You let go.", "Watch what the road does by itself.", 7000); say("You let go. Watch what the road does by itself."); } wake();
+}
+/** The car the button takes: the one under the keyboard cursor, else one in the middle of the picture. */
+function chosen() { return S.cursor >= 0 ? S.cursor : Math.max(0, carAt(S.cssW * .5, S.cssH * .5, 1e9)); }
+takeBtn.addEventListener("click", () => { if (S.mine >= 0) letGo(false); else takeCar(chosen()); });
+dial.addEventListener("input", () => setCap(+dial.value));
+pastBtn.addEventListener("click", () => setPast(!S.pastGoal));
+function setPast(on) {
+  S.pastGoal = on ? 1 : 0; pastBtn.classList.toggle("on", on); pastBtn.textContent = on ? "Back to now" : "Last minutes"; if (on) setRide(false); wake();
+  if (on && S.won) setHint("Below, calm. Above, the jam you ended.", "Height is how long ago. Red is slow.", 9000); else if (on) setHint("The road's last minutes.", "Height is how long ago. Red is slow.", 9000);
+  if (on) { say("Showing the road's last minutes as a wall of light. Height is how long ago, and red is where cars were slow."); }
+}
+/** The curtain is seen from above, so riding puts it away, and raising it ends the ride. */
+function setRide(on) { S.rideGoal = on ? 1 : 0; viewBtn.classList.toggle("on", on); viewBtn.textContent = on ? "View from above" : "Ride along"; wake(); }
+viewBtn.addEventListener("click", () => { if (S.mine < 0) return; setRide(!S.rideGoal); if (S.rideGoal) { if (S.pastGoal) setPast(false); heading.x = Math.cos(onRing(S.road.cars[S.mine].at).yaw); heading.z = Math.sin(spot.yaw); } wake(); });
+
+// pointer: a tap takes a car, a drag up and down changes your top speed
+let press = null;
+canvas.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button > 0 || S.lost) return; canvas.setPointerCapture(e.pointerId); S.keys = false; cursorEl.hidden = true; S.cursor = -1; press = {id: e.pointerId, x: e.offsetX, y: e.offsetY, cap: S.cap, drag: false}; });
+canvas.addEventListener("pointermove", e => {
+  if (press && e.pointerId !== press.id) return;
+  if (press && S.mine >= 0) { const dy = press.y - e.offsetY; if (!press.drag && Math.abs(dy) > 8) press.drag = true; if (press.drag) setCap(press.cap + dy * .1); }
+  else if (!press && e.pointerType === "mouse" && S.mine < 0) { const h = carAt(e.offsetX, e.offsetY, 50); if (h !== S.hover) { S.hover = h; wake(); } }
 });
+const lift = e => { if (press && e.pointerId === press.id) press = null; };
+canvas.addEventListener("pointerup", e => { if (!press || e.pointerId !== press.id) return; const p = press; lift(e); if (p.drag || S.lost) return; if (S.mine >= 0) return; const i = carAt(e.offsetX, e.offsetY, 66); if (i >= 0) takeCar(i); else { setHint("Tap a car to drive it.", "Any car will do."); wake(); } });
+canvas.addEventListener("pointercancel", lift);
+canvas.addEventListener("pointerleave", () => { if (S.hover >= 0) { S.hover = -1; wake(); } });
+S.hover = -1;
+let lateTimer = 0;
+/** A key held down or tapped quickly speaks once, when it stops. */
+function sayLate(text) { clearTimeout(lateTimer); lateTimer = setTimeout(() => say(text), 900); }
+canvas.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || S.lost) return; const k = e.key.toLowerCase(), once = !e.repeat, n = S.road.cars.length; let used = true;
+  if (k === "arrowleft" || k === "arrowright") { if (S.mine < 0) { S.keys = true; S.cursor = S.cursor < 0 ? chosen() : (S.cursor + (k === "arrowleft" ? n - 1 : 1)) % n; sayLate(`Car ${S.cursor + 1} of ${n}, driving at ${kmh(S.road.cars[S.cursor].v)} kilometres an hour.`); wake(); } }
+  else if (k === "arrowup" || k === "arrowdown" || k === "+" || k === "-") { const by = (k === "arrowup" || k === "+" ? 1 : -1) * (e.shiftKey && k !== "+" ? 4 : 1); if (S.mine < 0) { if (once) { S.keys = true; S.cursor = chosen(); wake(); } } else { setCap(S.cap + by); sayLate(`${S.cap} kilometres an hour.`); } }
+  else if (k === "enter" || k === " ") { if (once) { if (S.mine >= 0) letGo(false); else takeCar(chosen()); } }
+  else if (k === "escape") { if (S.mine >= 0 && !sheet.open) letGo(false); else used = false; }
+  else if (k === "c") { if (once) setPast(!S.pastGoal); } else if (k === "v") { if (once) viewBtn.click(); } else if (k === "p") { if (once) setPaused(!S.paused); } else used = false;
+  if (used) e.preventDefault();
+});
+function placeCursor() {
+  if (!S.keys || S.cursor < 0 || S.mine >= 0) { cursorEl.hidden = true; return; } onRing(S.road.cars[S.cursor].at); toScreen(spot.x, .9, spot.z); cursorEl.hidden = false; cursorEl.style.transform = `translate(${scr.x}px, ${scr.y}px)`;
+}
 
-// Off screen it rests.
-new IntersectionObserver(entries => { seen = entries[entries.length - 1].isIntersecting; }).observe(document.querySelector(".stage"));
-const sizes = new ResizeObserver(fit); sizes.observe(ring); sizes.observe(past);
-label(); setRunning(running); restart(true);
-requestAnimationFrame(frame);
+const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
+function setPaused(p) { S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } else if (!h2.textContent) h2.textContent = PRESS; sound.pause(p); wake(); }
+pauseBtn.addEventListener("click", () => setPaused(!S.paused));
+$("again").addEventListener("click", () => { if (S.lost) return; begin(); say("Started again. The same road, and the same jam that nobody caused."); });
+$("how").addEventListener("click", () => { sheet.showModal(); $("sheetTitle").focus(); sound.suspend(); }); sheet.addEventListener("close", () => sound.resume()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+const soundBtn = $("sound");
+soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
+
+// ---- the past: a sample of every car twice a model second, kept as segments of light on the graphics card ------------------------------------
+const HN = 360, CURT_AGE = 150, HSCALE = .28, HBINS = 256, SAMPLE = .5;
+let hk = 0, tickN = 0, ht = -1; const hrow = new Uint8Array(HBINS), order = new Int32Array(24);
+/** One row of the past: how fast the traffic was at each place on the ring, between the cars. */
+function histPush() {
+  const r = S.road, n = r.cars.length, cars = r.cars;
+  for (let i = 0; i < n; i++) { let j = i; const a = cars[i].at; while (j > 0 && cars[order[j - 1]].at > a) { order[j] = order[j - 1]; j--; } order[j] = i; }
+  let k = 0;
+  for (let b = 0; b < HBINS; b++) {
+    const p = (b + .5) / HBINS * ROUND;
+    while (k < n && cars[order[k]].at <= p) k++;
+    const ahead = cars[order[k % n]], behind = cars[order[(k + n - 1) % n]];
+    let da = ahead.at - behind.at; if (da <= 0) da += ROUND; let dp = p - behind.at; if (dp < 0) dp += ROUND;
+    const v = behind.v + (ahead.v - behind.v) * Math.min(1, Math.max(0, dp / da));
+    hrow[b] = Math.min(255, Math.round(v * 25.5));
+  }
+  if (R) R.history(hk % HN, hrow); hk++; ht = r.time;
+}
+const histTick = () => { if (++tickN % 10 === 0) histPush(); };
+
+// ---- sound: tyres on a wet road, a low engine murmur that follows the mean speed, a tick for each brake light, a chord when the jam goes -----------
+const sound = (() => {
+  let ctx = null, on = false, master, tyre, hum, hum2, humGain;
+  function build() {
+    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0; const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -12; limit.ratio.value = 12; master.connect(limit); limit.connect(ctx.destination);
+    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const band = ctx.createBiquadFilter(); band.type = "bandpass"; band.frequency.value = 1700; band.Q.value = .55; tyre = ctx.createGain(); tyre.gain.value = 0; src.connect(band); band.connect(tyre); tyre.connect(master);
+    const hiss = ctx.createBiquadFilter(); hiss.type = "highpass"; hiss.frequency.value = 3200; const hg = ctx.createGain(); hg.gain.value = .02; src.connect(hiss); hiss.connect(hg); hg.connect(master);
+    hum = ctx.createOscillator(); hum.type = "sawtooth"; hum.frequency.value = 60; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 340; humGain = ctx.createGain(); humGain.gain.value = .05; hum.connect(lp); lp.connect(humGain); humGain.connect(master);
+    hum2 = ctx.createOscillator(); hum2.type = "triangle"; hum2.frequency.value = 240; const g2 = ctx.createGain(); g2.gain.value = .012; hum2.connect(g2); g2.connect(master); hum.start(); hum2.start(); src.start();
+  }
+  const hush = () => setTimeout(() => { if (ctx && (!on || S.paused)) ctx.suspend(); }, 900);
+  const alive = () => ctx && on && !S.lost && !S.paused && !document.hidden;
+  function tone(f, f2, v, up, down, type = "sine") { const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + down); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + up); g.gain.exponentialRampToValueAtTime(.0005, t + down); o.connect(g); g.connect(master); o.start(t); o.stop(t + down + .05); }
+  let tickAt = 0;
+  return {
+    enable(v) { on = v; if (v) { if (!ctx) build(); if (S.lost || S.paused) ctx.suspend(); else ctx.resume(); master.gain.setTargetAtTime(S.paused ? 0 : .8, ctx.currentTime, .3); } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, .15); hush(); } },
+    suspend() { if (ctx) ctx.suspend(); }, resume() { if (alive()) ctx.resume(); },
+    pause(p) { if (!ctx || !on) return; master.gain.setTargetAtTime(p ? 0 : .8, ctx.currentTime, .2); if (p) hush(); else if (!S.lost) ctx.resume(); },
+    update() { if (!alive() || !S.road) return; const m = S.road.mean(), t = ctx.currentTime; tyre.gain.setTargetAtTime(.012 + m * .011, t, .25); hum.frequency.setTargetAtTime(44 + m * 5.5, t, .3); hum2.frequency.setTargetAtTime(176 + m * 22, t, .3); humGain.gain.setTargetAtTime(.035 + m * .004, t, .3); },
+    tick() { if (!alive() || ctx.currentTime - tickAt < .12) return; tickAt = ctx.currentTime; tone(1500, 900, .05, .002, .05, "triangle"); },
+    chord() { if (!alive()) return; for (const [f, v] of [[220, .12], [277.2, .08], [329.6, .08], [440, .06]]) tone(f, f * .999, v, .9, 5); },
+    take() { if (alive()) { tone(520, 780, .07, .01, .22); tone(780, 1040, .05, .08, .3); } }
+  };
+})();
+
+// ---- starting ----------------------------------------------------------------------------------------------------------------------------
+function refit() { fits.flat = fitHigh(0); fits.tall = fitHigh(CURT_AGE * HSCALE); }
+/** The road starts as one that has been busy for 15 minutes. The work is done in slices, so the page never stands still, and nobody can take a car before it is done. */
+function begin() {
+  const road = createRoad({seed: "ring road"}), watch = createWatch(road); S.road = road; S.watch = watch; S.mine = -1; S.cursor = -1; S.keys = false; S.brake.fill(0); S.lit.fill(0); S.hover = -1; S.won = false; S.cele = 0; S.wanted = false; clearTimeout(lateTimer); wasBraking.fill(0); S.told = ""; S.sub = ""; ht = -1; hk = 0; tickN = 0; acc = 0;
+  if (R) R.wipe(); document.body.classList.remove("driving"); dialbox.hidden = true; viewBtn.hidden = true; takeBtn.textContent = "Take a car"; setRide(false); S.ride = 0; S.pastGoal = 0; S.past = 0; pastBtn.classList.remove("on"); pastBtn.textContent = "Last minutes";
+  S.warming = true; const total = 900 * 20; let n = 0;
+  const slice = () => {
+    if (S.road !== road) return; const t0 = performance.now();
+    while (n < total && performance.now() - t0 < 14) { for (let k = 0; k < 40 && n < total; k++, n++) { road.step(); watch.tick(); histTick(); } }
+    if (n < total) { setTimeout(() => slice(), 0); return; }
+    watch.events.length = 0; S.warming = false; last = performance.now(); setHint("No accident, no lights. So why the jam?", "Take a car and find out."); tally(); wake(); if (!S.lost) draw(); document.body.classList.remove("waiting"); if (S.wanted) { S.wanted = false; takeCar(chosen()); }
+  };
+  slice();
+}
+function resize() {
+  const r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; S.cssW = r.width; S.cssH = r.height; sharpen(); refit(); if (S.road && !S.lost) { wake(); draw(); }
+}
+function onShow(yes) { $("nogl").hidden = yes; canvas.hidden = !yes; for (const q of document.querySelectorAll(".tools, .row, .hint, .title")) q.hidden = !yes; }
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; stop(); sound.suspend(); canvas.style.opacity = "0"; if (S.road) { setHint("The picture went away.", "It comes back when your device returns it."); say("The picture went away. It comes back when your device returns it."); } });
+canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); resize(); setHint("The night is back.", "", 5000); say("The picture is back."); hk = 0; ht = -1; if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the road again.</p></div>"; onShow(false); } });
+function setUp() { refit(); resize(); if (reduced) setPaused(true); showCap(); begin(); new ResizeObserver(resize).observe(canvas); }
+function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); }
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => { boot(); done(); });
 </script>
 </body>
 </html>

@@ -94,8 +94,8 @@
           "path": "js-demos/phantom-jam/index.html",
           "name": "Phantom jam",
           "source": "Optimal-velocity model, 1995",
-          "what": "Cars follow each other round a ring. With enough of them a jam appears by itself and rolls backwards.",
-          "try": "Go from 17 cars to 18, or tap a car to make it brake.",
+          "what": "Twenty cars drive round a ring road at night and a jam forms with no cause. Take one car and the jam is yours to end.",
+          "try": "Take a car and drive a little slower than you like, then let go.",
           "sim": "jam"
         }
       ],
