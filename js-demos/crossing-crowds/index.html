@@ -482,48 +482,48 @@ void main() {
     for (int i = 0; i < 4; i++) { float fi = float(i); vec2 lp = dp + vec2((fi < 2. ? .13 : -.13) + (mod(fi, 2.) < .5 ? trot : -trot) * .045, mod(fi, 2.) < .5 ? -.065 : .065); over(acc, vec3(.09, .06, .05), ell(q, lp, vec2(.04, .025))); }
     float tail = sin(time * 9.) * .05; over(acc, vec3(.45, .30, .17), ell(q, dp + vec2(-.24, tail), vec2(.08, .03)));
     over(acc, vec3(.62, .43, .25), ell(q, dp, vec2(.21, .10)));
-    over(acc, vec3(.90, .16, .16), ell(q, dp + vec2(-.02, 0.), vec2(.11, .105)) * .95);
+    over(acc, vec3(.20, .50, .58), ell(q, dp + vec2(-.02, 0.), vec2(.11, .105)) * .95);
     over(acc, vec3(.98, .86, .2), ell(q, dp + vec2(-.02, 0.), vec2(.012, .105)) * .9);
     over(acc, vec3(.60, .42, .25), ell(q, dp + vec2(.23, 0.), vec2(.07, .065)));
     over(acc, vec3(.30, .20, .12), ell(q, dp + vec2(.29, 0.), vec2(.03, .025)));
     over(acc, vec3(.20, .12, .08), ell(q, dp + vec2(.20, -.07), vec2(.035, .022)) + ell(q, dp + vec2(.20, .07), vec2(.035, .022)));
     vec2 hand = vec2(.04, .30), collar = dp + vec2(.14, 0.), mid = mix(hand, collar, .5) + vec2(-.05, .04);
-    float lead = min(seg(q, hand, mid), seg(q, mid, collar)); over(acc, vec3(.95, .25, .30), 1. - smoothstep(.006, .012, lead));
+    float lead = min(seg(q, hand, mid), seg(q, mid, collar)); over(acc, vec3(.85, .85, .80), 1. - smoothstep(.006, .012, lead));
   }
-  // The person: shoulders, arms, head and what is on it.
+  // The person: two feet stepping under the body, a furled umbrella at one hip, round shoulders, a head with hair or a hat.
   float sc = child ? .88 + .22 * jump : 1.;
   vec2 b = q / sc;
-  float swing = sin(phase) * .06;
+  float swing = sin(phase) * .05, stride = sin(phase);
+  vec3 shoe = mix(vec3(.10, .09, .09), vec3(.80, .78, .74), step(.8, fract(sd * 3.7)));
+  over(acc, shoe * .85, ell(b, vec2(.245 * stride, .100), vec2(.115, .068)) + ell(b, vec2(-.245 * stride, -.100), vec2(.115, .068)));
+  float furl = child ? 0. : fur * step(.5, fract(sd * 13.7));
+  if (furl > .01) { vec2 a = vec2(.20, .26), e = vec2(-.13, .27); float d = seg(b, a, e); over(acc, base * .80, furl * (1. - smoothstep(.016, .024, d))); over(acc, vec3(.08), furl * (1. - smoothstep(.014, .026, length(b - e)))); }
   if (!child) {
     vec3 coat = coatColour(grp, fract(sd * 11.3));
-    if (fract(sd * 23.) > .72) over(acc, coat * .55, ell(b, vec2(-.16, 0.), vec2(.11, .17)));                        // rucksack
-    float sh = ell(b, vec2(0.), vec2(.150, .300)), rr = length(b / vec2(.150, .300)), lt = .8 + .25 * clamp(dot(normalize(p + vec2(1e-4)), vec2(-.6, -.8)), -.6, 1.);
-    over(acc, coat * (1.08 - .50 * rr * rr) * lt, sh);
-    over(acc, coat * .55, sh * smoothstep(.0, .2, .06 - abs(b.x + .005)) * smoothstep(.6, .9, rr) * 0. + sh * .0);
-    vec2 armA = vec2(swing, .295), armB = vec2(-swing, -.295);
-    over(acc, coat * .82, ell(b, armA, vec2(.105, .062)) + ell(b, armB, vec2(.105, .062)));
+    if (fract(sd * 23.) > .92) over(acc, coat * .55, ell(b, vec2(-.19, 0.), vec2(.10, .16)));                         // rucksack
+    float sh = ell(b, vec2(0.), vec2(.200, .290)), rr = length(b / vec2(.200, .290)), lt = .8 + .25 * clamp(dot(normalize(p + vec2(1e-4)), vec2(-.6, -.8)), -.6, 1.);
+    over(acc, coat * (1.10 - .50 * rr * rr) * lt, sh);
+    vec2 armA = vec2(swing, .262), armB = vec2(-swing, -.262);
+    over(acc, coat * .80, ell(b, armA, vec2(.105, .052)) + ell(b, armB, vec2(.105, .052)));
     vec3 skin = mix(vec3(.88, .66, .52), vec3(.36, .22, .15), fract(sd * 7.7));
-    over(acc, skin, ell(b, armA + vec2(.10, .01), vec2(.04, .035)) + ell(b, armB + vec2(.10, -.01), vec2(.04, .035)));
-    vec3 hair = fract(sd * 5.1) < .25 ? vec3(.06, .05, .05) : fract(sd * 5.1) < .55 ? vec3(.22, .13, .08) : fract(sd * 5.1) < .8 ? vec3(.50, .33, .16) : vec3(.62, .60, .58);
-    over(acc, skin * .9, ell(b, vec2(.0, .108), vec2(.03, .036)) + ell(b, vec2(.0, -.108), vec2(.03, .036)));
-    over(acc, hair * (.85 + .3 * clamp(dot(normalize(p + vec2(1e-4)), vec2(-.6, -.8)), 0., 1.)), ell(b, vec2(0.), vec2(.112, .108)));
+    over(acc, skin, ell(b, armA + vec2(.095, .004), vec2(.034, .030)) + ell(b, armB + vec2(.095, -.004), vec2(.034, .030)));
+    float hr = fract(sd * 5.1);
+    vec3 hair = hr < .25 ? vec3(.06, .05, .05) : hr < .55 ? vec3(.22, .13, .08) : hr < .8 ? vec3(.50, .33, .16) : vec3(.62, .60, .58);
+    over(acc, skin * .9, ell(b, vec2(.02, .122), vec2(.032, .045)) + ell(b, vec2(.02, -.122), vec2(.032, .045)));
+    vec2 hc0 = vec2(.035, 0.); float hrr = length((b - hc0) / .150);
+    over(acc, hair * (.80 + .38 * (1. - hrr * hrr)) * (.88 + .24 * clamp(dot(normalize(p + vec2(1e-4)), vec2(-.6, -.8)), 0., 1.)), ell(b, hc0, vec2(.150, .150)));
+    over(acc, mix(hair, skin, .35) * 1.2, ell(b, hc0 + vec2(-.035, 0.), vec2(.040, .024)) * .55);
     float hat = fract(sd * 17.);
-    if (hat < .22) { vec3 hc = hat < .07 ? vec3(.12, .12, .15) : hat < .14 ? vec3(.55, .42, .28) : vec3(.60, .15, .15); over(acc, hc, ell(b, vec2(0.), vec2(.14, .14))); over(acc, hc * 1.25, ell(b, vec2(-.02, -.03), vec2(.05, .05)) * .6); if (hat > .14) over(acc, hc * .8, ell(b, vec2(.17, 0.), vec2(.075, .10))); }
-    else if (hat < .3) { over(acc, vec3(.82, .72, .45), ell(b, vec2(0.), vec2(.215, .215))); over(acc, vec3(.62, .52, .30), ell(b, vec2(0.), vec2(.10, .10))); }
+    if (hat < .11) { vec3 hc = hat < .04 ? vec3(.12, .12, .15) : hat < .075 ? vec3(.55, .42, .28) : vec3(.30, .36, .26); over(acc, hc, ell(b, hc0, vec2(.172, .172))); over(acc, hc * 1.3, ell(b, hc0 + vec2(-.03, -.03), vec2(.06, .06)) * .6); if (hat > .075) over(acc, hc * .8, ell(b, hc0 + vec2(.17, 0.), vec2(.07, .11))); }
+    else if (hat < .16) { over(acc, vec3(.82, .72, .45), ell(b, hc0, vec2(.235, .235))); over(acc, vec3(.62, .52, .30), ell(b, hc0, vec2(.115, .115))); }
   } else {
-    over(acc, vec3(.98, .78, .06), ell(b, vec2(0.), vec2(.150, .285)));
-    over(acc, vec3(.80, .60, .03), ell(b, vec2(swing * .6, .29), vec2(.09, .06)) + ell(b, vec2(-swing * .6, -.29), vec2(.09, .06)));
-    vec2 bf = vec2(sin(phase * 2.) > 0. ? .22 : .10, .09), bg = vec2(sin(phase * 2.) > 0. ? .10 : .22, -.09);
-    over(acc, vec3(1., .84, .10), ell(b, bf, vec2(.115, .068)) + ell(b, bg, vec2(.115, .068)));
-    over(acc, vec3(.55, .40, .02), ell(b, bf + vec2(-.05, 0.), vec2(.035, .05)) + ell(b, bg + vec2(-.05, 0.), vec2(.035, .05)));
-    over(acc, vec3(1., .90, .25), ell(b, vec2(0.), vec2(.150, .150)));
-    over(acc, vec3(.85, .62, .04), ell(b, vec2(.075, 0.), vec2(.07, .085)));
-    over(acc, vec3(.55, .38, .02), ell(b, vec2(.115, 0.), vec2(.035, .05)));
-    over(acc, vec3(.9, .7, .05), (1. - smoothstep(.006, .012, abs(b.y))) * ell(b, vec2(0.), vec2(.150, .150)) * .6);
+    over(acc, vec3(.98, .78, .06), ell(b, vec2(0.), vec2(.165, .250)));
+    over(acc, vec3(.80, .60, .03), ell(b, vec2(swing * .6, .245), vec2(.09, .05)) + ell(b, vec2(-swing * .6, -.245), vec2(.09, .05)));
+    over(acc, vec3(1., .90, .25), ell(b, vec2(.03, 0.), vec2(.150, .150)));
+    over(acc, vec3(.85, .62, .04), ell(b, vec2(.10, 0.), vec2(.07, .085)));
+    over(acc, vec3(.55, .38, .02), ell(b, vec2(.135, 0.), vec2(.035, .05)));
+    over(acc, vec3(.9, .7, .05), (1. - smoothstep(.006, .012, abs(b.y))) * ell(b, vec2(.03, 0.), vec2(.150, .150)) * .6);
   }
-  // A closed umbrella, carried.
-  float furl = child ? 0. : fur;
-  if (furl > .01) { vec2 a = rot(vec2(.12, .365), ang), e = rot(vec2(-.07, .380), ang); float d = seg(pp, a, e); over(acc, base * .85, furl * (1. - smoothstep(.030, .040, d))); over(acc, vec3(.08), furl * (1. - smoothstep(.01, .02, length(pp - e)))); vec2 ax = normalize(e - a); float side = dot(pp - a, vec2(-ax.y, ax.x)); over(acc, vec3(1., .95, .9), furl * .32 * (1. - smoothstep(.030, .040, d)) * (1. - smoothstep(.004, .016, abs(side + .014)))); }
   // The canopy: eight ribs, a scalloped edge, taut panels each with a light of its own, a wet sheen.
   if (!child && op > .02) {
     vec2 cc = canopyCentre(ang, lean, op), dd = p - cc; float R = .54 * (1. + .035 * sin(phase * 2. + sd * 6.)), Rc = R * mix(.16, 1., op);
