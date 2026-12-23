@@ -1096,7 +1096,7 @@ class ScannerBypassTests(unittest.TestCase):
         page, errors = build_site.render_index([(rel, rel) for rel in build_site.read_allowlist(REPO)])
         self.assertEqual(errors, [])
         doors = page.split('<div class="doors">')[1].split("</div>")[0]
-        self.assertEqual(re.findall(r'<a href="([^"]+)"><img src="([^"]+)".*?<strong>([^<]+)</strong>', doors), [
+        self.assertEqual(re.findall(r'<a href="([^"]+)"><img src="([^"]+)".*?<strong>([^<]+)</strong> [^<]+[.]</span>', doors), [
             ("bait-ball/index.html", "doors/bait-ball.webp", "Bait ball"),
             ("rose-window/index.html", "doors/rose-window.webp", "Rose window"),
             ("night-roads/index.html", "doors/night-roads.webp", "Night roads")])  # the page says "one of these three"

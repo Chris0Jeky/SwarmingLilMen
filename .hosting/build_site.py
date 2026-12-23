@@ -774,7 +774,7 @@ def render_index(links):
     esc = html.escape
     groups, shown, errors, doors = [], set(), [], []
     for d in data["doors"]:
-        if d["picture"] not in SITE_ASSETS:
+        if d["picture"] not in SITE_ASSETS or not re.fullmatch(r"doors/[a-z-]+\.webp", d["picture"]):
             errors.append(f"demos.json: no picture {d['picture']!r} for the door to {d['path']}")
         elif d["path"] in titles:
             doors.append(DOOR.format(href=esc(d["path"][len(PREFIX):]), picture=esc(d["picture"]),

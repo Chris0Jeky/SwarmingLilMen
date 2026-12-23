@@ -339,6 +339,11 @@ Phase-coupled oscillators with global, spatial and ring coupling in the browser.
 uniform natural frequencies, phase metrics and display-free reports. Spatial/ring coupling and
 the browser's other controls are outside that native subset.
 
+### [Living skin](js-demos/living-skin/)
+
+A reef fish whose stripes are a live two-chemical pattern. Rub them off and they grow back. Feed the fish and new stripes
+open between the old ones, as Kondo and Asai saw in a growing angelfish (1995).
+
 ### [Turing Morphogenesis](js-demos/turing-morphogenesis/)
 
 Gray–Scott reaction–diffusion fields with editable chemistry and boundaries. The native
@@ -440,6 +445,7 @@ SwarmingLilMen/
 │   ├── fireflies/         # Fireflies that find one beat (browser-only)
 │   ├── firefly-synchrony/  # Phase-coupled oscillators
 │   ├── turing-morphogenesis/ # Independent Gray–Scott demo; periodic native subset available
+│   ├── living-skin/       # A fish with a live Turing pattern for a skin (browser-only)
 │   ├── rose-window/       # The sandpile rule as stained glass (browser-only)
 │   ├── avalanche-lab/     # Integer sandpiles (browser-only)
 │   ├── ecogenesis/        # Synthetic ecology (browser-only)

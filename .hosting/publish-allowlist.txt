@@ -16,5 +16,6 @@ js-demos/particle-swarm-optimization/index.html
 js-demos/self-propelled-particles/index.html
 js-demos/turing-morphogenesis/index.html
 js-demos/rose-window/index.html
+js-demos/living-skin/index.html
 js-demos/type/national-park.woff2
 js-demos/type/sofia-sans.woff2

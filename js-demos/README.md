@@ -61,6 +61,12 @@ birds, or ride along with one and see the seven it copies.
 
 **[Launch Demo](./boids-basic/index.html)**
 
+### [Living skin](./living-skin/)
+A reef fish in the beam of a dive lamp. Its stripes are a live two-chemical pattern: rub them off and they grow back, feed
+the fish and new ones open between the old. Four skins from the same two chemicals.
+
+**[Launch demo](./living-skin/index.html)** · [About the model](./living-skin/README.md)
+
 ### [Turing Morphogenesis](./turing-morphogenesis/)
 Gray–Scott reaction–diffusion fields with editable chemistry and boundaries.
 
@@ -125,7 +131,7 @@ These JavaScript demos complement the main C# engine by providing:
 - Each demo is a single HTML file (HTML + CSS + JS). The newer ones also use the two typefaces in `type/`
 - No build process or dependencies required
 - Vanilla JavaScript (no frameworks)
-- HTML5 Canvas for rendering; Bait ball, Starlings, Marching locusts, Fireflies, Rose window, Under the fog, Night market and Night roads use WebGL 2
+- HTML5 Canvas for rendering; Bait ball, Starlings, Marching locusts, Fireflies, Living skin, Rose window, Under the fog, Night market and Night roads use WebGL 2
 - Optimized for readability over performance
 
 ## Running Demos
