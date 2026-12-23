@@ -36,7 +36,7 @@ The Python browser runner uses `CHROMIUM_PATH` when supplied, otherwise an insta
 
 ## Original implementation preserved
 
-The HTML is imported byte-for-byte. Checkpoints are stable-state only, not mid-avalanche resumptions. Cascade measurements are exploratory; the primed lattice is not a stationary-distribution sample and the displayed tail-fit estimate is not proof of a power law. The new suite checks stable replay, explicit sinks, bounded relaxation and zero mass residual.
+The HTML was imported byte-for-byte and has been changed since; `VERIFICATION.md` lists the changes. Checkpoints are stable-state only, not mid-avalanche resumptions. Cascade measurements are exploratory; the primed lattice is not a stationary-distribution sample and the displayed tail-fit estimate is not proof of a power law. The new suite checks stable replay, explicit sinks, bounded relaxation and zero mass residual.
 
 ## Native integration and research status
 

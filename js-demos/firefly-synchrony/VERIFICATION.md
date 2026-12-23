@@ -1,5 +1,26 @@
 # PR verification: Firefly Synchrony
 
+## Phone performance follow-up (23 December 2026)
+
+Drawing only; the model code is unchanged. Each firefly is one stamp from a sheet painted once per
+phase step (128 steps), the full-screen shading is painted once per canvas size, charts and readouts
+refresh ten times a second, at most 60 pictures a second are drawn, and a paused page stops after its
+trails settle.
+
+- `node tests/static_check.cjs`: passed. `python tests/browser_smoke.py`: 39 passed checks.
+- Old and new pages stepped the same way gave the same state hashes (critical threshold, amber and
+  local waves). Screenshots at 390 and 1280 px differed by 1 to 2 levels of 255 on average per pixel,
+  with overall brightness within 0.2 of a level; they are not pixel-identical.
+- A substitute frame clock at 90, 120 and 144 Hz drew 60 pictures a second; paused and untouched, none.
+- HTML SHA-256: `86653df9cccdc179fc9756c0c6ec5d5a1ff7e43998af819ed4a339f89c4c8aa2`.
+
+Checked on Windows with Python Playwright 1.62.0 (the folder pins 1.57.0, which was not installed) and
+Chromium 151.0.7922.34. Hosted CI, other browsers and a real phone were not run.
+The HTML SHA-256 is of the committed bytes (LF line endings). `source-provenance.json` stays as the
+import record.
+
+## Original PR verification
+
 Checked 9 September 2026 against the packaged HTML. Repository baseline: `9afdb571bab88f87ad8415241668513c58708c90`.
 
 - Packaged HTML SHA-256: `b1982d1b0ab8c780c358a63f45b3a6312cf7ad4f9d65a1947e06c1d8d824a0b7`.

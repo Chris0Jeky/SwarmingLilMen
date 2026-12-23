@@ -1183,6 +1183,14 @@
     let fps = 60;
     let fpsClock = 0;
     let selectedLinkCache = [];
+    const FRAME_MS = 1000 / 60;
+    const SETTLE_FRAMES = 32;   // trails need about this long to stop changing after the model does
+    let live = false;
+    let frameId = 0;
+    let frameDue = 0;
+    let settle = SETTLE_FRAMES;
+    const READOUT_MS = 100;   // text and charts ten times a second are enough to read, and much cheaper
+    let readoutDue = 0;
 
     const ui = {
       preset: document.getElementById("preset"),
@@ -1332,6 +1340,7 @@
       try {
         sim.importState(JSON.parse(await file.text()));
         syncUiFromSettings();
+        wake();
       } catch (error) {
         alert(`Could not import state: ${error.message}`);
       } finally {
@@ -1388,8 +1397,72 @@
       return `hsla(${hue.toFixed(1)}, 90%, ${lightness}%, ${alpha})`;
     }
 
+    // Full-screen shading, painted once per canvas size and stamped every frame.
+    const shade = document.createElement("canvas");
+    function shadeLayer(w, h, dpr) {
+      if (shade.width === worldCanvas.width && shade.height === worldCanvas.height) return shade;
+      shade.width = worldCanvas.width;
+      shade.height = worldCanvas.height;
+      const ctx = shade.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const gradient = ctx.createRadialGradient(w * .52, h * .44, 0, w * .52, h * .44, Math.max(w, h) * .72);
+      gradient.addColorStop(0, "rgba(30, 43, 77, 0.105)");
+      gradient.addColorStop(.55, "rgba(10, 15, 28, 0.03)");
+      gradient.addColorStop(1, "rgba(0, 0, 0, 0.16)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, w, h);
+      return shade;
+    }
+
+    // Colour and brightness follow from the phase alone and glow and core scale with the radius, so one
+    // painted stamp per phase step serves every firefly. The core has a smallest size; a canvas tiny
+    // enough to reach it stamps the core by itself from the last cell. Blending is additive, so a core
+    // inside the stamp adds up to the same as one drawn after it.
+    const GLOW_STEPS = 128;
+    const GLOW_COLUMNS = 16;
+    const CORE_PX = 16;
+    const glow = { canvas: document.createElement("canvas"), px: 0, coloured: null, cored: null };
+    const flashPulse = theta => 0.18 + 0.82 * Math.pow((Math.cos(theta) + 1) * 0.5, 3.0);
+
+    function glowSheet(px, coloured, cored) {
+      if (glow.px === px && glow.coloured === coloured && glow.cored === cored) return glow.canvas;
+      glow.px = px;
+      glow.coloured = coloured;
+      glow.cored = cored;
+      const cell = px + 2;   // one clear pixel around each glow, so neighbours never bleed
+      glow.canvas.width = cell * GLOW_COLUMNS;
+      glow.canvas.height = cell * (Math.floor(GLOW_STEPS / GLOW_COLUMNS) + 1);
+      const ctx = glow.canvas.getContext("2d");
+      ctx.globalCompositeOperation = "lighter";
+      for (let k = 0; k < GLOW_STEPS; k++) {
+        const theta = k / GLOW_STEPS * TAU;
+        const pulse = flashPulse(theta);
+        const x = (k % GLOW_COLUMNS) * cell + cell / 2;
+        const y = Math.floor(k / GLOW_COLUMNS) * cell + cell / 2;
+        const gradient = ctx.createRadialGradient(x, y, 0, x, y, px / 2);
+        gradient.addColorStop(0, coloured ? phaseColor(theta, 1, 65) : `rgba(255, 226, 132, 1)`);
+        gradient.addColorStop(.12, coloured ? phaseColor(theta, pulse * .75, 60) : `rgba(255,215,110,${pulse * .8})`);
+        gradient.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(x, y, px / 2, 0, TAU);
+        ctx.fill();
+        if (cored) {
+          ctx.fillStyle = `rgba(255,255,255,${0.36 + pulse * .64})`;
+          ctx.beginPath();
+          ctx.arc(x, y, px / 2 * .1, 0, TAU);   // .48 of the radius, in a glow 4.8 radii wide
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc((CORE_PX + 2) / 2, glow.canvas.height - cell + (CORE_PX + 2) / 2, CORE_PX / 2, 0, TAU);
+      ctx.fill();
+      return glow.canvas;
+    }
+
     function drawWorld() {
-      const { width: w, height: h } = resizeCanvas(worldCanvas, worldCtx);
+      const { width: w, height: h, dpr } = resizeCanvas(worldCanvas, worldCtx);
       const ctx = worldCtx;
 
       if (ui.trails.checked) {
@@ -1400,12 +1473,7 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      const gradient = ctx.createRadialGradient(w * .52, h * .44, 0, w * .52, h * .44, Math.max(w, h) * .72);
-      gradient.addColorStop(0, "rgba(30, 43, 77, 0.105)");
-      gradient.addColorStop(.55, "rgba(10, 15, 28, 0.03)");
-      gradient.addColorStop(1, "rgba(0, 0, 0, 0.16)");
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(shadeLayer(w, h, dpr), 0, 0, worldCanvas.width / dpr, worldCanvas.height / dpr);
 
       if (sim.flashStrength > 0.01) {
         ctx.fillStyle = `rgba(220, 245, 255, ${sim.flashStrength * 0.15})`;
@@ -1428,27 +1496,29 @@
       }
 
       const base = clamp(Math.sqrt((w * h) / Math.max(1, sim.theta.length)) * 0.16, 1.4, 4.4);
+      // Sized for the largest glow on screen, so stamping only ever shrinks it a little.
+      const spritePx = Math.ceil(clamp(base * 1.47 * 9.6 * dpr, 32, 160) / 4) * 4;
+      const cored = base * (.65 + .18 * .82) * .48 >= .8;   // the dimmest core is above its smallest size
+      const sheet = glowSheet(spritePx, ui.phaseColour.checked, cored);
+      const cell = spritePx + 2;
+      const coreY = sheet.height - cell;
       ctx.globalCompositeOperation = "lighter";
       for (let i = 0; i < sim.theta.length; i++) {
         const px = sim.x[i] * w;
         const py = sim.y[i] * h;
-        const pulse = 0.18 + 0.82 * Math.pow((Math.cos(sim.theta[i]) + 1) * 0.5, 3.0);
+        const pulse = flashPulse(sim.theta[i]);
         const radius = base * (0.65 + pulse * 0.82);
-        const colour = ui.phaseColour.checked ? phaseColor(sim.theta[i], 1, 65) : `rgba(255, 226, 132, 1)`;
+        const k = (Math.round(sim.theta[i] / TAU * GLOW_STEPS) % GLOW_STEPS + GLOW_STEPS) % GLOW_STEPS;   // a chimera starts with phases just below 0
 
-        const glow = ctx.createRadialGradient(px, py, 0, px, py, radius * 4.8);
-        glow.addColorStop(0, colour);
-        glow.addColorStop(.12, ui.phaseColour.checked ? phaseColor(sim.theta[i], pulse * .75, 60) : `rgba(255,215,110,${pulse * .8})`);
-        glow.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(px, py, radius * 4.8, 0, TAU);
-        ctx.fill();
+        const half = radius * 4.8 * cell / spritePx;
+        ctx.drawImage(sheet, (k % GLOW_COLUMNS) * cell, Math.floor(k / GLOW_COLUMNS) * cell, cell, cell,
+          px - half, py - half, half * 2, half * 2);
+        if (cored) continue;
 
-        ctx.fillStyle = `rgba(255,255,255,${0.36 + pulse * .64})`;
-        ctx.beginPath();
-        ctx.arc(px, py, Math.max(.8, radius * .48), 0, TAU);
-        ctx.fill();
+        const core = Math.max(.8, radius * .48) * (CORE_PX + 2) / CORE_PX;
+        ctx.globalAlpha = 0.36 + pulse * .64;
+        ctx.drawImage(sheet, 0, coreY, CORE_PX + 2, CORE_PX + 2, px - core, py - core, core * 2, core * 2);
+        ctx.globalAlpha = 1;
       }
       ctx.globalCompositeOperation = "source-over";
 
@@ -1619,7 +1689,21 @@
       ui.stateHash.textContent = `state ${sim.stateHash()}`;
     }
 
+    // Draws again after anything changed. The loop ends by itself once a paused picture has settled.
+    function wake() {
+      settle = ui.trails.checked ? SETTLE_FRAMES : 1;
+      if (!live || frameId) return;
+      lastFrame = performance.now();
+      fpsClock = 0;
+      frameCounter = 0;
+      frameId = requestAnimationFrame(frame);
+    }
+
     function frame(now) {
+      frameId = requestAnimationFrame(frame);
+      if (now < frameDue - 2) return;   // at most 60 pictures a second
+      frameDue = Math.max(frameDue + FRAME_MS, now);
+
       const elapsed = clamp((now - lastFrame) / 1000, 0, .1);
       lastFrame = now;
       fpsClock += elapsed;
@@ -1639,10 +1723,18 @@
       }
 
       drawWorld();
-      drawHistory();
-      drawPhaseHistogram();
-      updateStats();
-      requestAnimationFrame(frame);
+      if (!running || now >= readoutDue) {
+        readoutDue = now + READOUT_MS - 2;
+        drawHistory();
+        drawPhaseHistogram();
+        updateStats();
+      }
+
+      if (!running && --settle <= 0) {
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+        ui.fpsChip.textContent = "idle";
+      }
     }
 
     function canvasCoordinates(event) {
@@ -1725,7 +1817,17 @@
       updateStats();
       document.documentElement.dataset.demoReady = "true";
     } else {
-      requestAnimationFrame(frame);
+      live = true;
+      // Capture phase, so no control can be missed; the drawing happens a frame later.
+      for (const type of ["input", "change", "click", "dblclick", "keydown"]) {
+        document.addEventListener(type, event => {
+          if (type !== "click" || event.target.closest("button, canvas")) wake();
+        }, true);
+      }
+      window.addEventListener("resize", wake);
+      const sizes = new ResizeObserver(wake);
+      for (const canvas of [worldCanvas, historyCanvas, phaseCanvas]) sizes.observe(canvas);
+      wake();
     }
   </script>
 </body>
