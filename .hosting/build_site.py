@@ -738,7 +738,7 @@ SITE = Path(__file__).resolve().parent / "site"
 SITE_ASSETS = ("favicon.svg", "field.css", "field.js", "kit/roles.css", "kit/type.css", "kit/controls.css", "kit/clock.js",
                "kit/horizon.js", "kit/flock.js", "kit/order.js", "kit/ants.js", "kit/search.js", "kit/fireflies.js",
                "kit/sandpile.js", "kit/reaction.js", "kit/drift.js", "kit/slime.js", "kit/life.js", "kit/forms.js",
-               "kit/lanes.js", "kit/jam.js", "kit/shoal.js", "kit/roads.js",
+               "kit/lanes.js", "kit/jam.js", "kit/shoal.js", "kit/roads.js", "doors/bait-ball.webp", "doors/rose-window.webp", "doors/night-roads.webp",
                "kit/national-park.woff2", "kit/national-park.OFL.txt",
                "kit/sofia-sans.woff2", "kit/sofia-sans.OFL.txt")
 LOOKS = {"sea", "air", "earth", "town", "deep"}  # the section palettes in field.css that a card group may use; field.js has a backdrop for each

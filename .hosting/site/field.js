@@ -22,7 +22,7 @@ import {roads} from "./kit/roads.js";
 const $ = id => document.getElementById(id);
 const small = matchMedia("(max-width: 52rem)").matches;
 
-horizon($("sky"), {seed: "roost", sun: small ? [.7, .74] : [.68, .7], ridges: 5});
+horizon($("sky"), {seed: "roost", sun: small ? [.7, .74] : [.8, .4], ridges: 5});
 horizon($("sunrise"), {seed: "morning", sun: [.3, .5], ridges: 5, pose: 40});
 flock($("flock"), {count: small ? 700 : 2000, roost: small ? [.5, .42] : [.6, .38]});
 

@@ -2,7 +2,7 @@
   "_comment": "Landing-page cards, rendered by .hosting/build_site.py. Only paths on publish-allowlist.txt are shown; every claim here must be true of that demo's index.html.",
   "sections": [
     {
-      "title": "Start here: be the dolphin",
+      "title": "Be the dolphin",
       "blurb": "A shoal of sardines, four small rules, and something below that is waiting for a ball.",
       "demos": [
         {
