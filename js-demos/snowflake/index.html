@@ -248,7 +248,7 @@ void main() { vec2 s = textureLod(shape, at * .5 + .5, 2.2).rg; float a = smooth
 const CLEAR = `#version 300 es
 precision highp float; uniform sampler2D shape, back; uniform highp vec2 size; uniform highp vec3 pose; uniform vec3 wind; uniform vec4 light; uniform float span, gust, tell, time; in vec2 at; in vec2 on; out vec4 o;
 float high(vec2 u, float lod) { vec4 t = textureLod(shape, u, lod); return smoothstep(.12, .88, t.r) * 1.1 + t.g * 2.25 + t.a * .42; }
-vec2 slope(vec2 u, float lod, float e) { return vec2(high(u + vec2(e, 0.), lod) - high(u - vec2(e, 0.), lod), high(u + vec2(0., e), lod) - high(u - vec2(0., e), lod)) / (e * 4. * window); }
+vec2 slope(vec2 u, float lod, float e) { return vec2(high(u + vec2(e, 0.), lod) - high(u - vec2(e, 0.), lod), high(u + vec2(0., e), lod) - high(u - vec2(0., e), lod)) / (e * 4. * span); }
 void main() {
   vec2 u = at * .5 + .5; vec4 s = texture(shape, u); float ice = smoothstep(.36, .60, s.r), fade = smoothstep(1., .72, length(at));
   float mist = clamp(s.b * 1.25, 0., 1.2), wave = .5 + .5 * sin(at.x * 9. - time * 7. + sin(at.y * 11. + time * 2.) * 1.6);
@@ -479,7 +479,7 @@ const sound = (() => {
 // ---- starting ----------------------------------------------------------------------------------------------------------------
 /** A new crystal. With a plan it grows the way someone else grew it. */
 function begin(plan = null) {
-  letGo(); if (S.done && R && !S.lost) R.keep(); clearTimeout(S.tellTimer); if (!plan && location.hash) history.replaceState(null, "", location.pathname + location.search);
+  if (!R) return; letGo(); if (S.done && R && !S.lost) R.keep(); clearTimeout(S.tellTimer); if (!plan && location.hash) history.replaceState(null, "", location.pathname + location.search);
   Object.assign(S, {steps: 0, events: [], plan, at: 0, gust: false, since: 0, done: false, telling: 0, tell: 0, reach: 4, near: plan ? 60 : 46, rush: plan ? 0 : S.opened ? OPENED : OPENING, warmed: -99, nudged: false, rang: 0}); S.opened = true; acc = 0; R.seed(); setWarm(false);
   warmBtn.hidden = false; nextBtn.hidden = true; gustBtn.textContent = "Hold for a gust"; for (const q of [warmBtn, gustBtn]) q.disabled = !!plan;
   if (plan) { setHint("Someone sent you a snowflake.", S.paused ? PRESS : "Watch it grow."); say("Someone sent you a snowflake. Watch it grow."); } else if (S.told === "both") setHint("Another one.", S.paused ? PRESS : "It will not be the same.", 4000); else { S.told = ""; setHint("Hold anywhere. Let go.", S.paused ? PRESS : "A gust makes ferns. Still air makes plates."); }
