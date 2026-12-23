@@ -356,7 +356,7 @@ function placeCamera() {
   const q = onRing(S.road.cars[S.mine < 0 ? 0 : S.mine].at), ch = [Math.cos(spot.yaw), Math.sin(spot.yaw)], cx = spot.x, cz = spot.z;
   heading.x += (ch[0] - heading.x) * .06; heading.z += (ch[1] - heading.z) * .06; const hl = Math.hypot(heading.x, heading.z); heading.x /= hl; heading.z /= hl;
   const pos = [cx - heading.x * 19, 6.8, cz - heading.z * 19], tgt = [cx + heading.x * 17, .4, cz + heading.z * 17], e = smooth(0, 1, S.ride);
-  aim([mix(high[0], pos[0], e), mix(high[1], pos[1], e), mix(high[2], pos[2], e)], [mix(0, tgt[0], e), mix(0, tgt[1], e), mix(0, tgt[2], e)], mix(fov, 58, e), aspect, mix(sx, 0, e), mix(sy, PORTRAIT() ? .24 : -.06, e));
+  aim([mix(high[0], pos[0], e), mix(high[1], pos[1], e), mix(high[2], pos[2], e)], [mix(0, tgt[0], e), mix(0, tgt[1], e), mix(0, tgt[2], e)], mix(fov, 58, e), aspect, mix(sx, PORTRAIT() ? 0 : .42, e), mix(sy, PORTRAIT() ? .24 : -.06, e));
 }
 
 // ---- drawing: shaders -------------------------------------------------------------------------------------------------------------
@@ -483,7 +483,7 @@ void main() {
 const CAR_V = `#version 300 es
 precision highp float; layout(location = 0) in vec4 m; layout(location = 1) in vec4 a; layout(location = 2) in vec4 b; layout(location = 3) in vec4 e; uniform mat4 vp; out vec3 wp; out vec3 lp; out float part; flat out vec4 paint; flat out vec4 extra;
 void main() {
-  vec3 l = vec3(m.x * 1.25, m.y * 1.9, m.z * 1.9); if (m.w > 1.5 && b.w < .5) l = vec3(0.); float c = cos(a.z), s = sin(a.z); lp = m.xyz;
+  vec3 l = vec3(m.x * 1.25, m.y * 1.9, m.z * 1.9); if (m.w > 1.5 && m.w < 2.5 && b.w < .5) l = vec3(0.); float c = cos(a.z), s = sin(a.z); lp = m.xyz;
   wp = vec3(a.x + l.x * c - l.z * s, l.y, a.y + l.x * s + l.z * c); part = m.w; paint = vec4(b.rgb, a.w); extra = vec4(e.xy, b.w, 0.); gl_Position = vp * vec4(wp, 1.);
 }`;
 const CAR_F = HEAD + `
@@ -491,16 +491,23 @@ in vec3 wp; in vec3 lp; in float part; flat in vec4 paint; flat in vec4 extra; o
 void main() {
   vec3 n = normalize(cross(dFdx(wp), dFdy(wp))); if (dot(n, camPos - wp) < 0.) n = -n;
   vec3 v = normalize(camPos - wp), lamps = lampLight(wp.xz) * vec3(1., .66, .34), sky = vec3(.08, .13, .19) * (.45 + .55 * (n.y * .5 + .5));
-  float up = n.y;
-  vec3 alb = part > 1.5 ? vec3(1., .85, .3) : part > .5 ? vec3(.012, .02, .028) : paint.rgb; float F = .04 + .96 * pow(1. - max(dot(n, v), 0.), 4.), shine = part > .5 ? .9 : .45;
-  vec3 c = alb * (sky + lamps * (.7 + .3 * up) * 1.1 + extra.x * vec3(.9, .85, .7) * .5);
-  if (part < .5) c += paint.rgb * extra.z * .22;
+  float up = n.y, dist = length(camPos - wp), near = 1. - smoothstep(10., 45., dist);
+  vec3 alb = part > 2.5 ? vec3(.012, .012, .014) : part > 1.5 ? vec3(1., .85, .3) : part > .5 ? vec3(.010, .016, .024) : paint.rgb; float F = .04 + .96 * pow(1. - max(dot(n, v), 0.), 4.), shine = part > .5 ? .9 : .45;
+  float low = mix(.45, 1., smoothstep(.2, .95, lp.y));
+  vec3 c = alb * (sky + lamps * (.7 + .3 * up) * 1.1 + extra.x * vec3(.9, .85, .7) * .5) * low;
+  // close to the camera a soft light from above and behind shapes the body so its edges show
+  vec3 key = normalize(vec3(0., 1., 0.) * .8 + v * .8); c += alb * near * (part < .5 ? .30 : .12) * pow(max(dot(n, key), 0.), 1.5) * low * (.6 + .6 * extra.z) + alb * near * .06;
+  if (part < .5) c += paint.rgb * extra.z * .06;
   vec3 r = reflect(-v, n); c += skyCheap(vec3(r.x, abs(r.y), r.z)) * F * shine * 1.3 + lamps * pow(max(dot(r, vec3(0., 1., 0.)), 0.), 6.) * .25 * shine;
   // lamps: red behind, white in front, bright when the driver brakes
-  float rear = step(lp.x, -2.1) * step(.50, lp.y) * step(lp.y, .88), front = step(2.1, lp.x) * step(.48, lp.y) * step(lp.y, .80), lamp = step(.36, abs(lp.z));
-  c += vec3(1., .06, .05) * rear * lamp * (.25 + 3.2 * paint.a); c += vec3(1., .96, .8) * front * lamp * 1.7;
-  c += vec3(1., .82, .25) * extra.z * (.18 + .2 * sin(time * 3.)) * step(.9, up) * step(1.3, lp.y);        // the glow of the light on your roof
-  if (part > 1.5) c = vec3(1., .86, .34) * (1.2 + .3 * sin(time * 4.));
+  float rear = step(lp.x, -2.1) * step(.38, lp.y) * step(lp.y, .72), front = step(2.1, lp.x) * step(.48, lp.y) * step(lp.y, .80), lamp = step(.36, abs(lp.z));
+  float edge = smoothstep(.36, .5, abs(lp.z));
+  c = mix(c, vec3(.9, .04, .03) * (.45 + 3.2 * paint.a), rear * lamp * (.55 + .4 * edge) * (.5 + .5 * near)); c += vec3(1., .96, .8) * front * lamp * 1.7;
+  c += vec3(1., .82, .25) * extra.z * (.10 + .10 * sin(time * 3.)) * step(.9, up) * step(1.3, lp.y);
+  if (part > 1.5 && part < 2.5) {   // the roof sign: a dark frame round a lit panel
+    float h = abs(n.x) > .5 ? abs(lp.z) / .5 : abs(lp.x) / .45, w = up > .9 ? max(abs(lp.x) / .45, abs(lp.z) / .5) : max(h, abs(lp.y - 1.59) / .13), panel = smoothstep(1., .72, w);
+    c = mix(vec3(.06, .045, .01), vec3(1., .78, .30) * (.8 + .1 * sin(time * 4.)), panel);
+  }
   o = vec4(lift(fogged(c, wp)), 1.);
 }`;
 const GROUND_V = `#version 300 es
@@ -573,15 +580,14 @@ function makeMeshes() {
     for (let i = 0; i + 1 < sections.length; i++) {
       const [x0, w0, a0, b0] = sections[i], [x1, w1, a1, b1] = sections[i + 1];
       const p = [[x0, b0, -w0], [x0, b0, w0], [x1, b1, w1], [x1, b1, -w1], [x0, a0, w0], [x1, a1, w1], [x0, a0, -w0], [x1, a1, -w1]];
-      quad(v, p, 0, 1, 2, 3, topPart); quad(v, p, 4, 5, 2, 1, sidePart); quad(v, p, 6, 0, 3, 7, sidePart);
+      quad(v, p, 0, 1, 2, 3, Array.isArray(topPart) ? topPart[i] : topPart); quad(v, p, 4, 5, 2, 1, sidePart); quad(v, p, 6, 0, 3, 7, sidePart);
     }
     for (const [s, ] of [[sections[0]], [sections[sections.length - 1]]]) { const [x, w, a, b] = s, p = [[x, a, -w], [x, a, w], [x, b, w], [x, b, -w]]; quad(v, p, 0, 1, 2, 3, capPart); }
   };
   // A car, nose to +x. Part 0 is paint, 1 is glass. The body, and above it the cabin.
   const car = [];
   loft(car, [[-2.30, .80, .38, .70], [-2.12, .92, .30, .92], [-1.20, .97, .28, .98], [.40, .97, .28, .94], [1.50, .94, .28, .84], [2.12, .86, .32, .68], [2.30, .74, .38, .58]], 0, 0, 0);
-  loft(car, [[-1.30, .80, .95, .96], [-.98, .76, .95, 1.40], [-.15, .72, .95, 1.50], [.52, .70, .95, 1.44], [1.10, .78, .95, .98]], 1, 1, 0);
-  out.car = new Float32Array(car);
+  loft(car, [[-1.30, .80, .95, .96], [-.98, .76, .95, 1.40], [-.15, .72, .95, 1.50], [.52, .70, .95, 1.44], [1.10, .78, .95, .98]], 1, 1, [1, 0, 0, 1]);
   const box = (v, x0, x1, y0, y1, z0, z1, part) => { const p = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]; for (const f of [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]]) quad(v, p, f[0], f[1], f[2], f[3], part); };
   // A house: walls (part 0), then a roof whose ridge (part 2) the instance lifts by its own height.
   const house = []; box(house, -.5, .5, 0, 1, -.5, .5, 0);
@@ -593,7 +599,9 @@ function makeMeshes() {
   out.house = new Float32Array(house);
   const cone = (v, y0, y1, r, n, part) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2831853, b = (i + 1) / n * 6.2831853; v.push(Math.cos(a) * r, y0, Math.sin(a) * r, part, Math.cos(b) * r, y0, Math.sin(b) * r, part, 0, y1, 0, part); } };
   const tree = []; cone(tree, .08, .62, .5, 9, 0); cone(tree, .36, 1, .36, 9, 0); out.tree = new Float32Array(tree);
-  const sign = []; box(sign, -.45, .45, 1.46, 1.72, -.5, .5, 2); out.car = new Float32Array([...car, ...sign]);
+  const sign = []; box(sign, -.45, .45, 1.46, 1.72, -.5, .5, 2);
+  const wheels = []; for (const x of [-1.42, 1.42]) for (const z of [-1, 1]) box(wheels, x - .36, x + .36, 0, .5, z > 0 ? .78 : -1.06, z > 0 ? 1.06 : -.78, 3);
+  out.car = new Float32Array([...car, ...sign, ...wheels]);
   const post = []; box(post, -.07, .07, 0, 8.4, -.07, .07, 0); box(post, .0, 1.9, 8.2, 8.4, -.07, .07, 0); box(post, 1.3, 2.1, 8.0, 8.2, -.2, .2, 0); out.post = new Float32Array(post);
   return out;
 }
@@ -703,7 +711,7 @@ function createRenderer(target) {
 
 // ---- what is drawn each frame --------------------------------------------------------------------------------------------------------
 const PAINT = [[.92, .93, .91], [.16, .40, .74], [.92, .90, .80], [.10, .56, .50], [.68, .72, .78], [.78, .58, .24], [.30, .55, .24], [.52, .62, .94], [.50, .34, .70], [.36, .38, .46]];
-const MINE = [1, .93, .16];
+const MINE = [.94, .72, .06];
 const F = {cars: new Float32Array(MOST.cars * 12), sprites: new Float32Array(MOST.sprites * 12), grounds: new Float32Array(MOST.grounds * 12), nCars: 0, nSprites: 0, nGrounds: 0, curtain: null};
 let sk = 0, gk = 0;
 const SHORE = []; for (let i = 0; i < 14; i++) { const t = (i + .3) / 14 * 6.2831853; SHORE.push([3 + 23.5 * Math.cos(t), 1 + 12.4 * Math.sin(t)]); }
@@ -726,6 +734,7 @@ function build() {
   for (let i = 0; i < n; i++) {
     const c = road.cars[i]; onRing(c.at); const x = spot.x, z = spot.z, yaw = spot.yaw, cs = Math.cos(yaw), sn = Math.sin(yaw), br = S.brake[i], me = i === S.mine ? 1 : 0, pal = me ? MINE : PAINT[i % PAINT.length];
     const behind = road.gap((i + n - 1) % n); S.lit[i] = ease(S.lit[i], clamp(1 - behind / 11, 0, 1), .1);
+    if (S.ride > .3 && S.mine >= 0 && !me && (road.cars[S.mine].at - c.at + ROUND) % ROUND < 26) continue;      // the camera stands behind your car: never draw what is between, or the car behind
     F.cars.set([x, z, yaw, br, pal[0], pal[1], pal[2], me, S.lit[i], i === S.hover || i === S.cursor ? 1 : 0, 0, 0], F.nCars++ * 12);
     const at = (lx, ly, lz) => [x + lx * cs - lz * sn, ly, z + lx * sn + lz * cs];
     for (const side of [-1, 1]) {
@@ -737,7 +746,7 @@ function build() {
     const f = at(2.2, 0, 0), tail = at(-2.9, 0, 0);
     pool(f[0] + cs * 8.5, f[2] + sn * 8.5, yaw, 8.5, 4.6, 0, 1, .93, .76, .50);
     if (br > .1) pool(tail[0] - cs * 2.0, tail[2] - sn * 2.0, yaw, 7.5, 6.5, 1, 1, .05, .03, br * .85);
-    if (me) { const roof = at(-.1, 2.35, 0); glow(roof[0], roof[1], roof[2], 1.8, 1, .82, .25, .9, 0); for (let k = 1; k < 7; k++) glow(roof[0], roof[1] + k * 1.6, roof[2], .8 + k * .25, 1, .85, .3, .17, 0); const q = 1 - .8 * S.ride; pool(x, z, yaw, 13, 13, 1, 1, .8, .25, q * (.45 + .08 * Math.sin(S.clock * 3))); pool(x, z, yaw, 6.5, 6.5, 2, 1, .88, .32, .85 * q); }
+    if (me) { const roof = at(-.1, 2.35, 0); const q0 = 1 - S.ride; glow(roof[0], roof[1], roof[2], 1.8, 1, .82, .25, .9 * q0, 0); for (let k = 1; k < 7; k++) glow(roof[0], roof[1] + k * 1.6, roof[2], .8 + k * .25, 1, .85, .3, .17 * q0, 0); const q = 1 - .8 * S.ride; pool(x, z, yaw, 13, 13, 1, 1, .8, .25, q * (.45 + .08 * Math.sin(S.clock * 3))); pool(x, z, yaw, 6.5, 6.5, 2, 1, .88, .32, .85 * q); }
     else if (i === S.hover || i === S.cursor) pool(x, z, yaw, 4, 4, 2, .62, .85, 1, .55);
   }
   return F;
@@ -927,7 +936,7 @@ function begin() {
   const slice = () => {
     if (S.road !== road) return; const t0 = performance.now();
     while (n < total && performance.now() - t0 < 14) { for (let k = 0; k < 40 && n < total; k++, n++) { road.step(); watch.tick(); histTick(); } }
-    if (n < total && performance.now() - began < 1500) { setTimeout(slice, 0); return; }
+    if (n < total && performance.now() - began < 1500) { setTimeout(() => slice(), 0); return; }
     watch.events.length = 0; S.warming = false; setHint("No accident, no lights. So why the jam?", "Take a car and find out."); tally(); wake(); if (!S.lost) draw(); document.body.classList.remove("waiting");
   };
   slice();

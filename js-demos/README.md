@@ -28,8 +28,9 @@ doorway and a pillar you can drag. Each person steers by the time left before a 
 **[Launch demo](./crossing-crowds/index.html)** · [About the model](./crossing-crowds/README.md)
 
 ### [Phantom jam](./phantom-jam/)
-Cars on a ring road, with a chart of where each has been. The 18th car starts a jam that rolls
-backwards, and fewer cars get through.
+A ring road at night with twenty cars and a jam nobody caused. Take one car and give it a top speed:
+drive a little slower than you like and the jam disappears. Let go and it returns. A curtain of light
+shows each car's last minutes, and the jam as a red band leaning against the traffic.
 
 **[Launch demo](./phantom-jam/index.html)** · [About the model](./phantom-jam/README.md)
 
