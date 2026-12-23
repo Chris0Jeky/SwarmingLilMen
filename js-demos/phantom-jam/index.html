@@ -171,8 +171,8 @@ function seeded(text) {
   let a = h >>> 0;
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-// Metres and seconds. A car is 4.5 m long and stops 1.5 m short of the one in front.
-const TICK = 1 / 20, ROUND = 260, CAR = 4.5, REST = 1.5, TOP = 9.75, KEEN = .5;
+// Metres and seconds. SHOWN: how many times faster than life the page runs the road. A car is 4.5 m long and stops 1.5 m short of the one in front.
+const TICK = 1 / 20, SHOWN = 4, ROUND = 260, CAR = 4.5, REST = 1.5, TOP = 9.75, KEEN = .5;
 /** The speed a driver would like with `gap` metres to spare in front. */
 const wish = gap => TOP * (Math.tanh(gap / 2.5 - 2) + Math.tanh(2)) / (1 + Math.tanh(2));
 
@@ -180,26 +180,38 @@ const wish = gap => TOP * (Math.tanh(gap / 2.5 - 2) + Math.tanh(2)) / (1 + Math.
 function createRoad({count = 20, watch = 9, seed = "ring road"} = {}) {
   let ids = 0;
   const road = {
-    cars: [], watch, time: 0,
+    cars: [], watch, time: 0, mine: null,
     /** Metres of free road in front of a car, beyond the space it likes to keep when standing. */
     gap(i) { const c = road.cars, n = c.length; return ((c[(i + 1) % n].at - c[i].at) % ROUND + ROUND) % ROUND - CAR - REST; },
     restart(n) {
       const r = seeded(seed); ids = 0; road.time = 0;
       // Evenly spread, all at the speed that suits the gap, but for a tenth of a place of disorder.
-      road.cars = Array.from({length: n}, (_, i) => ({id: ids++, at: (i + r() * .1) * ROUND / n, v: wish(ROUND / n - CAR - REST), a: 0, brake: 0}));
+      road.cars = Array.from({length: n}, (_, i) => ({id: ids++, at: (i + r() * .1) * ROUND / n, v: wish(ROUND / n - CAR - REST), a: 0, brake: 0, cap: Infinity}));
+      road.mine = null;
     },
     /** Add cars where there is most room, or take out the ones with least. */
     setCount(n) {
       while (road.cars.length !== n) {
-        let best = 0; const more = road.cars.length < n;
-        for (let i = 1; i < road.cars.length; i++) if (more ? road.gap(i) > road.gap(best) : road.gap(i) < road.gap(best)) best = i;
+        let best = -1; const more = road.cars.length < n;
+        // The car you drive is never the one taken out.
+        for (let i = 0; i < road.cars.length; i++) if ((more || road.cars[i] !== road.mine) && (best < 0 || (more ? road.gap(i) > road.gap(best) : road.gap(i) < road.gap(best)))) best = i;
         if (!more) { road.cars.splice(best, 1); continue; }
         const c = road.cars[best], lead = road.cars[(best + 1) % road.cars.length], room = road.gap(best) + CAR + REST;
-        road.cars.splice(best + 1, 0, {id: ids++, at: (c.at + room / 2) % ROUND, v: Math.min(c.v, lead.v, wish(Math.max(0, room / 2 - CAR - REST))), a: 0, brake: 0});
+        road.cars.splice(best + 1, 0, {id: ids++, at: (c.at + room / 2) % ROUND, v: Math.min(c.v, lead.v, wish(Math.max(0, room / 2 - CAR - REST))), a: 0, brake: 0, cap: Infinity});
       }
     },
     /** One driver brakes for three seconds. */
     tap(i) { road.cars[i].brake = 3; },
+    /** Car i becomes yours, with a top speed in m/s. Only one car is yours at a time. */
+    take(i, cap) { road.release(); road.mine = road.cars[i]; road.mine.cap = cap; },
+    setCap(cap) { if (road.mine) road.mine.cap = cap; },
+    release() { if (road.mine) road.mine.cap = Infinity; road.mine = null; },
+    /** Driver i has a foot on the brake: slowing down, or crawling close behind the car in front. */
+    braking(i) { const c = road.cars[i]; return c.a < -.45 || (c.v < 2.5 && road.gap(i) < 3); },
+    /** How many brake lights are lit. */
+    knot() { let k = 0; for (let i = 0; i < road.cars.length; i++) if (road.braking(i)) k++; return k; },
+    /** The gap between the slowest and the fastest car, in m/s. */
+    spread() { let lo = Infinity, hi = 0; for (const c of road.cars) { if (c.v < lo) lo = c.v; if (c.v > hi) hi = c.v; } return hi - lo; },
     step() {
       const c = road.cars, n = c.length;
       for (let i = 0; i < n; i++) {
@@ -210,13 +222,67 @@ function createRoad({count = 20, watch = 9, seed = "ring road"} = {}) {
         if (need > 2) me.a = Math.min(me.a, -need * 1.2);
         if (me.brake > 0) { me.brake -= TICK; me.a = Math.min(me.a, -3); }
       }
-      for (const me of c) { me.v = Math.max(0, me.v + me.a * TICK); me.at = (me.at + me.v * TICK) % ROUND; }
+      for (const me of c) {
+        // The car you drive never goes above your top speed: it eases off at 1.5 m/s² if it is over, and every other rule still applies.
+        if (me.v + me.a * TICK > me.cap) me.a = Math.min(me.a, Math.max(-1.5, (me.cap - me.v) / TICK));
+        me.v = Math.max(0, me.v + me.a * TICK); me.at = (me.at + me.v * TICK) % ROUND; }
       road.time += TICK;
     },
     mean() { let sum = 0; for (const c of road.cars) sum += c.v; return sum / road.cars.length; }
   };
   road.restart(count);
   return road;
+}
+/** Cars passing any point on the ring each minute, when they drive at `mean` m/s. */
+const flowOf = (n, mean) => n * mean / ROUND * 60;
+const kmh = v => Math.round(v * 3.6);
+
+/**
+ * Watches the road and notices, from its numbers alone, what the page tells the visitor:
+ * the jam has gone (every car within CALM m/s of every other and no brake light lit, for HOLD seconds), it has come back, or nothing changes.
+ * Call tick() after every step of the road.
+ */
+const CALM = 1.5, HOLD = 12, NOW = 5, SPAN = 60, KNOT = 3, BACK = 6, STUCK = 150;
+function createWatch(road) {
+  const len = SPAN / TICK, means = new Float64Array(len), jams = new Uint8Array(len);
+  // owed: a verdict on the present top speed is still to come. cleared: the jam has gone and not yet come back.
+  let seen = 0, mine = null, cap = Infinity, since = 0, owed = false, cleared = false, stuck = false, knotFor = 0;
+  const lastMean = secs => { let sum = 0; const m = Math.min(seen, Math.round(secs / TICK)); for (let k = 0; k < m; k++) sum += means[(seen - 1 - k) % len]; return sum / m; };
+  /** Before you took a car: the average over the last minute in which the road was jammed, or over the last minute if it never was. */
+  function snapshot() {
+    let sum = 0, n = 0; for (let k = 0; k < Math.min(seen, len); k++) if (jams[k]) { sum += means[k]; n++; }
+    const m = n ? sum / n : lastMean(SPAN); return {mean: m, flow: flowOf(road.cars.length, m)};
+  }
+  const w = {
+    calmFor: 0, before: null, best: null, events: [], jammed: false,
+    tick() {
+      const k = seen % len, knot = road.knot(); means[k] = road.mean(); jams[k] = knot >= KNOT ? 1 : 0; seen++;
+      w.jammed = knot >= KNOT; w.calmFor = road.spread() < CALM && knot === 0 ? w.calmFor + TICK : 0; knotFor = w.jammed ? knotFor + TICK : 0;
+      const c = road.mine ? road.mine.cap : Infinity;
+      if (road.mine !== mine) { mine = road.mine; cap = c; since = road.time; stuck = false; w.calmFor = 0; if (mine) { w.before = snapshot(); owed = true; cleared = false; } else owed = false; }
+      else if (c !== cap) { cap = c; since = road.time; stuck = false; owed = true; w.calmFor = 0; }   // a new top speed is judged on its own
+      if (owed && w.calmFor >= HOLD) {
+        owed = false; cleared = true; const m = lastMean(NOW), flow = flowOf(road.cars.length, m), isBest = !w.best || flow > w.best.flow + .05;
+        if (isBest) w.best = {flow, cap};
+        w.events.push({type: "clear", cap, mean: m, flow, before: w.before, best: isBest, took: road.time - HOLD - since});
+      } else if (cleared && knotFor >= BACK) {
+        cleared = false; since = road.time; owed = !!mine; w.events.push({type: "back", cap, released: !mine});
+      } else if (owed && !stuck && road.time - since >= STUCK) { stuck = true; w.events.push({type: "stuck", cap}); }
+    }
+  };
+  return w;
+}
+/** What the page says about an event, with the numbers the watch measured. Speeds are m/s inside and km/h in the words. */
+function describe(e) {
+  const num = Math.round;
+  if (e.type === "clear") {
+    const slower = num(e.flow) < num(e.before.flow);
+    return slower
+      ? [`No jam, but fewer cars get through: ${num(e.flow)} a minute, before ${num(e.before.flow)}.`, `You drive ${kmh(e.cap)}. Try a little faster.`]
+      : [`No jam. You drive ${kmh(e.cap)}. Everyone now averages ${kmh(e.mean)}. Before, they averaged ${kmh(e.before.mean)}.`, `${num(e.flow)} cars a minute get through, before ${num(e.before.flow)}.`];
+  }
+  if (e.type === "back") return e.released ? ["The jam is back.", "Nobody caused this one either."] : ["The jam is back.", `${kmh(e.cap)} is too fast to hold it off.`];
+  return [`The jam is still there at ${kmh(e.cap)}.`, "Try a little slower."];
 }
 // MODEL END
 
