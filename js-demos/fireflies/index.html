@@ -456,9 +456,16 @@ canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = 
 canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); if (!S.bank) setUp(); else { resize(); setHint("The night is back.", "", 5000); say("The picture is back."); } if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the fireflies again.</p></div>"; onShow(false); } });
 function setUp() { resize(); if (reduced) setPaused(true); begin(); draw(); new ResizeObserver(resize).observe(canvas); }
 function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); }
-/** Let the words appear before the heavy work starts. */
-const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400); };
-soon(boot);
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); go(done); } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => { boot(); done(); });
 </script>
 </body>
 </html>

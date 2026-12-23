@@ -67,7 +67,7 @@ const screen = new IntersectionObserver(entries => {
   for (const {target, isIntersecting} of entries) {
     const p = plates.get(target); if (!p) continue;
     p.shown = isIntersecting; p.owed = 0;
-    if (isIntersecting && !p.opened) render(p, 0);
+    if (isIntersecting && (!p.opened || !moving())) render(p, 0);
   }
   wake();
 });
@@ -105,12 +105,15 @@ function feel(p, w, h, dt) {
 }
 
 // When pictures take too long, the drawings take turns: every second or third picture each, with the time in between made up.
-let turns = 1, turn = 0, pace = 16.7, hold = 0, due = 0;
+// If that does not bring the pictures faster, the wait has another cause, such as a phone saving power, and they stop taking turns.
+let turns = 1, turn = 0, pace = 16.7, was = 0, hold = 0, due = 0;
 function watch(ms) {
   if (ms > 400) return;                       // the page was away
   pace += (Math.min(ms, 120) - pace) * .1; hold -= ms;
   if (hold > 0) return;
-  if (pace > 25 && turns < 3) { turns++; hold = 900; } else if (pace < 18.5 && turns > 1) { turns--; hold = 5000; }
+  const helped = pace < was * .92, tried = was > 0; was = 0;
+  if (tried && !helped) { turns--; hold = 20000; }
+  else if (pace > 25 && turns < 3) { turns++; was = pace; hold = 900; } else if (pace < 18.5 && turns > 1) { turns--; hold = 5000; }
 }
 function tick(now) {
   frame = 0;
@@ -129,7 +132,7 @@ function tick(now) {
   let k = turn++;
   for (const p of plates.values()) {
     if (!p.shown) continue;
-    p.owed = Math.min(.06, p.owed + dt);
+    p.owed = Math.min(.06 + p.every, p.owed + dt);
     if (moving() && (k++ % turns || p.owed < p.every - .004)) continue;
     render(p, moving() ? p.owed : 0); p.owed = 0;
   }

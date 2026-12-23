@@ -15,7 +15,7 @@
 [hidden] { display: none !important }
 html, body { block-size: 100%; margin: 0; overflow: hidden; background: linear-gradient(#e0927f, #6a558f 30%, #1a2358 62%, #0a0e2c) fixed; overscroll-behavior: none }
 body { color: var(--ink); font: 500 1.0625rem/1.45 "Sofia Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none }
-#sea { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; touch-action: none; outline: none }
+#sea { transition: opacity .6s; position: fixed; inset: 0; inline-size: 100%; block-size: 100%; touch-action: none; outline: none }
 #round:not(:focus) { position: absolute; inline-size: 1px; block-size: 1px; min-inline-size: 0; min-block-size: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }   /* there for a keyboard or a screen reader */
 #round:focus { position: absolute; inset-block-end: calc(100% + 2rem); inset-inline-start: 50%; translate: -50%; white-space: nowrap }
 .steering #sea { cursor: none }   /* only while the dolphin is there to stand in for it */
@@ -303,12 +303,19 @@ const LEVEL = .9, NOISE = .35, FEAR = 5, FLEE = 3.2, CATCHING = .5, CALM = .16, 
 // MODEL END
 
 // ---- The picture -------------------------------------------------------------------------------
-/** Let the words appear before the heavy work starts. */
-const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400); };
-soon(() => {
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); go(done); } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => {
 const $ = id => document.getElementById(id), {sin, cos, PI, hypot, min, max, abs, exp} = Math;
 const canvas = $("sea"), gl = canvas.getContext("webgl2", {antialias: false, alpha: false, depth: false, powerPreference: "high-performance"});
-if (!gl) { $("sorry").hidden = false; return; }
+if (!gl) { $("sorry").hidden = false; done(); return; }
 const still = matchMedia("(prefers-reduced-motion: reduce)"), coarse = matchMedia("(pointer: coarse)").matches;
 let mixed = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
 
@@ -774,7 +781,7 @@ let audio = null;
 const LOUD = .55;
 function listen(on) {
   if (on && !audio) {
-    const c = new AudioContext(), out = c.createGain(); limit = c.createDynamicsCompressor(); out.gain.value = 0; limit.threshold.value = -12; limit.ratio.value = 12; out.connect(limit).connect(c.destination);
+    const c = new AudioContext(), out = c.createGain(), limit = c.createDynamicsCompressor(); out.gain.value = 0; limit.threshold.value = -12; limit.ratio.value = 12; out.connect(limit).connect(c.destination);
     const noise = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * .97 + (any() * 2 - 1) * .03; d[i] = b * 5 + (any() * 2 - 1) * .06; }
     const make = (type, hz, q, g) => { const s = c.createBufferSource(), w = c.createBiquadFilter(), v = c.createGain(); s.buffer = noise; s.loop = true; w.type = type; w.frequency.value = hz; w.Q.value = q; v.gain.value = g; s.connect(w).connect(v).connect(out); s.start(0, any() * 3); return {w, v}; };
     make("lowpass", 210, .6, .5); audio = {c, out, on, rush: make("bandpass", 900, .7, 0), hiss: make("highpass", 3600, .4, 0)};
@@ -844,21 +851,22 @@ function world(dt) {
 function recount(n) { due = n; if (big.phase === "none") { shoal.resize(due); due = 0; } }   // never while the whale is counting
 function pacing(ms) {
   if (due && big.phase === "none") recount(due);
-  if (now < watchFrom) return; if (ms > 22) slowFrames++; if (++frames < 90) return;
+  if (now < watchFrom) return; if (gap > 22) slowFrames++; if (++frames < 90) return;
   const share = slowFrames / frames; frames = slowFrames = 0;
   if (share > .14) { smooth = 0; falls++; watchFrom = now + .6; if (detail > 0) { detail--; resize(); recount(COUNTS[detail]); } else if (shoal.count > 600 && !due) recount(Math.round(shoal.count * .75)); }
   else if (share < .02 && ++smooth > 16 && falls < 2 && detail < (coarse ? 1 : 2)) { smooth = 0; watchFrom = now + 1; detail++; resize(); recount(COUNTS[detail]); }
 }
-let slot = 0;
+let slot = 0, asking = 0, gap = 0;   // gap: since the screen last asked for a picture, whether one was drawn or not
 function frame(t) {
   asked = false; if (document.hidden || !ready) return;
+  gap = asking ? t - asking : 0; asking = t;
   if (t < slot - 3) { wake(); return; } slot = max(slot + 1000 / 60, t + 8);      // sixty pictures a second at most on any screen
   const ms = last ? min(100, t - last) : 16; last = paused ? 0 : t; const dt = min(.05, ms / 1000);
   if (!paused) { world(dt); pacing(ms); hum(); }
   aim(dt * 60); draw(paused ? 0 : dt * slow); if (!paused) wake();
 }
 function wake() { if (!asked && !document.hidden) { asked = true; requestAnimationFrame(frame); } }
-document.addEventListener("visibilitychange", () => { last = 0; level(); wake(); });
+document.addEventListener("visibilitychange", () => { last = asking = 0; level(); wake(); });
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; say("The picture was lost.", "Reload the page if it does not come back.", 60); pause(true); }); canvas.addEventListener("webglcontextrestored", () => location.reload());
 new ResizeObserver(() => { resize(); if (ready) { aim(paused ? 60 : 1); draw(0); } }).observe(canvas);
 still.addEventListener("change", () => { if (still.matches) { wasPaused = true; pause(true); } });
@@ -873,7 +881,7 @@ function before() {
     shoal.step();
   }
   if (past < 510) { setTimeout(() => before(), 0); return; }
-  ready = true; aim(60); aim(60); draw(0); canvas.style.opacity = ""; pause(paused);
+  ready = true; aim(60); aim(60); draw(0); canvas.style.opacity = ""; pause(paused); done();
 }
 $("keys").hidden = false; canvas.style.opacity = "0"; resize(); before();
 });

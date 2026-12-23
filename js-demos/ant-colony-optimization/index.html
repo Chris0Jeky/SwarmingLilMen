@@ -1245,7 +1245,7 @@ function makeSound() {
   let nextRustle = 0, lastNote = 0, n = 0, awake = false;
   return {
     ctx,
-    on(v) { master.gain.setTargetAtTime(v ? .9 : 0, ctx.currentTime, .08); awake = v; if (v && running) ctx.resume(); else setTimeout(() => { if (!awake) ctx.suspend(); }, 700); },     // a silent page lets the sound hardware sleep
+    on(v) { master.gain.setTargetAtTime(v ? .9 : 0, ctx.currentTime, .08); awake = v; if (v) { if (running) ctx.resume(); else ctx.suspend(); } else setTimeout(() => { if (!awake) ctx.suspend(); }, 700); },     // a silent page lets the sound hardware sleep
     suspend() { ctx.suspend(); },
     resume() { if (awake) ctx.resume(); },
     /** A faint dry rustle that rises and falls with how many fruit are reaching the nest. */
@@ -1293,15 +1293,22 @@ canvas.addEventListener("webglcontextrestored", () => { prepare(); scentFor = [0
 new ResizeObserver(() => fit(false)).observe(document.documentElement);
 window.addEventListener("resize", () => fit(false));
 
-/** Let the words appear before the heavy work starts. */
-const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400); };
-soon(() => {
-  prepare(); if (!progs) return;
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); go(done); } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => {
+  prepare(); if (!progs) { done(); return; }
   W = window.innerWidth; H = window.innerHeight; ratio = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
   freshColony();
   setRunning(running);
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); done();
 });
 </script>
 </body>

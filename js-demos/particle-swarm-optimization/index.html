@@ -654,14 +654,18 @@ const audio = (() => {
         windGain = ac.createGain(); windGain.gain.value = 0; s.connect(bp); bp.connect(windGain); windGain.connect(master); s.start();
       }
       on = !on;
-      if (on) ac.resume(); windGain.gain.setTargetAtTime(on ? .05 : 0, ac.currentTime, .4);
+      if (on && !paused) ac.resume(); else if (on) ac.suspend(); windGain.gain.setTargetAtTime(on ? .05 : 0, ac.currentTime, .4);
       if (!on) setTimeout(() => { if (!on) ac.suspend(); }, 1200);
       return on;
     },
-    hide(h) { if (ac && on) { if (h) ac.suspend(); else ac.resume(); } },
-    lantern(h) { if (!on) return; const f = pitch(h); tone(f, .22, .02, 1.7); tone(f * 2, .04, .02, .9, "triangle"); },
-    best(h) { if (!on) return; tone(pitch(h) * 2, .05, .03, .7); },
-    sunrise(fooled) { if (!on) return; [196, fooled ? 233.1 : 246.9, 293.7, 392].forEach((f, i) => tone(f, .07, 2.2, 5, "sine", i * .25)); }
+    hide(h) { if (ac && on) { if (h || paused) ac.suspend(); else ac.resume(); } },
+    pause(p) {
+      if (!ac) return; master.gain.setTargetAtTime(p ? 0 : .8, ac.currentTime, .1);
+      if (p) setTimeout(() => { if (paused) ac.suspend(); }, 500); else if (on && !document.hidden) ac.resume();
+    },
+    lantern(h) { if (!on || paused) return; const f = pitch(h); tone(f, .22, .02, 1.7); tone(f * 2, .04, .02, .9, "triangle"); },
+    best(h) { if (!on || paused) return; tone(pitch(h) * 2, .05, .03, .7); },
+    sunrise(fooled) { if (!on || paused) return; [196, fooled ? 233.1 : 246.9, 293.7, 392].forEach((f, i) => tone(f, .07, 2.2, 5, "sine", i * .25)); }
   };
 })();
 
@@ -780,7 +784,7 @@ function liveStats() {
   if ($("sl").textContent !== best) $("sl").textContent = best;
 }
 function setPaused(p) {
-  paused = p; $("pause").setAttribute("aria-label", p ? "Play" : "Pause"); $("iplay").toggleAttribute("hidden", !p); $("ipause").toggleAttribute("hidden", p);
+  paused = p; audio.pause(p); $("pause").setAttribute("aria-label", p ? "Play" : "Pause"); $("iplay").toggleAttribute("hidden", !p); $("ipause").toggleAttribute("hidden", p);
 }
 
 // ---------- trails ----------
@@ -1074,7 +1078,7 @@ let due = 0, stirred = 0;
 for (const what of ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "input"]) window.addEventListener(what, () => { stirred = performance.now(); }, {capture: true, passive: true});
 function frame(now) {
   raf = requestAnimationFrame(frame);
-  if ($("sheet").open || paused && now - stirred > 2500) { lastNow = now; return; }
+  if ($("sheet").open || paused && !pointer.down && now - stirred > 2500) { lastNow = now; return; }
   if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
   const dt = Math.min(.1, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
   if (lost) return;                                            // the graphics chip dropped the picture: wait for it

@@ -449,7 +449,7 @@ function shine(dt) {
   const F = S.flock, i = S.ride, up = Math.min(1, dt * 5), down = Math.exp(-dt * 3), g = glow.of, full = S.paused ? Number(F.rules.match) : F.force.match; for (let j = 0; j < F.n; j++) if (g[j] > 0) g[j] = g[j] < .004 ? 0 : g[j] * down;
   if (i >= 0 && S.rideGoal) for (let q = 0; q < F.seen[i]; q++) { const j = F.watch[i * WATCHED + q]; g[j] += Math.max(0, full - g[j]) * up; }
 }
-let due = 0;
+let due = 0, arrived = null;
 function frame(now) {
   raf = requestAnimationFrame(frame);
   if (sheet.open) { last = now; return; }                                    // nothing to see behind the sheet
@@ -458,7 +458,7 @@ function frame(now) {
     for (const until = performance.now() + 20; S.past < 420 && performance.now() < until; S.past++) S.flock.step();
     last = now; if (S.past < 420) return;
     const F = S.flock; S.was = {spread: F.spread, gap: F.gap}; cam.sx = F.cx; cam.sy = F.cy; cam.sz = F.cz;
-    moveCamera(9); draw(); canvas.style.opacity = "";
+    moveCamera(9); draw(); canvas.style.opacity = ""; if (arrived) { arrived(); arrived = null; }
   }
   const ms = now - last, dt = clamp(ms * .001, 0, .1); last = now; S.frames++; if (!S.paused) adapt(ms);
   if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !drag && S.rideMix === S.rideGoal) return;
@@ -590,9 +590,16 @@ function boot() {
   drawable(); if (!R) { noPicture(); return; }
   resize(); if (reduced) setPaused(true); begin(); new ResizeObserver(resize).observe(canvas); start();
 }
-/** Let the words appear before the heavy work starts. */
-const soon = go => { let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400); };
-soon(boot);
+/** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
+const soon = go => {
+  let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
+  const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); go(done); } };
+  for (const k of kinds) window.addEventListener(k, hold, true);
+  requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
+};
+soon(done => { arrived = done; boot(); if (!R) done(); });
 </script>
 </body>
 </html>
