@@ -7,9 +7,9 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const model = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
 assert.ok(model.length > 2000, "the model markers are missing");
 // A module of its own, not a vm context: a vm context makes the model several times slower.
-const names = "createCrowd stripeLine halfwayLine between floorFor pixelsAMetre MIN_TURN TURN BODY VISITOR_SPEED STEP_ROUND wrap line CROWDING";
+const names = "createCrowd stripeLine halfwayLine between floorFor pixelsAMetre WARM_WAY MIN_TURN TURN BODY VISITOR_SPEED STEP_ROUND wrap line CROWDING";
 const m = await import("data:text/javascript;base64," + Buffer.from(model + `\nexport {${names.split(" ").join(", ")}};`).toString("base64"));
-const {createCrowd, stripeLine, halfwayLine, between, floorFor, pixelsAMetre, MIN_TURN, TURN, BODY, VISITOR_SPEED, STEP_ROUND, wrap, line, CROWDING} = m;
+const {createCrowd, stripeLine, halfwayLine, between, floorFor, pixelsAMetre, WARM_WAY, MIN_TURN, TURN, BODY, VISITOR_SPEED, STEP_ROUND, wrap, line, CROWDING} = m;
 const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
 const run = (c, seconds) => { for (let n = 0; n < Math.round(seconds * 30); n++) c.step(); return c; };
 const closest = c => { let least = Infinity; for (let i = 0; i < c.count; i++) for (let j = i + 1; j < c.count; j++) { let dx = Math.abs(c.x[i] - c.x[j]), dy = Math.abs(c.y[i] - c.y[j]); dx = Math.min(dx, c.wide - dx); dy = Math.min(dy, c.tall - dy); least = Math.min(least, Math.hypot(dx, dy)); } return least; };
@@ -91,7 +91,7 @@ test("on the page's own floors the stripes the finder sees stand within 15 degre
       const c = run(createCrowd({...f, seed, angle: rad(turn)}), 28);
       for (let k = 0; k < 4; k++) { run(c, 2.5); const r = c.stripes(); sx += Math.cos(2 * r.angle); sy += Math.sin(2 * r.angle); order += r.order; n++; }
     }
-    const seen = line(Math.atan2(sy, sx) / 2), want = stripeLine(-Math.PI / 2, -Math.PI / 2 + rad(turn));
+    const seen = line(Math.atan2(sy, sx) / 2), want = stripeLine(WARM_WAY, WARM_WAY + rad(turn));
     assert.ok(deg(between(seen, want)) <= 15, `${f.wide} by ${f.tall} at ${turn}: seen ${deg(seen).toFixed(0)}, rule ${deg(want).toFixed(0)}`);
     assert.ok(order / n > .2, `order ${(order / n).toFixed(2)}`);
   }
