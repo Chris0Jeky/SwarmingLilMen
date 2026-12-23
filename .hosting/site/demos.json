@@ -1,8 +1,13 @@
 {
   "_comment": "Landing-page cards, rendered by .hosting/build_site.py. Only paths on publish-allowlist.txt are shown; every claim here must be true of that demo's index.html.",
+  "doors": [
+    {"path": "js-demos/bait-ball/index.html", "name": "Bait ball", "line": "Be the dolphin. Press a shoal into a ball.", "picture": "doors/bait-ball.webp"},
+    {"path": "js-demos/rose-window/index.html", "name": "Rose window", "line": "Pour light in. Then break the glass.", "picture": "doors/rose-window.webp"},
+    {"path": "js-demos/night-roads/index.html", "name": "Night roads", "line": "Light a town. A road will find it.", "picture": "doors/night-roads.webp"}
+  ],
   "sections": [
     {
-      "title": "Start here: be the dolphin",
+      "title": "Be the dolphin",
       "blurb": "A shoal of sardines, four small rules, and something below that is waiting for a ball.",
       "demos": [
         {
@@ -118,10 +123,18 @@
           "sim": "sandpile"
         },
         {
+          "path": "js-demos/living-skin/index.html",
+          "name": "Living skin",
+          "source": "Turing patterns, after Kondo and Asai, 1995",
+          "what": "A reef fish in the beam of a dive lamp. Two chemicals chase each other through its skin, and that alone makes the stripes.",
+          "try": "Rub the stripes off and watch them grow back, never quite the same. Then feed it, and count them again.",
+          "sim": "reaction"
+        },
+        {
           "path": "js-demos/turing-morphogenesis/index.html",
-          "name": "Turing patterns",
+          "name": "Turing lab",
           "source": "Gray–Scott reaction–diffusion",
-          "what": "Two diffusing chemicals react and form spots, stripes and dividing blobs.",
+          "what": "The same idea as a workbench, with another pair of chemicals that form spots, stripes and dividing blobs.",
           "try": "Drag on the field to inject chemical B. Double-click to seed a ring.",
           "sim": "reaction"
         },

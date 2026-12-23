@@ -1092,6 +1092,29 @@ class ScannerBypassTests(unittest.TestCase):
             self.assertIn(f'href="{rel[len(build_site.PREFIX):]}"', page)
         self.assertIn(build_site.NUMBER_WORDS[len(demos)] + " interactive simulations", page)
 
+    def test_the_three_doors_open_published_pages(self):
+        page, errors = build_site.render_index([(rel, rel) for rel in build_site.read_allowlist(REPO)])
+        self.assertEqual(errors, [])
+        doors = page.split('<div class="doors">')[1].split("</div>")[0]
+        self.assertEqual(re.findall(r'<a href="([^"]+)"><img src="([^"]+)".*?<strong>([^<]+)</strong> [^<]+[.]</span>', doors), [
+            ("bait-ball/index.html", "doors/bait-ball.webp", "Bait ball"),
+            ("rose-window/index.html", "doors/rose-window.webp", "Rose window"),
+            ("night-roads/index.html", "doors/night-roads.webp", "Night roads")])  # the page says "one of these three"
+        for name in ("bait-ball", "rose-window", "night-roads"):  # whole WebP pictures of the size the page names
+            data = (build_site.SITE / "doors" / f"{name}.webp").read_bytes()
+            self.assertEqual((data[:4], data[8:16], int.from_bytes(data[4:8], "little") + 8), (b"RIFF", b"WEBPVP8 ", len(data)))
+            self.assertEqual((int.from_bytes(data[26:28], "little"), int.from_bytes(data[28:30], "little")), (760, 658))
+        page, errors = build_site.render_index([("js-demos/bait-ball/index.html", "Bait ball")])
+        self.assertEqual(errors, [])
+        self.assertEqual(page.split('<div class="doors">')[1].split("</div>")[0].count("<a href="), 1)
+        real = build_site.SITE_ASSETS
+        build_site.SITE_ASSETS = tuple(name for name in real if name != "doors/bait-ball.webp")
+        try:
+            _, errors = build_site.render_index([("js-demos/bait-ball/index.html", "Bait ball")])
+        finally:
+            build_site.SITE_ASSETS = real
+        self.assertEqual(errors, ["demos.json: no picture 'doors/bait-ball.webp' for the door to js-demos/bait-ball/index.html"])
+
     def test_every_card_drawing_ships_and_is_started(self):
         script = (build_site.SITE / "field.js").read_text(encoding="utf-8")
         for section in json.loads((build_site.SITE / "demos.json").read_text(encoding="utf-8"))["sections"]:
