@@ -12,7 +12,7 @@ trails settle.
   local waves). Screenshots at 390 and 1280 px differed by 1 to 2 levels of 255 on average per pixel,
   with overall brightness within 0.2 of a level; they are not pixel-identical.
 - A substitute frame clock at 90, 120 and 144 Hz drew 60 pictures a second; paused and untouched, none.
-- HTML SHA-256: `64a8f20c9a806da6349be2b4f41fa49bbe9adfecaab6ff778b12e9fbf964df2e`.
+- HTML SHA-256: `86653df9cccdc179fc9756c0c6ec5d5a1ff7e43998af819ed4a339f89c4c8aa2`.
 
 Checked on Windows with Python Playwright 1.62.0 (the folder pins 1.57.0, which was not installed) and
 Chromium 151.0.7922.34. Hosted CI, other browsers and a real phone were not run.

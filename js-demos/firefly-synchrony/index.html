@@ -1508,7 +1508,7 @@
         const py = sim.y[i] * h;
         const pulse = flashPulse(sim.theta[i]);
         const radius = base * (0.65 + pulse * 0.82);
-        const k = Math.round(sim.theta[i] / TAU * GLOW_STEPS) % GLOW_STEPS;
+        const k = (Math.round(sim.theta[i] / TAU * GLOW_STEPS) % GLOW_STEPS + GLOW_STEPS) % GLOW_STEPS;   // a chimera starts with phases just below 0
 
         const half = radius * 4.8 * cell / spritePx;
         ctx.drawImage(sheet, (k % GLOW_COLUMNS) * cell, Math.floor(k / GLOW_COLUMNS) * cell, cell, cell,

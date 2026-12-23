@@ -1254,6 +1254,7 @@
   }
 
   function saveImage() {
+    renderWorld();   // the lattice may have gone on while it was off screen
     els.world.toBlob(blob => {
       if (blob) downloadBlob(`sandpile-${stateHash()}.png`, blob);
     }, 'image/png');
@@ -1306,7 +1307,7 @@
   }
 
   function invalidate() {
-    redraw = true;
+    redraw = statsStale = true;
     wake();
   }
 

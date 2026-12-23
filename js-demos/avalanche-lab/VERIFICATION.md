@@ -10,7 +10,7 @@ hidden tab everything waits.
 - `node tests/static_check.cjs`: passed. `python tests/browser_smoke.py`: 35 passed checks.
 - A substitute frame clock at 120 and 144 Hz drew 60 pictures a second, and none while paused and
   untouched.
-- HTML SHA-256: `5455445c34cec06cb55a2dc73440972a31d3944390193e2719fa8da4cafc8abb`.
+- HTML SHA-256: `09feb2152ee76a9fa3583102d453216bbbf2d888bd8858d7e1c17ffe1c89ea37`.
 
 Checked on Windows with Python Playwright 1.62.0 (the folder pins 1.57.0, which was not installed) and
 Chromium 151.0.7922.34. Hosted CI, other browsers and a real phone were not run.
