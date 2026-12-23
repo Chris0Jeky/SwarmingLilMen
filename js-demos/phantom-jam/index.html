@@ -419,11 +419,11 @@ void main() {
     vec2 ab = shape.xy; float f = length(q / ab), dist = (f - 1.) / max(length(q / (ab * ab)) / max(f, 1e-3), 1e-4);
     float g1 = fbm(q * .045), g2 = noise(q * .8);
     vec3 grass = vec3(.006, .021, .027) * (.55 + 1.1 * g1) + vec3(.003, .008, .007) * g2;
-    grass = mix(grass, vec3(.012, .016, .018) * (.6 + g2), smoothstep(8., 5., abs(dist)));            // gravel and mud by the road
+    grass = mix(grass, vec3(.012, .016, .018) * (.6 + g2), (1. - smoothstep(5., 8., abs(dist))));            // gravel and mud by the road
     vec3 lamps = lampLight(q) * vec3(1., .66, .34);
     vec3 refl = skyCheap(reflect(d, vec3(0., 1., 0.)));
     float graze = pow(1. - clamp(-d.y, 0., 1.), 4.), puddle = smoothstep(.50, .70, fbm(q * .3 + 5.));
-    c = grass * (.8 + lamps * 5.5 * smoothstep(26., 2., abs(dist))) + refl * (.05 + graze * .4) * (.4 + .9 * puddle) * wet + lamps * puddle * .10 * smoothstep(22., 3., abs(dist));
+    c = grass * (.8 + lamps * 5.5 * (1. - smoothstep(2., 26., abs(dist)))) + refl * (.05 + graze * .4) * (.4 + .9 * puddle) * wet + lamps * puddle * .10 * (1. - smoothstep(3., 22., abs(dist)));
     // the lake inside the ring: black glass with the sky and the lights of the town in it
     vec2 lq = (q - vec2(3., 1.)) / vec2(21.5, 10.5); float lake = 1. - length(lq), lw = smoothstep(0., .06, lake);
     if (lw > 0.) {
@@ -443,12 +443,12 @@ void main() { sl = at.zw; wp = vec3(at.x, .0, at.y); gl_Position = vp * vec4(wp,
 const ROAD_F = HEAD + `
 in vec2 sl; in vec3 wp; out vec4 o;
 void main() {
-  float l = abs(sl.y), cover = smoothstep(9.2, 7.0, l);
+  float l = abs(sl.y), cover = (1. - smoothstep(7.0, 9.2, l));
   vec3 v = wp - camPos; float dist = length(v); vec3 d = v / dist;
   float grain = noise(wp.xz * 5.) * .6 + noise(wp.xz * 21.) * .4, blotch = fbm(wp.xz * .5);
   vec3 base = vec3(.062, .074, .092) * (.75 + .5 * grain) * (.85 + .3 * blotch);
-  base = mix(vec3(.020, .030, .034) * (.7 + .6 * grain), base, smoothstep(6.0, 5.2, l));
-  float edge = smoothstep(.16, .07, abs(l - 5.0)), dash = smoothstep(.15, .08, abs(sl.y)) * step(fract(sl.x * (1. / 11.)), .30);
+  base = mix(vec3(.020, .030, .034) * (.7 + .6 * grain), base, (1. - smoothstep(5.2, 6.0, l)));
+  float edge = (1. - smoothstep(.07, .16, abs(l - 5.0))), dash = (1. - smoothstep(.08, .15, abs(sl.y))) * step(fract(sl.x * (1. / 11.)), .30);
   float worn = .55 + .45 * noise(wp.xz * 9.); base = mix(base, vec3(.62, .62, .58) * worn, max(edge * .85, dash * .75));
   vec3 lamps = lampLight(wp.xz) * vec3(1., .66, .34);
   float puddle = smoothstep(.38, .62, fbm(wp.xz * .22 + 2.)), gloss = (.55 + .45 * puddle) * wet;
@@ -474,7 +474,7 @@ void main() {
     alb = mix(vec3(.50, .42, .36) * (.7 + .6 * tone), vec3(.30, .34, .46) * (.8 + .8 * tone), roof);
     if (wall > .5 && abs(n.y) < .3) {
       float u = dot(wp.xz, vec2(-n.z, n.x)); vec2 g = vec2(u, wp.y) * vec2(.62, .5), cell = floor(g), f = fract(g); float lit = step(.52, hash(cell + tone * 71.)) * step(.5, wp.y) * step(wp.y, lp.y + 8.);
-      float win = smoothstep(.16, .22, f.x) * smoothstep(.84, .78, f.x) * smoothstep(.22, .28, f.y) * smoothstep(.78, .72, f.y); glow = vec3(1., .70, .36) * lit * win * (.9 + .5 * hash(cell + 3.)); vec2 hc = (f - .5) * vec2(1.1, 1.); halo = vec3(1., .56, .26) * lit * exp(-dot(hc, hc) * 5.) * step(.5, wp.y);
+      float win = smoothstep(.16, .22, f.x) * (1. - smoothstep(.78, .84, f.x)) * smoothstep(.22, .28, f.y) * (1. - smoothstep(.72, .78, f.y)); glow = vec3(1., .70, .36) * lit * win * (.9 + .5 * hash(cell + 3.)); vec2 hc = (f - .5) * vec2(1.1, 1.); halo = vec3(1., .56, .26) * lit * exp(-dot(hc, hc) * 5.) * step(.5, wp.y);
       alb *= 1. - win * .6;
     }
   } else if (kind == 1) { alb = mix(vec3(.012, .030, .028), vec3(.035, .075, .050), tone) * (.6 + .6 * n.y); }
@@ -508,7 +508,7 @@ void main() {
   c = mix(c, vec3(.9, .04, .03) * (.45 + 3.2 * paint.a), rear * lamp * (.55 + .4 * edge) * (.5 + .5 * near)); c += vec3(1., .96, .8) * front * lamp * 1.7;
   c += vec3(1., .82, .25) * extra.z * (.10 + .10 * sin(time * 3.)) * step(.9, up) * step(1.3, lp.y);
   if (part > 1.5 && part < 2.5) {   // the roof sign: a dark frame round a lit panel
-    float h = abs(n.x) > .5 ? abs(lp.z) / .5 : abs(lp.x) / .45, w = up > .9 ? max(abs(lp.x) / .45, abs(lp.z) / .5) : max(h, abs(lp.y - 1.59) / .13), panel = smoothstep(1., .72, w);
+    float h = abs(n.x) > .5 ? abs(lp.z) / .5 : abs(lp.x) / .45, w = up > .9 ? max(abs(lp.x) / .45, abs(lp.z) / .5) : max(h, abs(lp.y - 1.59) / .13), panel = (1. - smoothstep(.72, 1., w));
     c = mix(vec3(.06, .045, .01), vec3(1., .78, .30) * (.8 + .1 * sin(time * 4.)), panel);
   }
   o = vec4(lift(fogged(c, wp)), 1.);

@@ -342,7 +342,7 @@ let R = null; const drawable = () => { try { R = params.get("webgl") === "0" ? n
 // ---- time --------------------------------------------------------------------------------------------------------------------
 /** Where the crystal is, how large, and how the light falls on it. */
 function view() {
-  const low = S.cssH < 521, tall = !low && S.cssH > S.cssW * .9, x = tall ? S.cssW * .5 : S.cssW * (low ? .71 : .64), free = S.cssH - 362, y = tall ? 112 + free * .5 : S.cssH * .5, room = tall ? Math.min(S.cssW * .47, free * .5) : Math.min(S.cssH * .43, S.cssW * .33);
+  const low = S.cssH < 521, tall = !low && S.cssH > S.cssW * .9, free = S.cssH - 362, y = tall ? 112 + free * .5 : S.cssH * .5, room = tall ? Math.min(S.cssW * .47, free * .5) : Math.min(S.cssH * .43, S.cssW * .33), x = tall ? S.cssW * .5 : Math.min(S.cssW * (low ? .71 : .64), S.cssW - room - 8);
   const span = clamp(S.near * 1.3 + 8, 30, 250), t = reduced ? 0 : S.clock, sway = Math.sin(t * .33) * .55 + Math.sin(t * .21 + 1) * .3;
   return {x, y, scale: room / S.near, span, turn: .16 + sway * .10, wind: S.wind, sway: Math.sin(t * .13) * .012, blow: S.blow, tell: S.tell, time: t, light: [-.55 + sway * .55, .62 + Math.cos(t * .27) * .18, .62 - sway * .4, -.55]};
 }
