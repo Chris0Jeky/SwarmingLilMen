@@ -16,6 +16,7 @@
 html, body { block-size: 100%; margin: 0; overflow: hidden; background: linear-gradient(#e0927f, #6a558f 30%, #1a2358 62%, #0a0e2c) fixed; overscroll-behavior: none }
 body { color: var(--ink); font: 500 1.0625rem/1.45 "Sofia Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none }
 #sea { transition: opacity .6s; position: fixed; inset: 0; inline-size: 100%; block-size: 100%; touch-action: none; outline: none }
+#sea[style*="opacity: 0"] { transition: none }   /* hidden at once, shown slowly */
 #round:not(:focus) { position: absolute; inline-size: 1px; block-size: 1px; min-inline-size: 0; min-block-size: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }   /* there for a keyboard or a screen reader */
 #round:focus { position: absolute; inset-block-end: calc(100% + 2rem); inset-inline-start: 50%; translate: -50%; white-space: nowrap }
 .steering #sea { cursor: none }   /* only while the dolphin is there to stand in for it */
@@ -307,8 +308,8 @@ const LEVEL = .9, NOISE = .35, FEAR = 5, FLEE = 3.2, CATCHING = .5, CALM = .16, 
 const soon = go => {
   let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
   const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
-  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept) kept.click(); kept = null; };
-  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); go(done); } };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
   for (const k of kinds) window.addEventListener(k, hold, true);
   requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
 };
@@ -859,7 +860,7 @@ function pacing(ms) {
 let slot = 0, asking = 0, gap = 0;   // gap: since the screen last asked for a picture, whether one was drawn or not
 function frame(t) {
   asked = false; if (document.hidden || !ready) return;
-  gap = asking ? t - asking : 0; asking = t;
+  gap = asking ? t - asking : 0; asking = paused ? 0 : t;
   if (t < slot - 3) { wake(); return; } slot = max(slot + 1000 / 60, t + 8);      // sixty pictures a second at most on any screen
   const ms = last ? min(100, t - last) : 16; last = paused ? 0 : t; const dt = min(.05, ms / 1000);
   if (!paused) { world(dt); pacing(ms); hum(); }
@@ -872,9 +873,10 @@ new ResizeObserver(() => { resize(); if (ready) { aim(paused ? 60 : 1); draw(0);
 still.addEventListener("change", () => { if (still.matches) { wasPaused = true; pause(true); } });
 
 // The shoal has been swimming for a while before anyone arrives.
-// It is done a little at a time, so the page answers meanwhile; the picture then fades in.
-let past = 0;
+// It is done a little at a time, and a slow device leaves some of it out; the picture then fades in.
+let past = 0; const began = performance.now();
 function before() {
+  if (past < 420 && performance.now() - began > 1500) past = 420;
   for (const until = performance.now() + 24; past < 510 && performance.now() < until; past++) {
     if (past === 420) { aim(60); me.x = shoal.cx + shoal.spread * 1.25 + 3; me.z = shoal.cz + 2; me.f = [0, 0, -1]; }
     if (past >= 420) swim(STEP);

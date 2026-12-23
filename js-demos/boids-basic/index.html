@@ -18,6 +18,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 1.05rem/1.45 var(--body); -webkit-text-size-adjust: 100% }
 body { position: fixed; inset: 0 }
 canvas#world { transition: opacity .6s; position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; background: var(--night) }
+canvas#world[style*="opacity: 0"] { transition: none }   /* hidden at once, shown slowly */
 a, button { -webkit-tap-highlight-color: transparent }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px }
 canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 0 }
@@ -456,6 +457,7 @@ function frame(now) {
   if (now < due - 3) return; due = Math.max(due + 1000 / 60, now + 8);      // sixty pictures a second at most on any screen
   if (S.past < 420) {                                                         // the flock has flown for a while before anyone sees it, worked out a little at a time
     for (const until = performance.now() + 20; S.past < 420 && performance.now() < until; S.past++) S.flock.step();
+    if (now - S.began > 2000) S.past = 420;                                   // a slow device leaves some of it out
     last = now; if (S.past < 420) return;
     const F = S.flock; S.was = {spread: F.spread, gap: F.gap}; cam.sx = F.cx; cam.sy = F.cy; cam.sz = F.cz;
     moveCamera(9); draw(); canvas.style.opacity = ""; if (arrived) { arrived(); arrived = null; }
@@ -551,7 +553,7 @@ function setPaused(p) {
 }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
 function begin() {
-  const F = S.flock = createFlock({count: most(), seed: S.seed}); glow.of = new Float32Array(F.count); S.past = 0; canvas.style.opacity = "0";
+  const F = S.flock = createFlock({count: most(), seed: S.seed}); glow.of = new Float32Array(F.count); S.past = 0; S.began = performance.now(); canvas.style.opacity = "0";
   S.was = {spread: 0, gap: 0}; S.told = ""; S.hintStep = 0; S.ride = -1; S.rideGoal = S.rideMix = 0; S.yaw = S.pitch = 0; cam.rp = null; acc = 0;
   for (const k of RULES) $(k).setAttribute("aria-pressed", "true"); rideBtn.textContent = "Ride a bird"; setHint("Take a rule away."); wake();
 }
@@ -583,7 +585,7 @@ const sound = (() => {
 
 // ---- starting ----------------------------------------------------------------------------------------------------------------
 function resize() { const r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; S.cssW = r.width; S.cssH = r.height; sharpen(); wake(); if (S.flock && !S.lost) { moveCamera(0); draw(); } }
-canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; drag = null; canvas.style.cursor = ""; stop(); sound.suspend(); });
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; drag = null; canvas.style.cursor = ""; stop(); sound.suspend(); if (arrived) { arrived(); arrived = null; } });
 canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { sharpen(); wake(); if (!document.hidden) { start(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the flock again.</p></div>"; noPicture(); } });
 function noPicture() { $("nogl").hidden = false; canvas.hidden = true; for (const q of document.querySelectorAll(".tools, .row, .hint")) q.hidden = true; }
 function boot() {
@@ -594,8 +596,8 @@ function boot() {
 const soon = go => {
   let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
   const hold = e => { const on = e.target.closest ? e.target : null; if (on && on.closest("a")) return; e.stopImmediatePropagation(); if (on && e.type === "click") kept = on.closest("button"); };
-  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept) kept.click(); kept = null; };
-  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); go(done); } };
+  const done = () => { for (const k of kinds) window.removeEventListener(k, hold, true); if (kept && !kept.closest("[hidden]")) kept.click(); kept = null; };
+  const once = () => { if (!gone) { gone = true; window.removeEventListener("visibilitychange", hold, true); try { go(done); } catch (error) { done(); throw error; } } };
   for (const k of kinds) window.addEventListener(k, hold, true);
   requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
 };

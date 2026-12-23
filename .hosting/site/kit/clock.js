@@ -105,15 +105,17 @@ function feel(p, w, h, dt) {
 }
 
 // When pictures take too long, the drawings take turns: every second or third picture each, with the time in between made up.
-// If that does not bring the pictures faster, the wait has another cause, such as a phone saving power, and they stop taking turns.
-let turns = 1, turn = 0, pace = 16.7, was = 0, hold = 0, due = 0;
+// If that does not bring the pictures faster, the wait has another cause, such as a phone saving power. They then stop taking
+// turns, and each new try comes much later than the last.
+let turns = 1, turn = 0, pace = 16.7, was = 0, sure = false, hold = 0, patience = 20000, due = 0;
 function watch(ms) {
   if (ms > 400) return;                       // the page was away
   pace += (Math.min(ms, 120) - pace) * .1; hold -= ms;
   if (hold > 0) return;
-  const helped = pace < was * .92, tried = was > 0; was = 0;
-  if (tried && !helped) { turns--; hold = 20000; }
-  else if (pace > 25 && turns < 3) { turns++; was = pace; hold = 900; } else if (pace < 18.5 && turns > 1) { turns--; hold = 5000; }
+  const tried = was > 0, helped = pace < was * .92; was = 0;
+  if (tried && !helped) { turns--; sure = false; hold = patience; patience *= 4; }
+  else if (pace > 25 && turns < 3) { if (sure) { turns++; was = pace; } sure = !sure; hold = 900; }   // looks twice, so that the first look has settled
+  else { sure = false; if (pace < 18.5 && turns > 1) { turns--; hold = 5000; } }
 }
 function tick(now) {
   frame = 0;
