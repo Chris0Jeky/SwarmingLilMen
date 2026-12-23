@@ -1311,7 +1311,7 @@
   }
 
   function wake() {
-    if (!live || frameId || !seen || document.hidden) return;
+    if (!live || frameId || document.hidden) return;
     frameId = requestAnimationFrame(animationFrame);
   }
 
@@ -1320,7 +1320,7 @@
     frameId = 0;
   }
 
-  // Draws only what changed, and ends while paused (or idle) once the glow has faded.
+  // Draws only what changed, and the lattice only while it is on screen. Ends while paused (or idle) once the glow has faded.
   function animationFrame(now) {
     frameId = requestAnimationFrame(animationFrame);
     if (now < frameDue - 2) return;   // at most 60 pictures a second
@@ -1331,17 +1331,16 @@
       if (sim.avalanche) { processTopplings(toppleBudget()); changed = true; }
       else if (els.autoDrive.checked && now >= sim.nextDriveAt) { injectDrive(grainsPerEvent(), els.driveMode.value); changed = true; }
     }
-    if (changed || redraw || glowing) {
-      renderWorld();
-      statsStale = true;
-    }
+    const show = seen && (changed || redraw || glowing);
+    if (show) renderWorld();
+    if (changed || show) statsStale = true;
     if (statsStale) {
       const before = sim.lastStatsAt;
       updateStats();
       statsStale = sim.lastStatsAt === before;
     }
     const driving = !sim.paused && (sim.avalanche || els.autoDrive.checked);
-    if (!driving && !redraw && !glowing && !statsStale) rest();
+    if (!driving && !statsStale && !(seen && (redraw || glowing))) rest();
   }
 
   // Event wiring
@@ -1404,13 +1403,10 @@
   window.addEventListener('resize', () => { invalidate(); drawHistoryChart(); drawDistributionChart(); });
   els.autoDrive.addEventListener('change', wake);
   new ResizeObserver(invalidate).observe(els.canvasWrap);
-  // Off screen or hidden, the lattice and its drive wait, and carry on from the same state.
-  const stopOrStart = () => {
-    if (seen && !document.hidden) wake();
-    else if (frameId) { rest(); updateStats(true); }
-  };
-  document.addEventListener('visibilitychange', stopOrStart);
-  new IntersectionObserver(entries => { seen = entries[entries.length - 1].isIntersecting; stopOrStart(); }).observe(els.canvasWrap);
+  // In a hidden tab everything waits, and carries on from the same state. With only the lattice off screen
+  // the model and the charts go on, because on a phone the charts lie below it.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); else if (frameId) { rest(); updateStats(true); } });
+  new IntersectionObserver(entries => { seen = entries[entries.length - 1].isIntersecting; if (seen) invalidate(); }).observe(els.canvasWrap);
 
   // Small browser-console API used by the validation harness and useful for scripted experiments.
   // It exposes commands and copied evidence, not mutable internal arrays.

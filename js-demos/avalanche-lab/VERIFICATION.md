@@ -3,14 +3,14 @@
 ## Phone performance follow-up (23 December 2026)
 
 The sandpile rules are unchanged. The lattice is drawn only after something changes, at most 60 times a
-second; a paused page stops once the toppling glow has faded. While the lattice is off screen or the tab
-is hidden, both drawing and the automatic drive wait, so on a narrow screen the charts below stop moving
-once the lattice has scrolled out of view.
+second, and only while it is on screen; a paused page stops once the toppling glow has faded. The model
+and the charts go on while the lattice is off screen, because on a phone the charts lie below it. In a
+hidden tab everything waits.
 
 - `node tests/static_check.cjs`: passed. `python tests/browser_smoke.py`: 35 passed checks.
-- A substitute frame clock at 120 and 144 Hz drew 60 pictures a second; paused and untouched, or with
-  the lattice off screen, none.
-- HTML SHA-256: `e15af703857141626e77600ed775ee904235b0b76ef6f996d515e7a670e1eb44`.
+- A substitute frame clock at 120 and 144 Hz drew 60 pictures a second, and none while paused and
+  untouched.
+- HTML SHA-256: `5455445c34cec06cb55a2dc73440972a31d3944390193e2719fa8da4cafc8abb`.
 
 Checked on Windows with Python Playwright 1.62.0 (the folder pins 1.57.0, which was not installed) and
 Chromium 151.0.7922.34. Hosted CI, other browsers and a real phone were not run.
