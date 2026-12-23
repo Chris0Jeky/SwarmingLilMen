@@ -16,17 +16,18 @@ it the page says so in words.
   of every other and no brake light is lit, for 12 seconds. It says what it measured: the average
   speed over the last 5 seconds, the flow in cars a minute, and the same two numbers from the last
   minute of jam before you took the car. A flow one car a minute lower than before still reads as a
-  win, two lower does not.
-- **Curtain of light:** "Last minutes" stands each car's last 2 to 3 minutes on the ring as a wall.
-  Height is how long ago, colour is how fast the traffic was there (red slow, blue calm). It is built
-  from a speed field, one row every half model second, interpolated between cars, so nothing is drawn
-  that was not measured. The jam shows as a red band that leans backwards against the traffic.
+  win, two lower does not. A new top speed on a road that is still calm is reported as still calm,
+  not as another win.
+- **Curtain of light:** "Last minutes" stands the road's last two and a half minutes on the ring as a
+  wall. Height is how long ago, colour is how fast the traffic was at that place (red slow, blue
+  calm). It holds one row every half model second, with the speeds between two cars filled in. The
+  jam shows as a red band that leans backwards against the traffic.
 - **Time:** the road is shown four times faster than life (2.5 times in the ride view).
 - **Controls:** tap or click a car to take it; drag up and down, or use the dial, to set your top
   speed. Keys: left and right choose a car, enter takes or lets go, up and down change the speed by
   1 (shift 4), `C` the curtain, `V` the ride view, `P` pause, escape lets go.
 - **Reduced motion:** the page opens paused on a finished frame with a Play button, the camera does
-  not drift and nothing flashes. Sound is off until turned on.
+  not drift, and a win brings no wave of light. Sound is off until turned on.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own and
 check each number the page states, with the seed fixed:

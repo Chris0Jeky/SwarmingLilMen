@@ -44,7 +44,7 @@ canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4
 .pill:hover { border-color: var(--lamp); background: rgba(30, 22, 18, .85) } .pill:active { transform: scale(.97) }
 .pill.main { background: linear-gradient(#ffe38a, #ffbf3d); color: #251a05; border-color: #ffe9a8; font-weight: 680 }
 .pill.main:hover { background: linear-gradient(#fff0b4, #ffcc55) }
-.pill[aria-pressed="true"] { border-color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp) }
+.pill.on { border-color: var(--lamp); box-shadow: inset 0 0 0 1px var(--lamp) }
 body:not(.driving) .pill.main { min-height: 58px; padding: 0 30px; font-size: 1.2rem }
 .scrim { position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 1; pointer-events: none; background: linear-gradient(rgba(2, 6, 12, .88), rgba(2, 6, 12, .55) 55%, rgba(2, 6, 12, 0)) }
 .pill.nudge { animation: nudge 2.4s ease-in-out 3 }
@@ -89,12 +89,14 @@ dialog .pill { margin-top: .4rem }
  .driving .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 14px } .driving .row .pill { width: 100% } }
 @media (max-width: 420px) { .pill { padding: 0 12px; font-size: .92rem } .row { gap: 6px } }
 @media (max-width: 360px) { .pill { padding: 0 9px; font-size: .88rem } }
-@media (max-height: 520px) { .hint, .dialnote b { display: block; font: 700 1.2rem / 1.2 var(--display); margin-bottom: 2px } .dialbox.won { animation: won 3.4s ease-out } .dialbox.won .dialnote b { color: var(--mine) }
-@keyframes won { 0%, 60% { box-shadow: 0 0 0 4px rgba(255, 211, 77, .55), 0 0 60px rgba(255, 211, 77, .7) } 100% { box-shadow: 0 0 30px rgba(255, 211, 77, .25) } }
-.driving .hint { display: none } }
-@media (prefers-reduced-motion: reduce) { body:not(.driving) .pill.main { min-height: 58px; padding: 0 30px; font-size: 1.2rem }
-.scrim { position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 1; pointer-events: none; background: linear-gradient(rgba(2, 6, 12, .88), rgba(2, 6, 12, .55) 55%, rgba(2, 6, 12, 0)) }
-.pill.nudge { animation: none } .hint p { transition: none } }
+@media (max-height: 520px) {
+  .title { font-size: 1.7rem } .title small { font-size: .95rem; margin-top: .25rem } .hint { bottom: calc(var(--safe-b) + 84px) }
+  .hint, body:not(.driving) .hint { left: 0; right: auto; width: 46%; text-align: left; padding: 0 0 0 28px; bottom: calc(var(--safe-b) + 90px) } .back, .title { left: calc(var(--safe-l) + 28px) } .hint p { font-size: 1.5rem }
+  .row, .driving .row, body:not(.driving) .row { display: flex; flex-wrap: nowrap; justify-content: flex-start; padding-left: 28px; bottom: calc(var(--safe-b) + 12px) } .row .pill, body:not(.driving) .row .pill, .driving .row .pill { width: auto }
+  .driving .hint { display: none } .dialbox { left: calc(var(--safe-l) + 28px); transform: none; width: 21rem; bottom: calc(var(--safe-b) + 70px); padding: 6px 18px 10px; border-radius: 22px }
+  .dialtop output { font-size: 2rem } input[type=range] { height: 56px } .dialnote { display: block; min-height: 0; text-align: left; font-size: .84rem; margin: 0 } .dialnote b { font-size: 1.02rem }
+}
+@media (prefers-reduced-motion: reduce) { .pill.nudge { animation: none } .hint p { transition: none } }
 @media (forced-colors: active) { .round, .pill { border-color: ButtonText; background: ButtonFace; color: ButtonText } .veil { display: none } }
 </style>
 </head>
@@ -111,26 +113,26 @@ dialog .pill { margin-top: .4rem }
 </div>
 <div class="hint" id="hint" aria-hidden="true"><p id="hint1">No accident, no lights. So why the jam?</p><p id="hint2">Take a car and find out.</p></div>
 <div class="dialbox" id="dialbox" hidden>
-  <div class="dialtop"><label for="dial">Your top speed</label><output id="dialOut" for="dial">30<small>km/h</small></output></div>
+  <div class="dialtop"><label for="dial">Your top speed</label><output id="dialOut" for="dial" aria-live="off">30<small>km/h</small></output></div>
   <input id="dial" type="range" min="8" max="36" step="1" value="30" aria-valuetext="30 kilometres an hour">
   <p class="dialnote" id="dialnote"><b id="dn1"></b><span id="dn2"></span></p>
 </div>
 <div class="cursor" id="cursor" hidden></div>
 <div class="row">
   <button class="pill main" id="take" type="button">Take a car</button>
-  <button class="pill" id="past" type="button" aria-pressed="false">Last minutes</button>
-  <button class="pill" id="view" type="button" aria-pressed="false" hidden>Ride along</button>
+  <button class="pill" id="past" type="button">Last minutes</button>
+  <button class="pill" id="view" type="button" hidden>Ride along</button>
   <button class="pill" id="how" type="button">How it works</button>
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 <div class="gone" id="nogl" hidden><div><h2>This page needs WebGL 2</h2><p>Your browser or device does not offer it, or could not draw with it, so the ring road cannot be drawn here. A recent Chrome, Firefox, Safari or Edge will show it.</p></div></div>
 <noscript><div class="noscript"><div><h2>Phantom jam</h2><p>A ring road at night. Nobody causes the traffic jam, yet it appears and rolls backwards. You take one car and drive a little slower than you like, and the whole jam disappears. It needs JavaScript to run.</p></div></div></noscript>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet">
-  <h2 id="sheetTitle">How it works</h2>
+  <h2 id="sheetTitle" tabindex="-1">How it works</h2>
   <p>Twenty cars share one lane that joins up with itself. Each driver does two sensible things: aims for the speed that suits the gap ahead, and reacts to the car in front. Both take a moment. When one car slows a little, the next slows a little more, and so on back along the line until cars crawl. The jam rolls backwards though every car drives forwards.</p>
   <p>Your car follows the same rules but never goes above the speed you set. Drive a little slower and a gap opens ahead; the jam runs into it and melts. In the curtain, height is how long ago and red is slow.</p>
   <h3>What is simplified</h3>
-  <p>One lane, identical drivers, numbers made to look like town traffic, not fitted to it. The road is shown four times faster than life, so clearing takes about half a minute. In the real experiment of Stern and others the calm car was driven by a computer. Nobody has shown that one driver can do this on a motorway.</p>
+  <p>The page opens on a road that has been busy for fifteen minutes. It began with the cars almost evenly spread, and the jam grew by itself. One lane, identical drivers, numbers made to look like town traffic, not fitted to it. The road is shown four times faster than life, so clearing takes about half a minute. In the real experiment of Stern and others the calm car was driven by a computer. Nobody has shown that one driver can do this on a motorway.</p>
   <h3>Sources</h3>
   <p class="src">Bando, Hasebe, Nakayama, Shibata and Sugiyama, "Dynamical model of traffic congestion and numerical simulation", Physical Review E 51, 1035 (1995), doi 10.1103/PhysRevE.51.1035.</p>
   <p class="src">Sugiyama, Fukui, Kikuchi, Hasebe, Nakayama, Nishinari, Tadaki and Yukawa, "Traffic jams without bottlenecks: experimental evidence for the physical mechanism of the formation of a jam", New Journal of Physics 10, 033001 (2008), doi 10.1088/1367-2630/10/3/033001.</p>
@@ -214,7 +216,7 @@ const kmh = v => Math.round(v * 3.6);
 
 /**
  * Watches the road and notices, from its numbers alone, what the page tells the visitor:
- * the jam has gone (every car within CALM m/s of every other and no brake light lit, for HOLD seconds), it has come back, or nothing changes.
+ * the jam has gone (every car within CALM m/s of every other and no brake light lit, for HOLD seconds), it has come back, or nothing changes. A new top speed on a road that is still calm is "calm", not another end of the jam.
  * Call tick() after every step of the road.
  */
 const CALM = 1.5, HOLD = 12, NOW = 5, SPAN = 60, KNOT = 3, BACK = 6, STUCK = 150;
@@ -234,12 +236,12 @@ function createWatch(road) {
       const k = seen % len, knot = road.knot(); means[k] = road.mean(); jams[k] = knot >= KNOT ? 1 : 0; seen++;
       w.jammed = knot >= KNOT; w.calmFor = road.spread() < CALM && knot === 0 ? w.calmFor + TICK : 0; knotFor = w.jammed ? knotFor + TICK : 0;
       const c = road.mine ? road.mine.cap : Infinity;
-      if (road.mine !== mine) { mine = road.mine; cap = c; since = road.time; stuck = false; w.calmFor = 0; if (mine) { w.before = snapshot(); owed = true; cleared = false; } else owed = false; }
+      if (road.mine !== mine) { mine = road.mine; cap = c; since = road.time; stuck = false; w.calmFor = 0; owed = !!mine; if (mine && !cleared) w.before = snapshot(); }
       else if (c !== cap) { cap = c; since = road.time; stuck = false; owed = true; w.calmFor = 0; }   // a new top speed is judged on its own
       if (owed && w.calmFor >= HOLD) {
-        owed = false; cleared = true; const m = lastMean(NOW), flow = flowOf(road.cars.length, m), isBest = !w.best || flow > w.best.flow + .05;
+        const again = cleared; owed = false; cleared = true; const m = lastMean(NOW), flow = flowOf(road.cars.length, m), isBest = !w.best || flow > w.best.flow + .05;
         if (isBest) w.best = {flow, cap};
-        w.events.push({type: "clear", cap, mean: m, flow, before: w.before, best: isBest, took: road.time - HOLD - since});
+        w.events.push({type: again ? "calm" : "clear", cap, mean: m, flow, before: w.before, best: isBest, took: road.time - HOLD - since});
       } else if (cleared && knotFor >= BACK) {
         cleared = false; since = road.time; owed = !!mine; w.events.push({type: "back", cap, released: !mine});
       } else if (owed && !stuck && road.time - since >= STUCK) { stuck = true; w.events.push({type: "stuck", cap}); }
@@ -250,7 +252,7 @@ function createWatch(road) {
 /** What the page says about an event, with the numbers the watch measured. Speeds are m/s inside and km/h in the words. */
 /** A jam that is gone is a win unless the road now carries two or more cars a minute fewer than before (a difference of one is rounding). */
 const gone = e => Math.round(e.flow) >= Math.round(e.before.flow) - 1;
-function took(s) { const t = Math.round(s); return t < 90 ? `${t} seconds` : `${Math.floor(t / 60)} minute${t < 120 ? "" : "s"} ${t % 60} seconds`; }
+function took(s) { const t = Math.round(s); return t < 90 ? `${t} second${t === 1 ? "" : "s"}` : `${Math.floor(t / 60)} minute${t < 120 ? "" : "s"} ${t % 60} seconds`; }
 /** The words for an event: a headline, then what the road measured, then what to try or what changed. */
 function describe(e) {
   const num = Math.round;
@@ -260,7 +262,8 @@ function describe(e) {
     return [`The jam is gone. You did that, one car, at ${kmh(e.cap)} km/h.`, `${flow} cars a minute get through, before ${before}. It took ${took(e.took)} on the road.`,
       flow < before ? "Try a little faster." : `Everyone now averages ${kmh(e.mean)} km/h. Before, they averaged ${kmh(e.before.mean)}.`];
   }
-  if (e.type === "back") return e.released ? ["The jam is back.", "Nobody caused this one either."] : ["The jam is back.", `${kmh(e.cap)} is too fast to hold it off.`];
+  if (e.type === "calm") return [`Still no jam at ${kmh(e.cap)} km/h.`, `${num(e.flow)} cars a minute get through. In the jam it was ${num(e.before.flow)}.`, e.best ? "Your best so far." : "Try a little faster."];
+  if (e.type === "back") return e.released ? ["The jam is back.", "Nobody caused this one either."] : ["The jam is back.", "A change of speed can start one. Hold steady, or go a little slower."];
   return [`The jam is still there at ${kmh(e.cap)}.`, "Try a little slower."];
 }
 // MODEL END
@@ -271,8 +274,8 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const mix = (a, b, k) => a + (b - a) * k, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), ease = (x, goal, q) => x + clamp(goal - x, -q, q);
 const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 const S = {
-  driveK: 0, cele: 0, won: false, road: null, watch: null, paused: reduced, lost: false, cssW: 1, cssH: 1, dpr: 1, quality: 0, awake: 0, frames: 0, sound: false, rounds: 0, clock: 0, drift: 0,
-  mine: -1, cap: 30, cursor: -1, keys: false, past: 0, pastGoal: 0, ride: 0, rideGoal: 0, rate: SHOWN, brake: new Float32Array(32), lit: new Float32Array(32), history: null, hist: 0,
+  driveK: 0, cele: 0, won: false, road: null, watch: null, paused: reduced, lost: false, cssW: 1, cssH: 1, dpr: 1, quality: 0, awake: 0, frames: 0, sound: false, clock: 0, drift: 0,
+  mine: -1, rideCar: 0, cap: 30, cursor: -1, keys: false, past: 0, pastGoal: 0, ride: 0, rideGoal: 0, rate: SHOWN, brake: new Float32Array(32), lit: new Float32Array(32), history: null, hist: 0,
   told: "", sayAt: 0, sub: "", best: null, headed: [0, 0]
 };
 const LAMPS = 26, N_TAB = 1024, LAMP_OFF = 8.5;
@@ -353,7 +356,7 @@ function placeCamera() {
   const high = [Math.sin(az) * Math.cos(pitch) * D, Math.sin(pitch) * D, Math.cos(az) * Math.cos(pitch) * D];
   if (S.ride < .002) { aim(high, [0, 0, 0], fov, aspect, sx, sy); return; }
   // behind your car: the heading is smoothed so the world turns gently
-  const q = onRing(S.road.cars[S.mine < 0 ? 0 : S.mine].at), ch = [Math.cos(spot.yaw), Math.sin(spot.yaw)], cx = spot.x, cz = spot.z;
+  const q = onRing(S.road.cars[S.rideCar].at), ch = [Math.cos(spot.yaw), Math.sin(spot.yaw)], cx = spot.x, cz = spot.z;
   heading.x += (ch[0] - heading.x) * .06; heading.z += (ch[1] - heading.z) * .06; const hl = Math.hypot(heading.x, heading.z); heading.x /= hl; heading.z /= hl;
   const pos = [cx - heading.x * 19, 6.8, cz - heading.z * 19], tgt = [cx + heading.x * 17, .4, cz + heading.z * 17], e = smooth(0, 1, S.ride);
   aim([mix(high[0], pos[0], e), mix(high[1], pos[1], e), mix(high[2], pos[2], e)], [mix(0, tgt[0], e), mix(0, tgt[1], e), mix(0, tgt[2], e)], mix(fov, 58, e), aspect, mix(sx, PORTRAIT() ? 0 : .42, e), mix(sy, PORTRAIT() ? .24 : -.06, e));
@@ -734,7 +737,7 @@ function build() {
   for (let i = 0; i < n; i++) {
     const c = road.cars[i]; onRing(c.at); const x = spot.x, z = spot.z, yaw = spot.yaw, cs = Math.cos(yaw), sn = Math.sin(yaw), br = S.brake[i], me = i === S.mine ? 1 : 0, pal = me ? MINE : PAINT[i % PAINT.length];
     const behind = road.gap((i + n - 1) % n); S.lit[i] = ease(S.lit[i], clamp(1 - behind / 11, 0, 1), .1);
-    if (S.ride > .3 && S.mine >= 0 && !me && (road.cars[S.mine].at - c.at + ROUND) % ROUND < 26) continue;      // the camera stands behind your car: never draw what is between, or the car behind
+    if (S.ride > .3 && i !== S.rideCar && (road.cars[S.rideCar].at - c.at + ROUND) % ROUND < 26) continue;      // the camera stands behind your car: never draw what is between, or the car behind
     F.cars.set([x, z, yaw, br, pal[0], pal[1], pal[2], me, S.lit[i], i === S.hover || i === S.cursor ? 1 : 0, 0, 0], F.nCars++ * 12);
     const at = (lx, ly, lz) => [x + lx * cs - lz * sn, ly, z + lx * sn + lz * cs];
     for (const side of [-1, 1]) {
@@ -771,6 +774,7 @@ function frame(now) {
   const ms = now - last, dt = clamp(ms * .001, 0, .25); last = now; S.frames++; if (!S.paused) adapt(ms);
   const moving = S.pastGoal !== S.past || S.rideGoal !== S.ride || S.driveK !== (S.mine >= 0 ? 1 : 0);
   if (S.awake > 0) S.awake--; if (S.paused && !S.awake && !moving) return;
+  if (S.warming) return;
   if (!S.paused) {
     S.rate = mix(SHOWN, 2.5, smooth(0, 1, S.ride)); acc += dt * S.rate; let n = 0;
     while (acc >= TICK && n < 120) { S.road.step(); S.watch.tick(); histTick(); record(); acc -= TICK; n++; }
@@ -805,10 +809,10 @@ function tally() {
 function notice() {
   if ((subAt -= 1 / 60) <= 0) { subAt = .5; tally(); }
   for (const e of S.watch.events.splice(0)) {
-    const [a, b, c = ""] = describe(e), win = e.type === "clear" && gone(e), line = c ? b + " " + c : b;
-    S.won = win; if (e.type === "back") S.won = false;
-    if (win) { S.cele = .001; dialbox.classList.remove("won"); void dialbox.offsetWidth; dialbox.classList.add("won"); }
-    if (win && S.pastGoal) setHint("Below, calm. Above, the jam you ended.", "Height is how long ago. Red is slow.", 14000); else setHint(a, line, e.type === "clear" ? 14000 : 9000);
+    const [a, b, c = ""] = describe(e), win = e.type === "clear" && gone(e), good = win || e.type === "calm", line = c ? b + " " + c : b;
+    S.won = good;
+    if (win && !reduced) { S.cele = .001; dialbox.classList.remove("won"); void dialbox.offsetWidth; dialbox.classList.add("won"); }
+    if (good && S.pastGoal) setHint("Below, calm. Above, the jam you ended.", "Height is how long ago. Red is slow.", 14000); else setHint(a, line, good ? 14000 : 9000);
     say(a + " " + line, true);
     if (e.type === "clear") sound.chord(); S.told = e.type;
   }
@@ -826,13 +830,14 @@ function carAt(px, py, reach) {
   let best = -1, far = reach; for (let i = 0; i < S.road.cars.length; i++) { onRing(S.road.cars[i].at); toScreen(spot.x, .9, spot.z); const d = Math.hypot(scr.x - px, scr.y - py); if (d < far) { far = d; best = i; } } return best;
 }
 function takeCar(i) {
+  if (S.warming) { S.wanted = true; return; }
   if (S.lost || i < 0) return; if (S.mine >= 0) letGo(true);
   if (S.paused) setPaused(false);
-  S.mine = i; S.won = false; S.cursor = -1; S.road.take(i, S.cap / 3.6); S.keys = false; document.body.classList.add("driving"); dialbox.hidden = false; takeBtn.textContent = "Let go"; viewBtn.hidden = false; showCap();
+  S.mine = S.rideCar = i; S.won = false; S.cursor = -1; S.road.take(i, S.cap / 3.6); S.keys = false; document.body.classList.add("driving"); dialbox.hidden = false; takeBtn.textContent = "Let go"; viewBtn.hidden = false; showCap();
   setHint("Find the speed that clears the jam.", S.paused ? PRESS : "Drag up and down, or use the dial.", 0); say("This car is yours. Find the speed that clears the jam. Up and down change your top speed."); sound.take(); wake();
 }
 function letGo(quiet) {
-  if (S.mine < 0) return; S.road.release(); S.mine = -1; document.body.classList.remove("driving"); dialbox.hidden = true; takeBtn.textContent = "Take a car"; viewBtn.hidden = true; S.rideGoal = 0; viewBtn.setAttribute("aria-pressed", "false"); viewBtn.textContent = "Ride along";
+  if (S.mine < 0) return; if (document.activeElement === dial) takeBtn.focus(); S.road.release(); S.mine = -1; document.body.classList.remove("driving"); dialbox.hidden = true; takeBtn.textContent = "Take a car"; viewBtn.hidden = true; setRide(false);
   if (!quiet) { setHint("You let go.", "Watch what the road does by itself.", 7000); say("You let go. Watch what the road does by itself."); } wake();
 }
 /** The car the button takes: the one under the keyboard cursor, else one in the middle of the picture. */
@@ -841,21 +846,24 @@ takeBtn.addEventListener("click", () => { if (S.mine >= 0) letGo(false); else ta
 dial.addEventListener("input", () => setCap(+dial.value));
 pastBtn.addEventListener("click", () => setPast(!S.pastGoal));
 function setPast(on) {
-  S.pastGoal = on ? 1 : 0; pastBtn.setAttribute("aria-pressed", String(on)); pastBtn.textContent = on ? "Back to now" : "Last minutes"; wake();
-  if (on && S.won) setHint("Below, calm. Above, the jam you ended.", "Height is how long ago. Red is slow.", 9000); else if (on) setHint("Every car's last two minutes.", "Height is how long ago. Red is slow.", 9000);
-  if (on) { say("Showing the last minutes. Each car's past is a thread of light. Height is how long ago, and red is slow."); }
+  S.pastGoal = on ? 1 : 0; pastBtn.classList.toggle("on", on); pastBtn.textContent = on ? "Back to now" : "Last minutes"; if (on) setRide(false); wake();
+  if (on && S.won) setHint("Below, calm. Above, the jam you ended.", "Height is how long ago. Red is slow.", 9000); else if (on) setHint("The road's last minutes.", "Height is how long ago. Red is slow.", 9000);
+  if (on) { say("Showing the road's last minutes as a wall of light. Height is how long ago, and red is where cars were slow."); }
 }
-viewBtn.addEventListener("click", () => { if (S.mine < 0) return; S.rideGoal = S.rideGoal ? 0 : 1; viewBtn.setAttribute("aria-pressed", String(!!S.rideGoal)); viewBtn.textContent = S.rideGoal ? "View from above" : "Ride along"; if (S.rideGoal) { heading.x = Math.cos(onRing(S.road.cars[S.mine].at).yaw); heading.z = Math.sin(spot.yaw); } wake(); });
+/** The curtain is seen from above, so riding puts it away, and raising it ends the ride. */
+function setRide(on) { S.rideGoal = on ? 1 : 0; viewBtn.classList.toggle("on", on); viewBtn.textContent = on ? "View from above" : "Ride along"; wake(); }
+viewBtn.addEventListener("click", () => { if (S.mine < 0) return; setRide(!S.rideGoal); if (S.rideGoal) { if (S.pastGoal) setPast(false); heading.x = Math.cos(onRing(S.road.cars[S.mine].at).yaw); heading.z = Math.sin(spot.yaw); } wake(); });
 
 // pointer: a tap takes a car, a drag up and down changes your top speed
 let press = null;
-canvas.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button > 0 || S.lost) return; canvas.setPointerCapture(e.pointerId); S.keys = false; cursorEl.hidden = true; S.cursor = -1; press = {x: e.offsetX, y: e.offsetY, cap: S.cap, drag: false}; });
+canvas.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button > 0 || S.lost) return; canvas.setPointerCapture(e.pointerId); S.keys = false; cursorEl.hidden = true; S.cursor = -1; press = {id: e.pointerId, x: e.offsetX, y: e.offsetY, cap: S.cap, drag: false}; });
 canvas.addEventListener("pointermove", e => {
+  if (press && e.pointerId !== press.id) return;
   if (press && S.mine >= 0) { const dy = press.y - e.offsetY; if (!press.drag && Math.abs(dy) > 8) press.drag = true; if (press.drag) setCap(press.cap + dy * .1); }
   else if (!press && e.pointerType === "mouse" && S.mine < 0) { const h = carAt(e.offsetX, e.offsetY, 50); if (h !== S.hover) { S.hover = h; wake(); } }
 });
-const lift = () => { press = null; };
-canvas.addEventListener("pointerup", e => { if (!press) return; const p = press; lift(); if (p.drag || S.lost) return; if (S.mine >= 0) return; const i = carAt(e.offsetX, e.offsetY, 66); if (i >= 0) takeCar(i); else { setHint("Tap a car to drive it.", "Any car will do."); wake(); } });
+const lift = e => { if (press && e.pointerId === press.id) press = null; };
+canvas.addEventListener("pointerup", e => { if (!press || e.pointerId !== press.id) return; const p = press; lift(e); if (p.drag || S.lost) return; if (S.mine >= 0) return; const i = carAt(e.offsetX, e.offsetY, 66); if (i >= 0) takeCar(i); else { setHint("Tap a car to drive it.", "Any car will do."); wake(); } });
 canvas.addEventListener("pointercancel", lift);
 canvas.addEventListener("pointerleave", () => { if (S.hover >= 0) { S.hover = -1; wake(); } });
 S.hover = -1;
@@ -865,7 +873,7 @@ function sayLate(text) { clearTimeout(lateTimer); lateTimer = setTimeout(() => s
 canvas.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey || S.lost) return; const k = e.key.toLowerCase(), once = !e.repeat, n = S.road.cars.length; let used = true;
   if (k === "arrowleft" || k === "arrowright") { if (S.mine < 0) { S.keys = true; S.cursor = S.cursor < 0 ? chosen() : (S.cursor + (k === "arrowleft" ? n - 1 : 1)) % n; sayLate(`Car ${S.cursor + 1} of ${n}, driving at ${kmh(S.road.cars[S.cursor].v)} kilometres an hour.`); wake(); } }
-  else if (k === "arrowup" || k === "arrowdown" || k === "+" || k === "-") { const by = (k === "arrowup" || k === "+" ? 1 : -1) * (e.shiftKey ? 4 : 1); if (S.mine < 0) { if (once) { S.keys = true; S.cursor = chosen(); wake(); } } else { setCap(S.cap + by); sayLate(`${S.cap} kilometres an hour.`); } }
+  else if (k === "arrowup" || k === "arrowdown" || k === "+" || k === "-") { const by = (k === "arrowup" || k === "+" ? 1 : -1) * (e.shiftKey && k !== "+" ? 4 : 1); if (S.mine < 0) { if (once) { S.keys = true; S.cursor = chosen(); wake(); } } else { setCap(S.cap + by); sayLate(`${S.cap} kilometres an hour.`); } }
   else if (k === "enter" || k === " ") { if (once) { if (S.mine >= 0) letGo(false); else takeCar(chosen()); } }
   else if (k === "escape") { if (S.mine >= 0 && !sheet.open) letGo(false); else used = false; }
   else if (k === "c") { if (once) setPast(!S.pastGoal); } else if (k === "v") { if (once) viewBtn.click(); } else if (k === "p") { if (once) setPaused(!S.paused); } else used = false;
@@ -878,8 +886,8 @@ function placeCursor() {
 const pauseBtn = $("pause"), pauseIcon = $("pauseIcon");
 function setPaused(p) { S.paused = p; pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause"); pauseIcon.setAttribute("d", p ? "M8 5.5v13l10.5-6.5z" : "M8.5 6v12M15.5 6v12"); if (!p) { last = performance.now(); if (h2.textContent === PRESS) h2.textContent = ""; } else if (!h2.textContent) h2.textContent = PRESS; sound.pause(p); wake(); }
 pauseBtn.addEventListener("click", () => setPaused(!S.paused));
-$("again").addEventListener("click", () => { if (S.lost) return; S.rounds++; begin(); say("Started again. A new jam, and nobody caused it."); });
-$("how").addEventListener("click", () => sheet.showModal()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+$("again").addEventListener("click", () => { if (S.lost) return; begin(); say("Started again. The same road, and the same jam that nobody caused."); });
+$("how").addEventListener("click", () => { sheet.showModal(); $("sheetTitle").focus(); sound.suspend(); }); sheet.addEventListener("close", () => sound.resume()); $("closeSheet").addEventListener("click", () => sheet.close()); sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
 const soundBtn = $("sound");
 soundBtn.addEventListener("click", () => { S.sound = !S.sound; $("wave").setAttribute("d", S.sound ? "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"); soundBtn.setAttribute("aria-pressed", String(S.sound)); sound.enable(S.sound); });
 
@@ -932,16 +940,16 @@ const sound = (() => {
 
 // ---- starting ----------------------------------------------------------------------------------------------------------------------------
 function refit() { fits.flat = fitHigh(0); fits.tall = fitHigh(CURT_AGE * HSCALE); }
-/** The road starts as one that has been busy for 15 minutes. The work is done in slices, so the page never stands still, and stops early on a slow device. */
+/** The road starts as one that has been busy for 15 minutes. The work is done in slices, so the page never stands still, and nobody can take a car before it is done. */
 function begin() {
-  const road = createRoad({seed: "ring road"}), watch = createWatch(road); S.road = road; S.watch = watch; S.mine = -1; S.cursor = -1; S.keys = false; S.brake.fill(0); S.lit.fill(0); S.hover = -1; S.told = ""; S.sub = ""; ht = -1; hk = 0; tickN = 0; acc = 0;
-  if (R) R.wipe(); document.body.classList.remove("driving"); dialbox.hidden = true; viewBtn.hidden = true; takeBtn.textContent = "Take a car"; S.rideGoal = 0; S.ride = 0; viewBtn.textContent = "Ride along"; viewBtn.setAttribute("aria-pressed", "false"); S.pastGoal = 0; S.past = 0; pastBtn.setAttribute("aria-pressed", "false"); pastBtn.textContent = "Last minutes";
-  S.warming = true; const total = 900 * 20, began = performance.now(); let n = 0;
+  const road = createRoad({seed: "ring road"}), watch = createWatch(road); S.road = road; S.watch = watch; S.mine = -1; S.cursor = -1; S.keys = false; S.brake.fill(0); S.lit.fill(0); S.hover = -1; S.won = false; S.cele = 0; S.wanted = false; clearTimeout(lateTimer); wasBraking.fill(0); S.told = ""; S.sub = ""; ht = -1; hk = 0; tickN = 0; acc = 0;
+  if (R) R.wipe(); document.body.classList.remove("driving"); dialbox.hidden = true; viewBtn.hidden = true; takeBtn.textContent = "Take a car"; setRide(false); S.ride = 0; S.pastGoal = 0; S.past = 0; pastBtn.classList.remove("on"); pastBtn.textContent = "Last minutes";
+  S.warming = true; const total = 900 * 20; let n = 0;
   const slice = () => {
     if (S.road !== road) return; const t0 = performance.now();
     while (n < total && performance.now() - t0 < 14) { for (let k = 0; k < 40 && n < total; k++, n++) { road.step(); watch.tick(); histTick(); } }
-    if (n < total && performance.now() - began < 1500) { setTimeout(() => slice(), 0); return; }
-    watch.events.length = 0; S.warming = false; setHint("No accident, no lights. So why the jam?", "Take a car and find out."); tally(); wake(); if (!S.lost) draw(); document.body.classList.remove("waiting");
+    if (n < total) { setTimeout(() => slice(), 0); return; }
+    watch.events.length = 0; S.warming = false; last = performance.now(); setHint("No accident, no lights. So why the jam?", "Take a car and find out."); tally(); wake(); if (!S.lost) draw(); document.body.classList.remove("waiting"); if (S.wanted) { S.wanted = false; takeCar(chosen()); }
   };
   slice();
 }
@@ -951,7 +959,7 @@ function resize() {
 function onShow(yes) { $("nogl").hidden = yes; canvas.hidden = !yes; for (const q of document.querySelectorAll(".tools, .row, .hint, .title")) q.hidden = !yes; }
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); S.lost = true; stop(); sound.suspend(); canvas.style.opacity = "0"; if (S.road) { setHint("The picture went away.", "It comes back when your device returns it."); say("The picture went away. It comes back when your device returns it."); } });
 canvas.addEventListener("webglcontextrestored", () => { drawable(); S.lost = !R; if (R) { canvas.style.opacity = ""; onShow(true); resize(); setHint("The night is back.", "", 5000); say("The picture is back."); hk = 0; ht = -1; if (!document.hidden) { play(); sound.resume(); } } else { $("nogl").innerHTML = "<div><h2>The picture was lost</h2><p>Your device took the graphics away and did not give them back. Reload the page to see the road again.</p></div>"; onShow(false); } });
-function setUp() { resize(); if (reduced) setPaused(true); showCap(); begin(); new ResizeObserver(resize).observe(canvas); }
+function setUp() { refit(); resize(); if (reduced) setPaused(true); showCap(); begin(); new ResizeObserver(resize).observe(canvas); }
 function boot() { drawable(); if (!R) { onShow(false); return; } setUp(); play(); }
 /** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
 const soon = go => {

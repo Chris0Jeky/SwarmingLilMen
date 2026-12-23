@@ -126,13 +126,13 @@ test("22 km/h clears the jam from any car you take, within half a minute as show
   for (let i = 0; i < 20; i++) { const got = drive(opening(), i, 22, "clear"); assert.ok(got && got.after < 30 * SHOWN, `car ${i}: ${got ? got.after.toFixed(0) : "never"} s`); }
 });
 test("with 26 km/h the jam stays whichever car you take", () => {
-  for (let i = 0; i < 20; i += 3) { const s = opening(); assert.equal(drive(s, i, 26, "clear", 500), null, `car ${i}`); }
+  for (let i = 0; i < 20; i++) { const s = opening(); assert.equal(drive(s, i, 26, "clear", 500), null, `car ${i}`); }
 });
 test("after you let go the jam comes back by itself, every time", () => {
   for (const [i, cap] of [[0, 24], [0, 8], [5, 12], [9, 18], [14, 22]]) {
     const s = opening(); assert.ok(drive(s, i, cap, "clear"), `${cap} never cleared`); s.watch.events.length = 0; s.road.release();
     let back = null, start = s.road.time; for (let n = 0; n < 600 * 20 && !back; n++) { s.road.step(); s.watch.tick(); back = s.watch.events.find(e => e.type === "back") || null; }
-    assert.ok(back && back.released && s.road.time - start < 120, `car ${i}, ${cap}: back after ${(s.road.time - start).toFixed(0)} s`);
+    assert.ok(back && back.released && s.road.time - start < 45, `car ${i}, ${cap}: back after ${(s.road.time - start).toFixed(0)} s`);
     run(s.road, 600 - (s.road.time - start), () => s.watch.tick()); assert.ok(spread(s.road) > 5 && s.road.knot() >= 3, `ten minutes after: ${spread(s.road).toFixed(1)} m/s apart`);
     assert.equal(s.road.mine, null);
   }
@@ -140,7 +140,7 @@ test("after you let go the jam comes back by itself, every time", () => {
 test("raise the top speed after clearing and the jam comes back with you still driving", () => {
   const s = opening(); assert.ok(drive(s, 0, 22, "clear")); s.watch.events.length = 0; s.road.setCap(34 / 3.6);
   let back = null; for (let n = 0; n < 600 * 20 && !back; n++) { s.road.step(); s.watch.tick(); back = s.watch.events.find(e => e.type === "back") || null; }
-  assert.ok(back && !back.released && describe(back).join(" ").includes("34 is too fast"));
+  assert.ok(back && !back.released && describe(back).join(" ").includes("Hold steady, or go a little slower."));
 });
 
 test("no two cars touch with any top speed that changes while you drive, through taking, letting go and cars joining", () => {
@@ -220,13 +220,19 @@ test("the page says the jam is still there when 150 seconds at a top speed chang
   assert.deepEqual([...describe(got.event)], ["The jam is still there at 26.", "Try a little slower."]);
   const w = opening(), early = drive(w, 0, 22, "stuck", 140); assert.equal(early, null);
 });
+test("letting go and taking a car again before the jam is back is not another win", () => {
+  const s = opening(); assert.ok(drive(s, 0, 22, "clear")); s.watch.events.length = 0; s.road.release(); run(s.road, .3, () => s.watch.tick());
+  assert.equal(drive(s, 0, 22, "clear", 60), null); assert.deepEqual([...s.watch.events].map(e => e.type), ["calm"]);
+});
 test("the best result of the visit is the most cars through a minute with no jam", () => {
   const s = opening(); const flows = [];
   for (const cap of [22, 23, 18]) {
     const first = !s.road.mine; if (first) s.road.take(0, cap / 3.6); else s.road.setCap(cap / 3.6);
-    let e = null; for (let n = 0; n < 400 * 20 && !e; n++) { s.road.step(); s.watch.tick(); e = s.watch.events.splice(0).find(x => x.type === "clear") || null; }
+    let e = null; for (let n = 0; n < 400 * 20 && !e; n++) { s.road.step(); s.watch.tick(); e = s.watch.events.splice(0).find(x => x.type === "clear" || x.type === "calm") || null; }
     assert.ok(e, `${cap} never cleared`); flows.push(e);
   }
+  assert.deepEqual(flows.slice(0, 2).map(e => e.type), ["clear", "calm"], "a jam that has gone cannot go again");
+  assert.equal(describe(flows[1])[0], "Still no jam at 23 km/h."); assert.equal(describe(flows[1])[2], "Your best so far."); assert.equal(describe({...flows[1], best: false})[2], "Try a little faster.");
   assert.deepEqual(flows.map(e => e.best), [true, true, false]); assert.ok(flows[1].flow > flows[0].flow && flows[2].flow < flows[0].flow);
   assert.equal(s.watch.best.cap, 23 / 3.6); assert.equal(Math.round(s.watch.best.flow), Math.round(flows[1].flow));
 });
@@ -236,5 +242,5 @@ test("the sheet's own claims: twenty cars, shown four times faster than life, cl
   assert.match(sheet, /twenty/i); assert.match(sheet, /four times faster than life/); assert.match(sheet, /about half a minute/);
   assert.match(sheet, /computer/); assert.match(sheet, /10\.1103\/PhysRevE\.51\.1035/); assert.match(sheet, /10\.1088\/1367-2630\/10\/3\/033001/); assert.match(sheet, /10\.1016\/j\.trc\.2018\.02\.005/);
   const words = sheet.slice(sheet.indexOf("<h2"), sheet.indexOf("<h3>Sources")).replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
-  assert.ok(words >= 120 && words <= 180, `${words} words`);
+  assert.ok(words >= 120 && words <= 205, `${words} words`);
 });
