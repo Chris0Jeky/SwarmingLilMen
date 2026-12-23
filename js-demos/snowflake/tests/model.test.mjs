@@ -1,11 +1,11 @@
-// The ice inside index.html, run on its own. Run: node --test js-demos/snowflake/tests/
+// The ice inside index.html, run on its own. Run: node --test js-demos/snowflake/tests/model.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const code = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
-const {createCrystal, writeStory, readStory, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, STILL, GUST} = new Function(`"use strict"; ${code}; return {createCrystal, writeStory, readStory, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, STILL, GUST};`)();
+const {createCrystal, writeStory, readStory, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, MOST, MELTS, STILL, GUST} = new Function(`"use strict"; ${code}; return {createCrystal, writeStory, readStory, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, MOST, MELTS, STILL, GUST};`)();
 
 const run = (C, steps, gust) => { for (let i = 0; i < steps; i++) C.step(gust); return C; };
 const cells = C => { const out = []; for (let r = -C.half + 1; r < C.half; r++) for (let q = -C.half + 1; q < C.half; q++) if (C.ice[C.at(q, r)]) out.push([q, r]); return out; };
@@ -66,6 +66,13 @@ test("a warm finger takes one arm, the far three never change and the two beside
 test("a story survives the trip through a link", () => {
   const story = [{kind: "g", at: 300}, {kind: "s", at: 512}, {kind: "w", at: 512, q: 120, r: -30}, {kind: "w", at: 518, q: -200, r: 100}, {kind: "g", at: 900}, {kind: "s", at: 1300}, {kind: "e", at: 4343}];
   const text = writeStory(story); assert.match(text, /^[a-z0-9.-]+$/); assert.deepEqual(readStory(text), story);
+});
+
+test("the longest story the page records still fits in a link", () => {
+  const story = []; let at = 0;
+  for (let i = 0; i < MELTS; i++) story.push({kind: "w", at: at += 10, q: -200, r: 53 + i % 200});
+  while (story.length < MOST + 2) story.push({kind: story.length % 2 ? "s" : "g", at: at += 13});
+  story.push({kind: "e", at: LONGEST}); assert.deepEqual(readStory(writeStory(story)), story);
 });
 
 test("anything else in a link is refused", () => {

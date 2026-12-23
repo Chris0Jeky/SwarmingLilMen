@@ -3,7 +3,8 @@
 A snow crystal grows in damp air, and you are the weather. Hold for a gust and its six arms run into ferns. Let go and
 they widen into plates. When it is done you can send it as a link, and it grows again for whoever opens it.
 
-Open `index.html`. It is one file with one library-free script. It uses WebGL 2 and no network.
+Open `index.html`. It is one file with one library-free script, and the two typefaces in `../type/`. It
+uses WebGL 2 and no other site.
 
 - **The rule** is Gravner and Griffeath's (2008), on a honeycomb of 512 by 512 cells of which a hexagon of about 200,000 is
   used. Each cell holds ice or not, and three amounts of water: vapour, a film on the edge, and ice. Vapour spreads to the
@@ -23,8 +24,10 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL 2 
 - **Reduced motion:** the page opens paused, and the light and the drifting background stand still.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own and check what the page
-states. The page itself runs the same rule on the graphics card. After 600 steps with gusts and a melt, both had the same
-2,397 cells of ice (Chrome on Windows, checked by hand on 2026-12-23; there is no automatic test of this).
+states. The page itself runs the same rule on the graphics card. There is no automatic test of that part. By hand, on
+2026-12-23: after 600 steps with gusts and melts, card and model had the same 2,129 cells of ice, none different. A flake
+of 78,514 cells, grown with a rough hand and sent, came out the same cell for cell in Chrome on an AMD card, in Chrome's
+software renderer and in Firefox 162. Other makes of graphics card have not been tried.
 
 ```sh
 node --test js-demos/snowflake/tests/model.test.mjs
