@@ -51,7 +51,8 @@ canvas#world:focus-visible { outline: 3px solid var(--focus); outline-offset: -4
 .dialtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px }
 .dialtop label { font: 560 .95rem var(--body); color: var(--muted) }
 .dialtop output { font: 700 3rem / 1 var(--display); color: var(--mine); font-variant-numeric: tabular-nums } .dialtop output small { font: 500 .95rem var(--body); color: var(--muted); margin-left: .3em }
-.dialends { display: flex; justify-content: space-between; font: 450 .82rem var(--body); color: var(--muted); margin-top: -2px }
+.dialnote { margin: -4px 0 0; font: 520 .9rem / 1.25 var(--body); color: var(--ink); text-align: center; min-height: 2.5em }
+.driving .hint { display: none }
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 64px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y }
 input[type=range]::-webkit-slider-runnable-track { height: 18px; border-radius: 9px; background: linear-gradient(90deg, #7ec8ff, #ffd34d 55%, #ff8f5a); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25) }
 input[type=range]::-moz-range-track { height: 18px; border-radius: 9px; background: linear-gradient(90deg, #7ec8ff, #ffd34d 55%, #ff8f5a) }
@@ -78,7 +79,7 @@ dialog .pill { margin-top: .4rem }
   .title { left: calc(var(--safe-l) + 28px) } .back { left: calc(var(--safe-l) + 28px) } .tools { right: calc(var(--safe-r) + 24px) } .row { gap: 12px }
   .hint { left: 0; right: auto; width: 40%; text-align: left; padding: 0 0 0 28px; bottom: calc(var(--safe-b) + 150px) } .driving .hint { bottom: calc(var(--safe-b) + 214px) }
   .row { justify-content: flex-start; padding-left: 28px; right: auto; width: 44rem; bottom: calc(var(--safe-b) + 24px) }
-  .dialbox { left: 28px; transform: none; bottom: calc(var(--safe-b) + 90px); width: 24rem }
+  .dialbox { left: 28px; transform: none; bottom: calc(var(--safe-b) + 90px); width: 24rem } .dialnote { display: none } .driving .hint { display: block }
 }
 @media (max-width: 420px) { .pill { padding: 0 12px; font-size: .92rem } .row { gap: 6px } }
 @media (max-width: 360px) { .pill { padding: 0 9px; font-size: .88rem } }
@@ -101,7 +102,7 @@ dialog .pill { margin-top: .4rem }
 <div class="dialbox" id="dialbox" hidden>
   <div class="dialtop"><label for="dial">Your top speed</label><output id="dialOut" for="dial">30<small>km/h</small></output></div>
   <input id="dial" type="range" min="8" max="36" step="1" value="30" aria-valuetext="30 kilometres an hour">
-  <div class="dialends"><span>slower</span><span>faster</span></div>
+  <p class="dialnote" id="dialnote"></p>
 </div>
 <div class="cursor" id="cursor" hidden></div>
 <div class="row">
@@ -307,15 +308,16 @@ function toScreen(x, y, z) {
 // ---- the camera: a slow helicopter above the ring, or low behind your car -------------------------------------------------------------
 const PORTRAIT = () => S.cssH > S.cssW * 1.05;
 /** The picture box the ring should fill, in CSS pixels: on a phone between the words, on a wide screen beside them. */
-function box() {
+function box(tall) {
   const W = S.cssW, H = S.cssH;
+  if (tall) return PORTRAIT() ? {x: 0, y: H * .15, w: W, h: H * .47} : {x: W * .14, y: H * .15, w: W * .78, h: H * .55};
   // on a phone the ring gives room to the dial while you drive, so the box slides as you take a car
-  return PORTRAIT() ? {x: 0, y: H * .16, w: W, h: Math.max(H * .3, mix(H - 240 - H * .16, H - 300 - H * .16, S.driveK))} : {x: W * .38, y: H * .22, w: W * .60, h: H * .64};
+  return PORTRAIT() ? {x: 0, y: H * .16, w: W, h: Math.max(H * .3, mix(H - 240 - H * .16, H - 365 - H * .16, S.driveK))} : {x: W * .12, y: H * .33, w: W * .80, h: H * .44};
 }
 const fits = {};
 /** Finds how far back the camera must be for the ring (and a curtain of `lift` metres over it) to fill the box, and how to slide the picture. */
 function fitHigh(lift) {
-  const b = box(), W = S.cssW, H = S.cssH, portrait = PORTRAIT(), pitch = portrait ? .86 : .46, az = portrait ? -1.5708 : 0, fov = portrait ? 44 : 38, aspect = W / H;
+  const b = box(lift > 0), W = S.cssW, H = S.cssH, portrait = PORTRAIT(), pitch = lift > 0 ? (portrait ? .50 : .24) : portrait ? .72 : .34, az = portrait ? -1.5708 : 0, fov = portrait ? 44 : 50, aspect = W / H;
   const pts = []; for (let i = 0; i < 48; i++) { const t = i / 48 * 6.2831853, x = OVAL.A * Math.cos(t) * 1.07, z = OVAL.B * Math.sin(t) * 1.14; pts.push([x, 1.6, z]); if (lift) pts.push([x, lift, z]); }
   const dirX = Math.sin(az) * Math.cos(pitch), dirY = Math.sin(pitch), dirZ = Math.cos(az) * Math.cos(pitch);
   let lo = 40, hi = 600, out = null;
@@ -355,7 +357,7 @@ vec3 skyCheap(vec3 d) {
   vec3 c = mix(vec3(.030, .085, .105), vec3(.006, .022, .040), smoothstep(0., .20, h)); c = mix(c, vec3(.001, .004, .012), smoothstep(.10, .80, h));
   float west = .35 + .65 * (.5 + .5 * cos(az - .6));
   // the last of the day: a thin band, rose above and orange on the edge of the world
-  return c + vec3(.95, .34, .22) * exp(-h * 26.) * west * .42 + vec3(1., .55, .16) * exp(-h * 90.) * west * .9;
+  return c + vec3(.95, .34, .22) * exp(-h * 22.) * west * .62 + vec3(1., .55, .16) * exp(-h * 80.) * west * 1.5;
 }
 vec3 skyFull(vec3 d) {
   vec3 c = skyCheap(d); float h = clamp(d.y, 0., 1.), az = atan(d.x, -d.z);
@@ -371,6 +373,7 @@ vec3 lampLight(vec2 p) {
   for (int i = 0; i < 2; i++) { float a = (k + float(i) + .5) * dt; vec2 d = p - ab * vec2(cos(a), sin(a)); float q = 1. + dot(d, d) * (1. / 120.); sum += 1. / (q * q); }
   return sum * vec3(1., .60, .26);
 }
+vec3 lift(vec3 c) { return pow(max(c, vec3(0.)), vec3(.60)); }
 vec3 fogged(vec3 c, vec3 wp) { vec3 v = wp - camPos; float d = length(v); return mix(c, haze(v / d), 1. - exp(-d * .0026)); }
 vec3 rayDir(vec2 ndc) { return normalize(camF + camR * ((ndc.x - lens.x) * tanH.x) + camU * ((ndc.y - lens.y) * tanH.y)); }
 `;
@@ -413,7 +416,7 @@ void main() {
     }
     c = mix(c, haze(d), 1. - exp(-t * .0026));
   }
-  o = vec4(c, 1.);
+  o = vec4(lift(c), 1.);
 }`;
 const ROAD_V = `#version 300 es
 precision highp float; layout(location = 0) in vec4 at; uniform mat4 vp; out vec2 sl; out vec3 wp;
@@ -433,7 +436,7 @@ void main() {
   float cosv = clamp(-d.y, 0., 1.), F = .05 + .95 * pow(1. - cosv, 5.);
   vec3 refl = skyCheap(reflect(d, vec3(0., 1., 0.)));
   vec3 c = base * (.9 + lamps * 5.) + refl * (F * 1.6 + .10) * gloss + lamps * (.10 + .45 * pow(grain, 3.)) * gloss * (1. - F);
-  c = fogged(c, wp); o = vec4(c, cover);
+  c = lift(fogged(c, wp)); o = vec4(c, cover);
 }`;
 const STATIC_V = `#version 300 es
 precision highp float; layout(location = 0) in vec4 m; layout(location = 1) in vec4 a; layout(location = 2) in vec4 b; uniform mat4 vp; out vec3 wp; out float tone; out float part; out vec3 lp;
@@ -459,7 +462,7 @@ void main() {
   else { alb = vec3(.07, .08, .09); }
   vec3 c = alb * (sky + moon + lamps * (.55 + .45 * n.y) * 1.4) + glow * 1.5 + (kind == 1 ? vec3(.02, .05, .06) * max(0., dot(n, normalize(vec3(.4, .3, -.5)))) : vec3(0.));
   if (kind == 2 && wp.y > 7.) c = mix(c, vec3(1., .75, .45), step(n.y, -.5));          // the lamp's glass shows its light
-  o = vec4(fogged(c, wp), 1.);
+  o = vec4(lift(fogged(c, wp)), 1.);
 }`;
 const CAR_V = `#version 300 es
 precision highp float; layout(location = 0) in vec4 m; layout(location = 1) in vec4 a; layout(location = 2) in vec4 b; layout(location = 3) in vec4 e; uniform mat4 vp; out vec3 wp; out vec3 lp; out float part; flat out vec4 paint; flat out vec4 extra;
@@ -471,17 +474,18 @@ const CAR_F = HEAD + `
 in vec3 wp; in vec3 lp; in float part; flat in vec4 paint; flat in vec4 extra; out vec4 o;
 void main() {
   vec3 n = normalize(cross(dFdx(wp), dFdy(wp))); if (dot(n, camPos - wp) < 0.) n = -n;
-  vec3 v = normalize(camPos - wp), lamps = lampLight(wp.xz) * vec3(1., .66, .34), sky = vec3(.05, .09, .13) * (.45 + .55 * (n.y * .5 + .5));
+  vec3 v = normalize(camPos - wp), lamps = lampLight(wp.xz) * vec3(1., .66, .34), sky = vec3(.08, .13, .19) * (.45 + .55 * (n.y * .5 + .5));
   float up = n.y;
   vec3 alb = part > 1.5 ? vec3(1., .85, .3) : part > .5 ? vec3(.012, .02, .028) : paint.rgb; float F = .04 + .96 * pow(1. - max(dot(n, v), 0.), 4.), shine = part > .5 ? .9 : .45;
   vec3 c = alb * (sky + lamps * (.7 + .3 * up) * 1.1 + extra.x * vec3(.9, .85, .7) * .5);
+  if (part < .5) c += paint.rgb * extra.z * .5;
   vec3 r = reflect(-v, n); c += skyCheap(vec3(r.x, abs(r.y), r.z)) * F * shine * 1.3 + lamps * pow(max(dot(r, vec3(0., 1., 0.)), 0.), 6.) * .25 * shine;
   // lamps: red behind, white in front, bright when the driver brakes
   float rear = step(lp.x, -2.1) * step(.50, lp.y) * step(lp.y, .88), front = step(2.1, lp.x) * step(.48, lp.y) * step(lp.y, .80), lamp = step(.36, abs(lp.z));
   c += vec3(1., .06, .05) * rear * lamp * (.25 + 3.2 * paint.a); c += vec3(1., .96, .8) * front * lamp * 1.7;
   c += vec3(1., .82, .25) * extra.z * (.18 + .2 * sin(time * 3.)) * step(.9, up) * step(1.3, lp.y);        // the glow of the light on your roof
   if (part > 1.5) c = vec3(1., .86, .34) * (1.2 + .3 * sin(time * 4.));
-  o = vec4(fogged(c, wp), 1.);
+  o = vec4(lift(fogged(c, wp)), 1.);
 }`;
 const GROUND_V = `#version 300 es
 precision highp float; layout(location = 0) in vec4 a; layout(location = 1) in vec4 b; layout(location = 2) in vec4 c; uniform mat4 vp; out vec2 q; flat out vec4 par; flat out vec4 tint; ${CORNER}
@@ -528,14 +532,15 @@ void main() {
 const THREAD_V = `#version 300 es
 precision highp float; layout(location = 0) in vec4 pa; layout(location = 1) in vec4 tb; uniform mat4 vp; uniform vec2 view; uniform float now, rise, hscale, maxAge, width;
 out vec4 col; out float across; ${CORNER}
-vec3 ramp(float v) { return v < 5. ? mix(vec3(1., .10, .08), vec3(1., .72, .22), smoothstep(1., 5., v)) : mix(vec3(1., .72, .22), vec3(.55, .86, 1.), smoothstep(5., 8.6, v)); }
+vec3 ramp(float v) { return mix(mix(vec3(1., .06, .05), vec3(1., .66, .20), smoothstep(3.2, 6., v)), vec3(.40, .72, 1.), smoothstep(5.8, 8.8, v)); }
+float heat(float v) { return mix(1.7, .42, smoothstep(2.5, 8., v)); }
 void main() {
   vec2 k = corner(); float a0 = now - tb.x, a1 = now - tb.y;
   if (tb.x < -1e8 || a0 > maxAge) { gl_Position = vec4(2., 2., 2., 1.); col = vec4(0.); across = 0.; return; }
   vec4 c0 = vp * vec4(pa.x, a0 * hscale * rise + .15, pa.y, 1.), c1 = vp * vec4(pa.z, a1 * hscale * rise + .15, pa.w, 1.);
   vec2 s0 = c0.xy / c0.w * view * .5, s1 = c1.xy / c1.w * view * .5, d = s1 - s0; float l = length(d); vec2 dir = l > .001 ? d / l : vec2(1., 0.), perp = vec2(-dir.y, dir.x);
   bool e = k.x > 0.; vec4 c = e ? c1 : c0; vec2 s = (e ? s1 : s0) + dir * k.x * width * .5 + perp * k.y * width;
-  float age = e ? a1 : a0, v = e ? tb.w : tb.z; col = vec4(ramp(v), rise * (1. - smoothstep(.55, 1., age / maxAge)) * smoothstep(0., 3., age + 3.)); across = k.y;
+  float age = e ? a1 : a0, v = e ? tb.w : tb.z; col = vec4(ramp(v) * heat(v), rise * (1. - smoothstep(.55, 1., age / maxAge)) * smoothstep(0., 3., age + 3.)); across = k.y;
   gl_Position = vec4(s / (view * .5) * c.w, c.z, c.w);
 }`;
 const THREAD_F = `#version 300 es
@@ -664,8 +669,8 @@ function createRenderer(target) {
       if (F.nGrounds) { common(prog.ground); gl.bindVertexArray(grounds.vao); gl.bindBuffer(gl.ARRAY_BUFFER, grounds.data); gl.bufferSubData(gl.ARRAY_BUFFER, 0, F.grounds, 0, F.nGrounds * 12); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, F.nGrounds); }
       if (F.rise > .002) {
         common(prog.thread); gl.bindVertexArray(threads.vao); const p = prog.thread; gl.uniform1f(p.u("now"), F.now); gl.uniform1f(p.u("rise"), F.rise); gl.uniform1f(p.u("hscale"), F.hscale); gl.uniform1f(p.u("maxAge"), F.maxAge);
-        gl.uniform1f(p.u("width"), 5.5 * S.dpr); gl.uniform1f(p.u("gain"), .22); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, MOST.threads);
-        gl.uniform1f(p.u("width"), 1.5 * S.dpr); gl.uniform1f(p.u("gain"), 1.0); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, MOST.threads);
+        gl.uniform1f(p.u("width"), 4.2 * S.dpr); gl.uniform1f(p.u("gain"), .17); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, MOST.threads);
+        gl.uniform1f(p.u("width"), 1.3 * S.dpr); gl.uniform1f(p.u("gain"), .55); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, MOST.threads);
       }
       common(prog.sprite); gl.bindVertexArray(sprites.vao); gl.bindBuffer(gl.ARRAY_BUFFER, sprites.data); gl.bufferSubData(gl.ARRAY_BUFFER, 0, F.sprites, 0, F.nSprites * 12); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, F.nSprites);
       gl.depthMask(true); gl.disable(gl.BLEND);
@@ -674,8 +679,8 @@ function createRenderer(target) {
 }
 
 // ---- what is drawn each frame --------------------------------------------------------------------------------------------------------
-const PAINT = [[.62, .68, .74], [.10, .16, .27], [.80, .82, .80], [.07, .24, .22], [.30, .34, .41], [.58, .52, .40], [.14, .22, .12], [.42, .50, .64], [.60, .60, .62], [.20, .22, .30]];
-const MINE = [1, .80, .22];
+const PAINT = [[.86, .87, .85], [.08, .26, .52], [.86, .84, .74], [.05, .40, .36], [.56, .60, .67], [.62, .46, .18], [.17, .38, .15], [.40, .50, .82], [.30, .18, .46], [.15, .16, .20]];
+const MINE = [1, .93, .16];
 const F = {cars: new Float32Array(MOST.cars * 12), sprites: new Float32Array(MOST.sprites * 12), grounds: new Float32Array(MOST.grounds * 12), nCars: 0, nSprites: 0, nGrounds: 0, curtain: null};
 let sk = 0, gk = 0;
 function glow(x, y, z, size, r, g, b, a, kind = 0, p1 = 0, p2 = 0) { if (F.nSprites >= MOST.sprites || a <= .004) return; sk = F.nSprites++ * 12; F.sprites.set([x, y, z, size, r, g, b, a, kind, p1, p2, 0], sk); }
@@ -735,7 +740,7 @@ function frame(now) {
   draw();
 }
 function draw() {
-  if (!R || S.lost || !S.road) return; placeCamera(); build(); if (S.past > .002 || S.pastGoal) F.curtain = curtainPass; else F.curtain = null; R.draw(F); placeCursor();
+  if (!R || S.lost || !S.road) return; placeCamera(); build(); F.rise = S.past; F.now = S.road.time; F.hscale = HSCALE; F.maxAge = CURT_AGE; R.draw(F); placeCursor();
 }
 function play() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
 function stop() { cancelAnimationFrame(raf); raf = 0; }
@@ -746,8 +751,8 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { sto
 let later = 0, hintTimer = 0;
 /** Answers to the visitor are read out at once. The page's own remarks (`aside`) wait their turn. */
 function say(text, aside = false) { const now = performance.now(); clearTimeout(later); if (aside && now - S.sayAt < 2500) { later = setTimeout(() => say(text), 2500 - now + S.sayAt); return; } S.sayAt = now; live.textContent = ""; setTimeout(() => { live.textContent = text; }, 60); }
-const PRESS = "Press Play to let the night go on.", hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"), sub = $("sub");
-function setHint(a, b = "", keep = 0) { h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
+const PRESS = "Press Play to let the night go on.", hint = $("hint"), h1 = $("hint1"), h2 = $("hint2"), sub = $("sub"), dialnote = $("dialnote");
+function setHint(a, b = "", keep = 0) { dialnote.textContent = b ? a + " " + b : a; h1.textContent = a; h2.textContent = b || (S.paused ? PRESS : ""); hint.classList.remove("quiet"); clearTimeout(hintTimer); if (keep) hintTimer = setTimeout(() => hint.classList.add("quiet"), keep); }
 let subAt = 0;
 function tally() {
   const r = S.road, mean = r.mean(), text = `Cars average ${kmh(mean)} km/h, ${Math.round(flowOf(r.cars.length, mean))} a minute` + (S.watch.best ? `. Best: ${Math.round(S.watch.best.flow)} at ${kmh(S.watch.best.cap)}` : "");
