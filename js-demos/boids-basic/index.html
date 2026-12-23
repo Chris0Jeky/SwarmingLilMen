@@ -349,11 +349,19 @@ function birdShape() {
   }
   return new Float32Array(v);
 }
+const context = canvas => canvas.getContext("webgl2", {antialias: true, alpha: false, powerPreference: "high-performance"});
+/** Programs that are being made, by their source. Asking how one came out waits until it is ready, so all are started first and asked about later. */
+const making = new Map();
+function startProgram(gl, a, b) {
+  const p = gl.createProgram(), shaders = [];
+  for (const [type, text] of [[gl.VERTEX_SHADER, a], [gl.FRAGMENT_SHADER, b]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(p, s); shaders.push(s); }
+  gl.linkProgram(p); making.set(a + b, {p, shaders});
+}
+function takeProgram(gl, a, b) { if (!making.has(a + b)) startProgram(gl, a, b); const m = making.get(a + b); making.delete(a + b); return m; }
 function createRenderer(target) {
-  const gl = target.getContext("webgl2", {antialias: true, alpha: false, powerPreference: "high-performance"}); if (!gl) return null;
-  const shader = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+  const gl = context(target); if (!gl) return null;
   function program(a, b) {
-    const p = gl.createProgram(), at = new Map(); gl.attachShader(p, shader(gl.VERTEX_SHADER, a)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, b)); gl.linkProgram(p);
+    const {p} = takeProgram(gl, a, b), at = new Map();
     if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || "shader");
     return {p, u(name) { if (!at.has(name)) at.set(name, gl.getUniformLocation(p, name)); return at.get(name); }};
   }
@@ -592,6 +600,21 @@ function boot() {
   drawable(); if (!R) { noPicture(); return; }
   resize(); if (reduced) setPaused(true); begin(); new ResizeObserver(resize).observe(canvas); start();
 }
+/** Making the programs takes a second or two in some browsers. Where the browser can say when they are ready, start them all, leave the page alive, and go on then. */
+function whenMade(wanted, go) {
+  const gl = params.get("webgl") === "0" ? null : context(canvas), ext = gl && gl.getExtension("KHR_parallel_shader_compile"); if (!ext) { go(); return; }
+  const held = ["webglcontextlost", "webglcontextrestored", "visibilitychange", "input", "pointercancel", "lostpointercapture"], words = $("hint1").textContent, since = performance.now(); let away = false;
+  const hold = e => { e.stopImmediatePropagation(); if (e.type === "webglcontextlost") { e.preventDefault(); away = true; making.clear(); } else if (e.type === "webglcontextrestored") away = false; };   // a picture lost and given back meanwhile is made in go
+  const look = () => {
+    const past = performance.now() - since;
+    if (past < 10000 && (away || [...making.values()].some(m => !gl.getProgramParameter(m.p, ext.COMPLETION_STATUS_KHR)))) { if (past > 500) $("hint1").textContent = "One moment."; setTimeout(() => look(), 25); return; }
+    for (const k of held) window.removeEventListener(k, hold, true);
+    $("hint1").textContent = words; go();
+  };
+  for (const k of held) window.addEventListener(k, hold, true);
+  for (const [a, b] of wanted(gl)) startProgram(gl, a, b);
+  look();
+}
 /** Let the words appear before the heavy work starts. Until go says it is done, nothing but a link answers; the last button pressed is pressed again then. */
 const soon = go => {
   let gone = false, kept = null; const kinds = ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup", "visibilitychange"];
@@ -601,7 +624,7 @@ const soon = go => {
   for (const k of kinds) window.addEventListener(k, hold, true);
   requestAnimationFrame(() => setTimeout(() => once(), 0)); setTimeout(() => once(), 400);
 };
-soon(done => { arrived = done; boot(); if (!R) done(); });
+soon(done => whenMade(() => [[FULL, SKY], [BIRDS, FEATHERS], [THREAD, SPUN], [FULL, PAINT]], () => { try { arrived = done; boot(); if (!R) done(); } catch (error) { done(); throw error; } }));
 </script>
 </body>
 </html>
