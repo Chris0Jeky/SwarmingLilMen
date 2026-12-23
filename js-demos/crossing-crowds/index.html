@@ -752,7 +752,7 @@ function setHint(a, b = "", keep = 0) { h1.textContent = a; h2.textContent = b |
 function showStripes(after) { const c = S.crowd, r = c.stripes(); if (r.order <= .2) return; S.lineSeen = 1; S.lineAt = S.clock + after; S.glowAt = S.clock + after; S.lineAngle = r.angle; S.lineHalf = c.halfway(); }
 /** The page looks for stripes only along the line the rule gives, and tells when it finds them. The angle it says is the one it measured. */
 function notice(dt) {
-  const c = S.crowd; if (S.clock < S.checkAt || c.visitor && false) return; S.checkAt = S.clock + .5;
+  const c = S.crowd; if (S.clock < S.checkAt) return; S.checkAt = S.clock + .5;
   if (S.formed || S.drag === "turn") return;
   const o = c.order();
   if (o > .2) {
@@ -762,17 +762,16 @@ function notice(dt) {
   if (S.hold >= 2) {
     S.formed = true; const r = c.stripes(), half = c.halfway(), a = Math.round(deg(between(r.angle, half)));
     S.lineAt = S.clock; S.glowAt = S.clock; S.lineAngle = r.angle; S.lineHalf = half; S.lineSeen = 1;
-    const words = `Stripes again, at ${a} degrees to the halfway line.`;
-    setHint(words, S.tipped ? "" : S.keyed ? "Press Enter to step in." : "Hold anywhere to step in.", 9000); S.tipped = true; say(words, true); sound.chirp();
+    const words = "New stripes, all by themselves.";
+    setHint(words, S.tipped ? `They lie at ${a} degrees to the line halfway between the two ways.` : S.keyed ? "Press Enter to step in." : "Hold anywhere to step in.", 9000); S.tipped = true; say(words, true); sound.chirp();
   }
 }
 
 // ---- what you can do ---------------------------------------------------------------------------------------------------------
 function stuck() { if (S.lost) return true; if (S.paused) { setHint("The crossing stands still.", PRESS, 4000); say("Paused. " + PRESS); return true; } return false; }
 /** Turns the cool crowd to `a` from the warm one's way. They swing round at once; the page then waits for new stripes. */
-function turnTo(a, why) {
-  if (stuck()) return; const c = S.crowd, before = c.angle; c.turn(a); S.formed = false; S.hold = 0; S.checkAt = S.clock + 2; S.turned = true; wake();
-  syncButtons(); if (!why) return;
+function turnTo(a) {
+  if (stuck()) return; const c = S.crowd; c.turn(a); S.formed = false; S.hold = 0; S.checkAt = S.clock + 2; S.turned = true; wake(); syncButtons();
 }
 function syncButtons() { const a = Math.round(Math.abs(deg(S.crowd.angle))); $("headon").setAttribute("aria-pressed", String(a === 180)); $("square").setAttribute("aria-pressed", String(a === 90)); $("slant").setAttribute("aria-pressed", String(a === 120)); }
 const sign = () => (S.crowd.angle < 0 ? -1 : 1);
@@ -792,14 +791,14 @@ canvas.addEventListener("pointerdown", e => {
   if (!e.isPrimary || e.button > 0 || S.lost || !S.crowd) return;
   if (stuck()) return;
   canvas.setPointerCapture(e.pointerId); const x = e.offsetX, y = e.offsetY, a1 = S.crowd.way[1];
-  press = {x, y}; clearTimeout(pressTimer);
+  press = {x, y, nowX: x, nowY: y}; clearTimeout(pressTimer);
   if (Math.hypot(x - ring.x - Math.cos(a1) * ring.r, y - ring.y - Math.sin(a1) * ring.r) < 50 || Math.abs(Math.hypot(x - ring.x, y - ring.y) - ring.r) < ring.band) startTurn(x, y);
-  else { S.drag = "pending"; pressTimer = setTimeout(() => { if (S.drag === "pending") startStand(press.x, press.y); }, 280); }
+  else { S.drag = "pending"; pressTimer = setTimeout(() => { if (S.drag === "pending") startStand(press.nowX, press.nowY); }, 280); }
   wake();
 });
 canvas.addEventListener("pointermove", e => {
   if (!S.drag || !S.crowd) return; const x = e.offsetX, y = e.offsetY;
-  if (S.drag === "pending") { if (Math.hypot(x - press.x, y - press.y) > 12) { clearTimeout(pressTimer); startTurn(x, y); } else { press.x = x; press.y = y; } }
+  if (S.drag === "pending") { if (Math.hypot(x - press.x, y - press.y) > 12) { clearTimeout(pressTimer); startTurn(x, y); } else { press.nowX = x; press.nowY = y; } }
   else if (S.drag === "turn") aimAt(x, y);
   else { standAt(x, y); const n = S.crowd.stepped; if (n > 0) h2.textContent = `${n} ${n === 1 ? "person has" : "people have"} stepped round you.`; }
   wake();
