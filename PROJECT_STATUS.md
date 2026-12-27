@@ -397,7 +397,8 @@ not imply that every historical benchmark or scientific matrix was rerun in this
   0.00009918212890625 (112 ULP), measured in both Windows jobs against Linux. The determinism guide
   retains both experiments and their CI references.
   One-ULP force changes fail the ordinary golden assertions. The golden suite enforces the
-  reviewed .NET 8 / x64 / Linux-or-Windows band; new bands require reviewed measured references.
+  reviewed .NET 8 / x64 / Linux-or-Windows band, with Linux qualified on Ubuntu 24.04 (newer releases drift,
+  #240); new bands require reviewed measured references.
   See [determinism and fixture policy](docs/DETERMINISM.md).
 - **Headless experiments:** `SwarmSim.Cli` references only Core and runs all six engines without a
   display. A completed run contains a versioned manifest with the full resolved native config,
