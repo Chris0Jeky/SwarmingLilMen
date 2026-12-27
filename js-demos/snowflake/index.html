@@ -134,21 +134,24 @@ const far = (q, r) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
 function createCrystal(half = 80) {
   const n = half * 2, at = (q, r) => (r + half) * n + q + half, f = () => new Float32Array(n * n);
   const C = {half, ice: f(), film: f(), thick: f(), damp: f().fill(STILL.damp), steps: 0, gust: false, at, step, melt, reach};
-  const next = f(), inside = [], around = AROUND.map(([q, r]) => r * n + q), rim = half - 3;
+  const next = f(), inside = [], boundary = [], neighbours = new Uint8Array(n * n), around = AROUND.map(([q, r]) => r * n + q), rim = half - 3;
   for (let r = -half + 1; r < half; r++) for (let q = -half + 1; q < half; q++) if (far(q, r) <= rim) inside.push(at(q, r));
   C.ice[at(0, 0)] = 1; C.thick[at(0, 0)] = 1; C.damp[at(0, 0)] = 0;
   function step(gust = false) {
     const air = gust ? GUST : STILL, {ice, film, thick} = C, damp = C.damp, change = air.damp / (C.gust ? GUST.damp : STILL.damp); C.gust = gust;
+    boundary.length = 0;
     next.fill(air.damp);
     for (const i of inside) {
       if (ice[i]) { next[i] = damp[i]; continue; }
       let sum = damp[i], touch = 0; for (const k of around) if (ice[i + k]) { touch++; sum += damp[i]; } else sum += damp[i + k];
-      let d = sum / 7 * change; if (touch) { film[i] += (1 - ICE.kappa) * d; thick[i] += ICE.kappa * d; d = 0; } next[i] = d;
+      let d = sum / 7 * change; if (touch) { film[i] += (1 - ICE.kappa) * d; thick[i] += ICE.kappa * d; d = 0; boundary.push(i); neighbours[i] = touch; } next[i] = d;
     }
     const grown = [], edge = [];
-    for (const i of inside) {
-      if (ice[i]) continue; let sum = next[i], touch = 0; for (const k of around) if (ice[i + k]) touch++; else sum += next[i + k];
-      if (!touch) continue;
+    // Neighbouring ice cannot change before the final commit. Only cells that touched
+    // ice in diffusion can grow; only the three-neighbour rule needs the vapour sum.
+    for (const i of boundary) {
+      const touch = neighbours[i]; let sum = next[i];
+      if (touch === 3) for (const k of around) if (!ice[i + k]) sum += next[i + k];
       if (touch <= 2 ? film[i] >= air.hold : touch === 3 ? film[i] >= 1 || (sum < ICE.theta && film[i] >= air.nook) : true) grown.push(i); else edge.push(i);
     }
     damp.set(next); for (const i of edge) { damp[i] += ICE.mu * film[i] + ICE.gamma * thick[i]; film[i] *= 1 - ICE.mu; thick[i] *= 1 - ICE.gamma; }

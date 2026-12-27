@@ -2,12 +2,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const code = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
 const {createCrystal, writeStory, readStory, cleanName, writeLink, readLink, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, MOST, MELTS, STILL, GUST} = new Function(`"use strict"; ${code}; return {createCrystal, writeStory, readStory, cleanName, writeLink, readLink, far, AROUND, HEART, FINGER, FULL_SIZE, GRID, LONGEST, MOST, MELTS, STILL, GUST};`)();
 
 const run = (C, steps, gust) => { for (let i = 0; i < steps; i++) C.step(gust); return C; };
+test("the boundary pass preserves all four fields across changing air and a melt", () => {
+  // Words from the original full-grid diffusion and attachment passes, in little-endian order.
+  const C = createCrystal(35), wanted = new Map([
+    [45, "9a189a8c2b0ef1980fbf9a3d5848311efce5b6495a18a3677b493eda30183d08"],
+    [138, "2d39b714dd406babdee15de72c416b5755058247ee2c8b429c9538fdc09d1851"],
+    [240, "22e0abb1f4f291652e177f633c9903e5ff1a3ffa34bb2da13fa5db11c98f4cf4"]
+  ]);
+  for (let j = 0; j < 240; j++) {
+    if (j === 157) C.melt(21, -6);
+    C.step(j >= 45 && j < 173);
+    if (!wanted.has(C.steps)) continue;
+    const hash = createHash("sha256");
+    for (const field of [C.ice, C.film, C.thick, C.damp]) {
+      const bytes = Buffer.alloc(field.length * 4);
+      for (let i = 0; i < field.length; i++) bytes.writeFloatLE(field[i], i * 4);
+      hash.update(bytes);
+    }
+    assert.equal(hash.digest("hex"), wanted.get(C.steps), 'step ' + C.steps);
+  }
+});
 const cells = C => { const out = []; for (let r = -C.half + 1; r < C.half; r++) for (let q = -C.half + 1; q < C.half; q++) if (C.ice[C.at(q, r)]) out.push([q, r]); return out; };
 /** Ice as a share of the hexagon that just holds it: near 1 for a plate, low for ferns. */
 const filled = C => { const R = C.reach(); return cells(C).length / (3 * R * (R + 1) + 1); };

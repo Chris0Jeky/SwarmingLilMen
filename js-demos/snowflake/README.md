@@ -27,7 +27,9 @@ uses WebGL 2 and no other site.
 - **Reduced motion:** the page opens paused, and the light and the drifting background stand still.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own and check what the page
-states. The page itself runs the same rule on the graphics card. There is no automatic test of that part. By hand, on
+states. The CPU model diffuses vapour over the whole domain, then tests for attachment only at cells identified as
+touching ice in that diffusion pass. The page itself runs the same rule on the graphics card; its shader is unchanged.
+There is no automatic test of that part. By hand, on
 2026-12-23: after 600 steps with gusts and melts, card and model had the same 2,129 cells of ice, none different. A flake
 of 78,514 cells, grown with a rough hand and sent, came out the same cell for cell in Chrome on an AMD card, in Chrome's
 software renderer and in Firefox 162. Other makes of graphics card have not been tried.
