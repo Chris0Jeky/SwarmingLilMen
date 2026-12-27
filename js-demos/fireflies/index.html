@@ -135,9 +135,20 @@ function createBank({half = 12, count = 700, seed = "river"} = {}) {
   }
   // They sit still, so who watches whom is worked out once: each picks up to MOST lights from those within sight.
   for (let i = 0; i < count; i++) watchers.push([]);
+  // A column can see this strip and its two neighbours. Publish each id to all three in
+  // ascending order: the seeded sampler indexes the list, so its order is part of a replay.
+  const strips = new Map(), strip = i => Math.floor(x[i] / FIREFLY.sees);
+  for (let i = 0; i < count; i++) {
+    const s = strip(i);
+    for (let k = s - 1; k <= s + 1; k++) { if (!strips.has(k)) strips.set(k, []); strips.get(k).push(i); }
+  }
+  const near = [];
   const links = new Uint8Array(count), reach = Math.min(FIREFLY.lamp, half * .36);
   for (let i = 0; i < count; i++) {
-    const near = []; for (let j = 0; j < count; j++) if (j !== i && (x[i] - x[j]) ** 2 + (y[i] - y[j]) ** 2 < FIREFLY.sees * FIREFLY.sees) near.push(j);
+    near.length = 0;
+    for (const j of strips.get(strip(i))) {
+      if (j !== i && (x[i] - x[j]) ** 2 + (y[i] - y[j]) ** 2 < FIREFLY.sees * FIREFLY.sees) near.push(j);
+    }
     for (let k = 0; k < FIREFLY.most && near.length; k++) { const at = Math.floor(rand() * near.length); watchers[near[at]].push(i); near[at] = near[near.length - 1]; near.pop(); links[i]++; }
   }
   const watch = []; watchers.forEach((list, i) => { start[i] = watch.length; for (const j of list) watch.push(j); }); start[count] = watch.length;

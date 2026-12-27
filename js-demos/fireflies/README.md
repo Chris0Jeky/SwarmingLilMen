@@ -28,6 +28,11 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL 2 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own and check what the page
 states.
 
+The watch graph is built once from the fixed positions. An x-strip index narrows each
+search, then the original circular sight test and seeded draw decide the links. Candidate
+IDs stay in the original order, so this changes setup work, not which neighbours flash
+together. It does not change the per-frame simulation or rendering cost.
+
 ```sh
 node --test js-demos/fireflies/tests/model.test.mjs
 ```

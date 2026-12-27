@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const model = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
@@ -11,6 +12,20 @@ const {createBank, STEP, FIREFLY} = new Function(model + "; return {createBank, 
 const SEEDS = ["river", "river1", "river2", "a", "b", "c"], SIZES = [[5.2, 343], [13.2, 869], [16, 1056]];
 const run = (b, seconds, each = () => {}) => { for (let k = 0; k < Math.round(seconds / STEP); k++) { b.step(); each(k * STEP); } return b; };
 const median = a => [...a].sort((p, q) => p - q)[a.length >> 1];
+
+test("the sight index preserves the seeded, ordered watch graph", () => {
+  // From the exhaustive ascending-id scan before indexing. These cover both compact
+  // and long banks, including across x=0 and adjacent strips. Order matters to later flashes.
+  for (const [half, count, seed, expected] of [
+    [5.2, 343, "river", "4d8e2f16c4123ac8f5a1b2e20a09beab91d68b45cd42513fad5102df0322dd20"],
+    [13.2, 869, "a", "a44a6a387bdb55c1c7d857cc778598dcedefb4f000a227b5204c614117340a76"],
+    [16, 1056, "river2", "a902b4e02262a1c8dafbbc5eb0a063e6107e2f61f25398f32dd93b58161b90b9"]
+  ]) {
+    const b = createBank({half, count, seed});
+    const graph = JSON.stringify([Array.from(b.links), Array.from(b.start), b.watch]);
+    assert.equal(createHash("sha256").update(graph).digest("hex"), expected);
+  }
+});
 /** How well each firefly agrees with those it watches, whatever the rest do. */
 function patches(b) { let s = 0, n = 0; for (let i = 0; i < b.n; i++) for (let k = b.start[i]; k < b.start[i + 1]; k++) { s += Math.cos((b.clock[i] - b.clock[b.watch[k]]) * 2 * Math.PI); n++; } return s / n; }
 /** Shows the lamp once a beat for a while, a little unevenly as a hand would, in one tree after another. */
