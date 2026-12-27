@@ -696,7 +696,7 @@ dotnet build SwarmingLilMen.sln -c Release --no-restore
 ### Test Failures
 - Ensure you're using .NET 8.0 SDK
 - Tests require deterministic behavior - avoid time-based randomness
-- Exact golden fixtures currently cover .NET 8 on Linux/Windows x64. A new runtime/architecture
+- Exact golden fixtures currently cover .NET 8 on Ubuntu 24.04 and Windows x64. A new runtime/architecture
   needs a reviewed reference; see [the fixture policy](docs/DETERMINISM.md).
 
 ### Performance Issues

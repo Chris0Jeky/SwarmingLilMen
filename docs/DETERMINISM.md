@@ -14,7 +14,13 @@ releases. See the verified-state section of [PROJECT_STATUS.md](../PROJECT_STATU
 latest platform evidence. The initial reference was authored and checked on Ubuntu. Windows CI
 measured a different canonical trace, so the canonical fixture is explicitly selected by platform;
 the legacy and RNG references are shared. The golden suite currently requires .NET 8, x64, and
-Linux or Windows. Other environments need measured, reviewed references before entering this band.
+Ubuntu 24.04 or Windows. Other environments need measured, reviewed references before entering this band.
+
+A newer Linux is one of those other environments. On Ubuntu 26.04 and Debian 13 the canonical trace differs
+from tick 1 on (agent 0's `Vy`: `3C671F24` instead of `3C671F23`), while the legacy trace still matches.
+The same build on one machine gave the reference hashes on Ubuntu 24.04 and the others on Debian 13, on both
+.NET 8.0.33 and 8.0.34, so neither the processor nor the .NET patch explains it. Linux CI therefore names
+`ubuntu-24.04`. The cause is open in [#240](https://github.com/Chris0Jeky/SwarmingLilMen/issues/240).
 
 ## Named-stream migration (issue #26)
 
