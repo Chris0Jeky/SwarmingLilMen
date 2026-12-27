@@ -10,6 +10,18 @@ return {seeded, eightfold, createPile, RADIUS, MOST_GRAINS, OPENINGS};`)();
 
 const opened = (recipe, radius) => { const p = createPile(radius); for (const [x, y, k] of recipe) p.pour(x, y, k); return p.settle(); };
 
+test("the animated fill matches a full rescan at every radius and after the next slide", () => {
+  const a = opened([[2, 1, 16], [7, 3, 6]], 17), b = opened([[2, 1, 16], [7, 3, 6]], 17);
+  const advance = a.fillWave();
+  for (const radius of [0, 0, .99, 1, Math.SQRT2, 3, 4.99, 5, Math.hypot(5, 6), 17, 17.3, Infinity]) {
+    assert.equal(advance(radius), b.fill(radius), 'added at ' + radius);
+    assert.deepEqual(a.grid, b.grid); assert.deepEqual(a.given, b.given);
+    assert.equal(a.total, b.total); assert.equal(a.busy, 0);
+  }
+  for (const pile of [a, b]) { pile.mark(); pile.give(pile.mid * pile.n + pile.mid, 1); pile.settle(); }
+  assert.deepEqual(a.grid, b.grid); assert.equal(a.topplings, b.topplings); assert.equal(a.lost, b.lost);
+});
+
 test("a pane with four gives one to each neighbour, and one with three gives nothing", () => {
   const p = createPile(5), i = p.mid * p.n + p.mid; p.give(i, 3); assert.equal(p.sweep(), 0); assert.equal(p.grid[i], 3);
   p.give(i, 1); assert.equal(p.sweep(), 1); assert.equal(p.grid[i], 0);

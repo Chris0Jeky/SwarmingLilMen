@@ -165,6 +165,26 @@ function createPile(radius = RADIUS) {
     },
     /** Top every pane up to three, the most it can hold. Returns the grains used, pane by pane from the middle outward when `within` grows. */
     fill(within = Infinity) { let c = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; if (mask[i] && grid[i] < 3 && Math.hypot(x - mid, y - mid) <= within) c += pile.give(i, 3 - grid[i]); } return c; },
+    /** A single outward fill animation. No sweeps or pours intervene. Keep each row's
+        last included column, so a frame only tops up newly reached panes. */
+    fillWave() {
+      const edge = new Int32Array(n).fill(-1);
+      const topUp = i => mask[i] && grid[i] < 3 ? pile.give(i, 3 - grid[i]) : 0;
+      return within => {
+        let added = 0;
+        for (let y = 0; y < n; y++) {
+          const dy = y - mid; if (Math.abs(dy) > within) continue;
+          let x = edge[y] + 1;
+          while (x <= radius && Math.hypot(x, dy) <= within) {
+            added += topUp(y * n + mid + x);
+            if (x) added += topUp(y * n + mid - x);
+            x++;
+          }
+          edge[y] = x - 1;
+        }
+        return added;
+      };
+    },
     same(other) { let c = 0; for (let i = 0; i < N; i++) if (mask[i] && grid[i] === other.grid[i]) c++; return c; }
   };
   return pile;
@@ -465,7 +485,7 @@ const toCss = (dx, dy) => { const c = S.layout.css, k = RADIUS + .5; return [c.c
 
 // ---- what happens to the light ----------------------------------------------------------------------------------------------
 function open(kind) {
-  const recipe = OPENINGS[kind % OPENINGS.length], p = S.pile = createPile(); S.target = null; S.brim = false; S.act = "pour"; S.hold = null; S.slide = false; S.poured = false; S.broke = 0;
+  const recipe = OPENINGS[kind % OPENINGS.length], p = S.pile = createPile(); S.fillWave = null; S.target = null; S.brim = false; S.act = "pour"; S.hold = null; S.slide = false; S.poured = false; S.broke = 0;
   p.pour(...recipe[0]); if (reduced) for (const q of recipe.slice(1)) p.pour(...q); p.settle(); p.heat.fill(0);
   S.auto = reduced ? [] : recipe.slice(1).map(([x, y, k]) => ({x, y, left: k, rate: Math.ceil(k / 75)})); S.wait = .7; S.glass = true; buttons();
 }
@@ -509,10 +529,10 @@ function mended() {
   setHint(all ? "The same window." : "Not quite the same window.", all ? "The order never mattered." : "", 9000); say($("sub").textContent + (all ? " The same window. The order never mattered." : "")); sound.whole(); buttons();
 }
 function fillUp() {
-  S.pile.settle(); S.hold = null; S.auto = []; S.slide = false; S.brim = true; S.drops = 0; S.fillAt = 0; S.act = "fill"; S.poured = true; buttons();
+  S.pile.settle(); S.hold = null; S.auto = []; S.slide = false; S.brim = true; S.drops = 0; S.fillAt = 0; S.fillWave = S.pile.fillWave(); S.act = "fill"; S.poured = true; buttons();
   $("sub").textContent = "Three grains in every pane."; setHint("Filled to the brim."); sound.whole();
 }
-function filling(dt) { S.fillAt += dt * 70; S.pile.fill(S.fillAt); S.glass = true; if (S.fillAt > RADIUS + 2) { S.act = "pour"; buttons(); setHint("Now drop one more grain.", "Tap the glass."); say("Every pane holds three. Press Space to drop one more grain."); } }
+function filling(dt) { S.fillAt += dt * 70; S.fillWave(S.fillAt); S.glass = true; if (S.fillAt > RADIUS + 2) { S.fillWave = null; S.act = "pour"; buttons(); setHint("Now drop one more grain.", "Tap the glass."); say("Every pane holds three. Press Space to drop one more grain."); } }
 function pack(p) { const n = p.n * p.n; if (!bytes || bytes.length !== n * 2) bytes = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { bytes[i * 2] = p.grid[i] > 255 ? 255 : p.grid[i]; bytes[i * 2 + 1] = p.heat[i] * (reduced ? 90 : 255); } }
 
 // ---- one picture ------------------------------------------------------------------------------------------------------------

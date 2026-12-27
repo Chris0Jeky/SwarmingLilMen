@@ -25,7 +25,9 @@ Open `index.html`. It is one file with one library-free script. It uses WebGL 2 
   paused or hidden.
 
 The model sits between `// MODEL START` and `// MODEL END`. The tests run that part on its own and check what the page
-states.
+states. During “Fill it up” each row remembers where its wave reached on the previous frame. A new wave starts from
+the centre; the ordinary one-shot fill remains available. The tests compare the two at individual radii as well as
+after the next avalanche has settled.
 
 ```sh
 node --test js-demos/rose-window/tests/model.test.mjs
