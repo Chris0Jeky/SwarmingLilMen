@@ -192,10 +192,10 @@ function createRoad({count = 20, watch = 9, seed = "ring road"} = {}) {
     step() {
       const c = road.cars, n = c.length;
       for (let i = 0; i < n; i++) {
-        const me = c[i], lead = c[(i + 1) % n], gap = Math.max(.5, road.gap(i));
+        const me = c[i], lead = c[(i + 1) % n], clearance = road.gap(i), gap = Math.max(.5, clearance);
         me.a = Math.min(2.5, Math.max(-6, KEEN * (wish(gap) - me.v) + road.watch * (lead.v - me.v) / (gap * gap)));
         // Nobody drives into the car ahead: brake as hard as it takes to match its speed in the space left.
-        const over = me.v - lead.v, left = Math.max(.1, road.gap(i) + REST - .6), need = over > 0 ? over * over / (2 * left) : 0;
+        const over = me.v - lead.v, left = Math.max(.1, clearance + REST - .6), need = over > 0 ? over * over / (2 * left) : 0;
         if (need > 2) me.a = Math.min(me.a, -need * 1.2);
         if (me.brake > 0) { me.brake -= TICK; me.a = Math.min(me.a, -3); }
       }
