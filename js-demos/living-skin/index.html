@@ -157,7 +157,6 @@ function createSkin({seed = "dive", size = YOUNG, kind = 0, warm = 2200, lazy = 
     return (lattice(i, j, s) * (1 - fx) + lattice(i + 1, j, s) * fx) * (1 - fy) + (lattice(i, j + 1, s) * (1 - fx) + lattice(i + 1, j + 1, s) * fx) * fy;
   };
   const cellX = i => BOX.x0 + (i + .5) / skin.w * (BOX.x1 - BOX.x0), cellY = j => BOX.y0 + (j + .5) / skin.h * (BOX.y1 - BOX.y0);
-  const inside = (px, py) => { const x = Math.min(.44, Math.max(-.497, px + .045 * Math.min(1, Math.max(0, (.2 - px) * 3)))); return px >= -.54 && py < bodyTop(x) + .014 && py > bodyBot(x) - .014; };
   const dimsFor = s => [Math.round((BOX.x1 - BOX.x0) * CELLS * s), Math.round((BOX.y1 - BOX.y0) * CELLS * s)];
 
   /** Lay out the grid for one size: which cells are skin, and each one's four neighbours (itself where the skin ends). */
@@ -165,7 +164,17 @@ function createSkin({seed = "dive", size = YOUNG, kind = 0, warm = 2200, lazy = 
     const n = w * h; skin.w = w; skin.h = h;
     u2 = new Float32Array(n); v2 = new Float32Array(n); mask = new Uint8Array(n); list = new Int32Array(n); nl = new Int32Array(n); nr = new Int32Array(n); nu = new Int32Array(n); nd = new Int32Array(n);
     count = 0;
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (inside(cellX(i), cellY(j))) mask[j * w + i] = 1;
+    // Every cell in a column shares the same two outline heights.
+    for (let i = 0; i < w; i++) {
+      const px = cellX(i);
+      if (px < -.54) continue;
+      const x = Math.min(.44, Math.max(-.497, px + .045 * Math.min(1, Math.max(0, (.2 - px) * 3))));
+      const top = bodyTop(x) + .014, bottom = bodyBot(x) - .014;
+      for (let j = 0; j < h; j++) {
+        const py = cellY(j);
+        if (py < top && py > bottom) mask[j * w + i] = 1;
+      }
+    }
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const k = j * w + i; if (!mask[k]) continue;
       list[count] = k; nl[count] = i > 0 && mask[k - 1] ? k - 1 : k; nr[count] = i < w - 1 && mask[k + 1] ? k + 1 : k;
