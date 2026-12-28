@@ -1,19 +1,17 @@
 // The shoal inside index.html, run on its own. Run: node --test js-demos/bait-ball/tests/
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync, writeFileSync, mkdtempSync, rmSync} from "node:fs";
-import {tmpdir} from "node:os";
-import {join} from "node:path";
-import {pathToFileURL} from "node:url";
+import {readFileSync} from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const model = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
 assert.ok(model.length > 5000, "the model markers are missing");
-// Loaded as a module rather than through vm, whose slower lookup of globals would make these runs take minutes.
-const box = mkdtempSync(join(tmpdir(), "bait-ball-"));
-async function load(text) { const file = join(box, "m" + Math.random().toString(36).slice(2) + ".mjs"); writeFileSync(file, text + "\nexport {createShoal, STEP};"); return import(pathToFileURL(file)); }
+// Use native ES modules without writing files. The unmodified model and the no-fright control have distinct URLs.
+function load(text) {
+  const source = text + "\nexport {createShoal, STEP};";
+  return import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+}
 const {createShoal, STEP} = await load(model);
-test.after(() => rmSync(box, {recursive: true}));
 
 const run = (s, seconds, each = () => {}) => { for (let n = 0; n < Math.round(seconds / STEP); n++) { each(n * STEP); s.step(); } return s; };
 /** A dolphin going round the shoal the way a visitor's finger does, at 7 metres a second. */
