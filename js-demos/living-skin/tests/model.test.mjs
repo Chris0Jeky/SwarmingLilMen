@@ -7,9 +7,30 @@ import vm from "node:vm";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const model = html.slice(html.indexOf("// MODEL START"), html.indexOf("// MODEL END"));
 assert.ok(model.length > 3000, "the model markers are missing");
-const box = {}; vm.runInNewContext(model + "\nthis.M = {createSkin, SKINS, RATE, YOUNG, MEAL, PACE, BOX};", box);
-const {createSkin, SKINS, RATE, YOUNG, PACE, BOX} = box.M;
+const box = {}; vm.runInNewContext(model + "\nthis.M = {createSkin, SKINS, RATE, YOUNG, MEAL, PACE, BOX, bodyTop, bodyBot};", box);
+const {createSkin, SKINS, RATE, YOUNG, PACE, BOX, bodyTop, bodyBot} = box.M;
 const SEEDS = ["reef", "a", "b", "c"];
+
+test("each growth grid contains precisely the cells between the two outline curves", () => {
+  const skin = createSkin({seed: "outline", size: 1, warm: 0, lazy: true});
+  let grids = 0, last = "";
+  for (const _ of skin.hatch()) {
+    const dims = skin.w + "x" + skin.h;
+    if (dims === last) continue;
+    last = dims; grids++;
+    let count = 0;
+    for (let j = 0; j < skin.h; j++) for (let i = 0; i < skin.w; i++) {
+      const px = BOX.x0 + (i + .5) / skin.w * (BOX.x1 - BOX.x0);
+      const py = BOX.y0 + (j + .5) / skin.h * (BOX.y1 - BOX.y0);
+      const x = Math.min(.44, Math.max(-.497, px + .045 * Math.min(1, Math.max(0, (.2 - px) * 3))));
+      const inside = px >= -.54 && py < bodyTop(x) + .014 && py > bodyBot(x) - .014;
+      assert.equal(skin.mask[j * skin.w + i], Number(inside));
+      count += Number(inside);
+    }
+    assert.equal(skin.cells, count);
+  }
+  assert.ok(grids > 10 && skin.w === 100, "checked the hatchling through the grown fish");
+});
 
 /** The skin cells within r of the middle of the flank. */
 function patch(s, r = .09) {
