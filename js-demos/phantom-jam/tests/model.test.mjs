@@ -61,6 +61,16 @@ test("a tap of the brakes fades with 14 cars and stays with 17", () => {
   assert.ok(left(14) < .5, `14 cars still differ by ${left(14).toFixed(1)} m/s`); assert.ok(left(17) > 5, `17 cars differ by only ${left(17).toFixed(1)} m/s`);
 });
 test("18 drivers who match the car ahead at 15 never jam", () => assert.ok(spread(run(createRoad({count: 18, watch: 15}), 1200)) < .5));
+test("emergency braking uses the real clearance, even across the ring seam", () => {
+  for (const at of [0, ROUND - 2]) {
+    const road = createRoad({count: 2}), [car, lead] = road.cars;
+    car.at = at; car.v = 4; lead.at = (at + 5.5) % ROUND; lead.v = 0;
+    assert.equal(road.gap(0), -.5); // inside the driver's preferred stopping space
+    road.step();
+    // At 4 m/s closing speed, 0.4 m remains after the buffer; the 1.2 brake factor gives -24 m/s².
+    assert.ok(Math.abs(car.a + 24) < 1e-12, `acceleration ${car.a}`);
+  }
+});
 test("no two cars touch, at any setting, through braking and joining", () => {
   for (const watch of [5, 9, 25]) for (const count of [10, 18, 26]) {
     const road = createRoad({count, watch}); let least = Infinity, n = 0;
